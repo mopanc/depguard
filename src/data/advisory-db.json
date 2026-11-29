@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-28",
+  "version": "2026-11-29",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -1346823,6 +1346823,20 @@
         }
       ]
     },
+    "lilith-skill": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.3",
+          "type": "supply-chain",
+          "date": "2026-11-28",
+          "cve": "GHSA-7mj6-995p-927j",
+          "description": "Malware in lilith-skill",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "lilly-teadev": {
       "compromised": true,
       "severity": "critical",
@@ -1473433,6 +1473447,20 @@
         }
       ]
     },
+    "skilldrop-cli": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.19.0",
+          "type": "supply-chain",
+          "date": "2026-11-28",
+          "cve": "GHSA-m84r-3742-mc89",
+          "description": "Malware in skilldrop-cli",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "skills-detector": {
       "compromised": true,
       "severity": "critical",
@@ -1538485,6 +1538513,20 @@
         }
       ]
     },
+    "wechaty-puppet-bridge": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.17.12",
+          "type": "supply-chain",
+          "date": "2026-11-29",
+          "cve": "GHSA-wj8q-4753-qc4p",
+          "description": "Malware in wechaty-puppet-bridge",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "week-4-node-modularization": {
       "compromised": true,
       "severity": "critical",
@@ -1563270,10 +1563312,10 @@
       ]
     }
   },
-  "lastRefresh": "2026-11-28T14:13:00.633Z",
+  "lastRefresh": "2026-11-29T14:15:50.039Z",
   "lastRefreshBySource": {
-    "malware": "2026-11-28T14:13:00.633Z",
-    "reviewed-cwe506": "2026-11-28T14:13:00.633Z"
+    "malware": "2026-11-29T14:15:50.039Z",
+    "reviewed-cwe506": "2026-11-29T14:15:50.039Z"
   },
   "importerVersion": 3
 }
