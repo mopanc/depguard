@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-01",
+  "version": "2026-12-03",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -29077,6 +29077,20 @@
         }
       ]
     },
+    "@chatbridge-it/baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-2h7h-3rq9-2cvx",
+          "description": "Malware in @chatbridge-it/baileys",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@chatbridgeworld/baileys": {
       "compromised": true,
       "severity": "critical",
@@ -29608,6 +29622,14 @@
           "cve": "GHSA-r528-47jm-jff4",
           "description": "Malicious code in @clickwraps/fetch (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-3474-8cp7-8m9j",
+          "description": "Malware in @clickwraps/fetch",
+          "origin": "ghsa"
         }
       ]
     },
@@ -29621,6 +29643,14 @@
           "date": "2026-11-19",
           "cve": "GHSA-jqg3-3r6r-54f3",
           "description": "Malicious code in @clikwraps/navigate (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-66m9-h8x4-46qx",
+          "description": "Malware in @clikwraps/navigate",
           "origin": "ghsa"
         }
       ]
@@ -32615,6 +32645,62 @@
         }
       ]
     },
+    "@csc-architecture/core": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-qh5v-6c4h-wqmj",
+          "description": "Malware in @csc-architecture/core",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@csc-protocol/core": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-pmpm-whf6-2wm7",
+          "description": "Malware in @csc-protocol/core",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@csc-protocol/token-saver": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-rvwc-p6fv-6x7f",
+          "description": "Malware in @csc-protocol/token-saver",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@csc-protocol/wireless-adaptive-core": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-56g2-v6hh-ggg4",
+          "description": "Malware in @csc-protocol/wireless-adaptive-core",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@csds-web-components/csds-container": {
       "compromised": true,
       "severity": "critical",
@@ -33529,6 +33615,20 @@
           "date": "2025-06-04",
           "cve": "GHSA-3p39-9jw2-hc7r",
           "description": "Malware in @dbtw/mfe-gateway",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@dcloude/baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.0.8 || = 0.0.9 || = 0.1.1 || = 0.1.2 || = 0.1.3 || = 0.1.4",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-f7pg-gxvp-q85w",
+          "description": "Malicious code in @dcloude/baileys (npm)",
           "origin": "ghsa"
         }
       ]
@@ -53300,6 +53400,14 @@
           "cve": "GHSA-5fv6-9w6w-23xh",
           "description": "Malicious code in @h1stealthy/gh046-npm-transfer-9421a2 (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-6m44-5jwh-4wwp",
+          "description": "Malware in @h1stealthy/gh046-npm-transfer-9421a2",
+          "origin": "ghsa"
         }
       ]
     },
@@ -60419,6 +60527,20 @@
         }
       ]
     },
+    "@kazehayadev1/raidenx-baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-6mm5-vgwh-3xhg",
+          "description": "Malicious code in @kazehayadev1/raidenx-baileys (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@kelvdra/baileys": {
       "compromised": true,
       "severity": "critical",
@@ -62725,6 +62847,20 @@
         }
       ]
     },
+    "@lekzyoung/baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-5w9r-3qf6-h9vj",
+          "description": "Malicious code in @lekzyoung/baileys (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@lemili9804/mcp-weather-server": {
       "compromised": true,
       "severity": "critical",
@@ -62939,6 +63075,20 @@
           "date": "2026-07-27",
           "cve": "GHSA-89f5-pg6g-gqhw",
           "description": "Malicious code in @leviosa86com/leviosa86-test (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@levra7/opencode-telegram-bot": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-7wx6-gw76-92p7",
+          "description": "Malware in @levra7/opencode-telegram-bot",
           "origin": "ghsa"
         }
       ]
@@ -73607,6 +73757,20 @@
         }
       ]
     },
+    "@onyxim/math": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.2",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-m7g7-9hrw-rmgf",
+          "description": "Malicious code in @onyxim/math (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@op-microfrontends/config": {
       "compromised": true,
       "severity": "critical",
@@ -80655,6 +80819,20 @@
           "date": "2026-09-30",
           "cve": "GHSA-w659-c49m-62p4",
           "description": "Malicious code in @queenanya/baileys (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@querying/sneaky-win32-x64": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.5.15",
+          "type": "supply-chain",
+          "date": "2026-12-03",
+          "cve": "GHSA-rv7m-phxv-3xcr",
+          "description": "Malware in @querying/sneaky-win32-x64",
           "origin": "ghsa"
         }
       ]
@@ -90813,6 +90991,20 @@
         }
       ]
     },
+    "@stackweave/www-ui-transition": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-j2w2-252h-whqv",
+          "description": "Malware in @stackweave/www-ui-transition",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@stageflight-testbed/a": {
       "compromised": true,
       "severity": "critical",
@@ -95379,6 +95571,20 @@
           "date": "2022-06-20",
           "cve": "GHSA-76g7-7p39-78rm",
           "description": "Malware in @tinyspeck/calls-desktop-interop",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@tjmlgd/svg": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-wppj-g25h-cf9q",
+          "description": "Malware in @tjmlgd/svg",
           "origin": "ghsa"
         }
       ]
@@ -100827,6 +101033,62 @@
           "date": "2022-06-20",
           "cve": "GHSA-cj2g-87vx-c39x",
           "description": "Malware in @vrtoeni/shared",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@vsxid/alya-baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-hp5p-h9rh-64vv",
+          "description": "Malware in @vsxid/alya-baileys",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@vsxid/alya-baileys1": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-55mp-mv9h-4wwq",
+          "description": "Malware in @vsxid/alya-baileys1",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@vsxid/baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-24v9-jw29-p9qg",
+          "description": "Malware in @vsxid/baileys",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@vsxid/furina-baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-5736-v89c-xq64",
+          "description": "Malware in @vsxid/furina-baileys",
           "origin": "ghsa"
         }
       ]
@@ -216521,6 +216783,20 @@
           "date": "2026-08-31",
           "cve": "GHSA-559j-2h6m-6fx5",
           "description": "Malicious code in aegis-runtime (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "aegis-x402": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.1.0",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-wg9f-v3x7-qf48",
+          "description": "Malware in aegis-x402",
           "origin": "ghsa"
         }
       ]
@@ -358939,6 +359215,20 @@
         }
       ]
     },
+    "awetztest": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 99.9.9 || = 99.9.10 || = 99.9.11 || = 99.9.12 || = 99.9.13",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-cjjf-x37x-7jc6",
+          "description": "Malicious code in awetztest (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "awf-styles": {
       "compromised": true,
       "severity": "critical",
@@ -385682,6 +385972,14 @@
           "cve": "GHSA-7rmh-jh38-g275",
           "description": "Malicious code in base128-x58 (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-xwqc-74xr-q6hj",
+          "description": "Malware in base128-x58",
+          "origin": "ghsa"
         }
       ]
     },
@@ -385808,6 +386106,14 @@
           "cve": "GHSA-pr75-5v46-hgrg",
           "description": "Malicious code in base60-58x (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-hq87-8843-8x7v",
+          "description": "Malware in base60-58x",
+          "origin": "ghsa"
         }
       ]
     },
@@ -385891,6 +386197,14 @@
           "date": "2026-11-17",
           "cve": "GHSA-qx2j-6rj5-6mqx",
           "description": "Malicious code in base64-x58 (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-46x2-h782-wxrp",
+          "description": "Malware in base64-x58",
           "origin": "ghsa"
         }
       ]
@@ -421250,6 +421564,14 @@
           "cve": "GHSA-85g5-ghvw-f2p2",
           "description": "Malicious code in bs58-60 (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-x3qr-9562-g654",
+          "description": "Malware in bs58-60",
+          "origin": "ghsa"
         }
       ]
     },
@@ -424593,6 +424915,20 @@
         }
       ]
     },
+    "c2pa-verified-feed-mcp": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-9q88-h86j-rj3r",
+          "description": "Malware in c2pa-verified-feed-mcp",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "c3-pricecaster": {
       "compromised": true,
       "severity": "critical",
@@ -425815,6 +426151,20 @@
           "date": "2026-08-29",
           "cve": "GHSA-fhxc-p24q-34ch",
           "description": "Malware in calcite-web",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "calcme-js": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-m7qp-rxg6-238h",
+          "description": "Malware in calcme-js",
           "origin": "ghsa"
         }
       ]
@@ -529898,7 +530248,7 @@
       "severity": "critical",
       "incidents": [
         {
-          "version": "= 1.0.0 || = 1.0.1",
+          "version": "= 1.0.0 || = 1.0.1 || = 1.1.4",
           "type": "supply-chain",
           "date": "2026-12-01",
           "cve": "GHSA-6r8q-f5jm-fj28",
@@ -547501,6 +547851,20 @@
         }
       ]
     },
+    "confusion-pkg": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 99.9.9",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-84cf-3xfp-qqpf",
+          "description": "Malicious code in confusion-pkg (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "confusiontestt": {
       "compromised": true,
       "severity": "critical",
@@ -564101,6 +564465,20 @@
         }
       ]
     },
+    "corsair-nav": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 99.9.9",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-9x36-qvvj-qc6v",
+          "description": "Malicious code in corsair-nav (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "corstoken": {
       "compromised": true,
       "severity": "critical",
@@ -568759,6 +569137,28 @@
           "date": "2022-07-26",
           "cve": "GHSA-2rm3-cq6v-xhm8",
           "description": "Malware in crashtravel-utilities",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "crassula": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-mg4q-23ww-5hmx",
+          "description": "Malware in crassula",
+          "origin": "ghsa"
+        },
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-hpj3-hhg2-43xj",
+          "description": "Malicious code in crassula (npm)",
           "origin": "ghsa"
         }
       ]
@@ -578765,6 +579165,48 @@
         }
       ]
     },
+    "csc-edge-vault-s3": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-jvwr-qvqm-cqj6",
+          "description": "Malware in csc-edge-vault-s3",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "csc-l402-mcp": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-5783-4jfp-f9gq",
+          "description": "Malware in csc-l402-mcp",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "csc-mcp-web-relay": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-pqxv-g3mf-2gp3",
+          "description": "Malware in csc-mcp-web-relay",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "csc154-internall-depend": {
       "compromised": true,
       "severity": "critical",
@@ -585499,6 +585941,14 @@
           "date": "2026-11-13",
           "cve": "GHSA-2hr9-fgpc-rp7w",
           "description": "Malicious code in curse-allies-module (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-pqx5-pc6f-v75h",
+          "description": "Malware in curse-allies-module",
           "origin": "ghsa"
         }
       ]
@@ -601005,6 +601455,20 @@
         }
       ]
     },
+    "davexbaileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.1.2 || = 1.1.3 || = 1.1.4 || = 1.1.5 || = 1.4.1 || = 1.4.3 || = 1.4.4 || = 1.4.5 || = 2.5.8 || = 2.5.9 || = 2.5.10 || = 2.5.11 || = 2.5.12 || = 2.5.13 || = 2.5.14 || = 2.5.15 || = 2.5.16 || = 2.5.17 || = 2.5.18 || = 2.5.19 || = 2.5.20 || = 2.5.21 || = 2.5.22 || = 2.5.23 || = 2.5.24 || = 2.5.27 || = 2.5.28",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-3r5v-qj6c-9rv8",
+          "description": "Malicious code in davexbaileys (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "davidasik": {
       "compromised": true,
       "severity": "critical",
@@ -602229,6 +602693,20 @@
           "date": "2026-09-06",
           "cve": "GHSA-9mhp-54f6-g63j",
           "description": "Malicious code in dbxplorer (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "dc-client-components": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-vhf6-773j-h288",
+          "description": "Malware in dc-client-components",
           "origin": "ghsa"
         }
       ]
@@ -829644,6 +830122,14 @@
           "cve": "GHSA-mh48-jfmg-8gjv",
           "description": "Malicious code in ethers-wallet-latest (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-75jc-6wq5-38r7",
+          "description": "Malware in ethers-wallet-latest",
+          "origin": "ghsa"
         }
       ]
     },
@@ -895169,6 +895655,20 @@
         }
       ]
     },
+    "gcoyp-xipvb-util": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-5v84-mq97-2368",
+          "description": "Malware in gcoyp-xipvb-util",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "gcp-alert-service": {
       "compromised": true,
       "severity": "critical",
@@ -895817,6 +896317,14 @@
           "date": "2026-09-21",
           "cve": "GHSA-4cwr-c4gf-f9r4",
           "description": "Malicious code in gemini-computer-use (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-779j-fq44-c9v8",
+          "description": "Malware in gemini-computer-use",
           "origin": "ghsa"
         }
       ]
@@ -998401,6 +998909,20 @@
         }
       ]
     },
+    "helios-element-plus": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-6vgg-wff3-r59h",
+          "description": "Malware in helios-element-plus",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "helios-epigenetics-asteroid-eclipse": {
       "compromised": true,
       "severity": "critical",
@@ -1000225,6 +1000747,14 @@
           "date": "2026-11-13",
           "cve": "GHSA-c8hg-jfxj-92cv",
           "description": "Malicious code in helper-agent (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-77wj-hhch-gc32",
+          "description": "Malware in helper-agent",
           "origin": "ghsa"
         }
       ]
@@ -1032659,6 +1033189,20 @@
           "date": "2026-09-13",
           "cve": "GHSA-mh9m-6mj5-cvrm",
           "description": "Malicious code in hstester (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "htch-runtime": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-p3c8-qjp4-4894",
+          "description": "Malware in htch-runtime",
           "origin": "ghsa"
         }
       ]
@@ -1130539,6 +1131083,20 @@
         }
       ]
     },
+    "iptv-vod-organizer": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-x82w-995w-9p5q",
+          "description": "Malware in iptv-vod-organizer",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "ipumsir": {
       "compromised": true,
       "severity": "critical",
@@ -1152695,6 +1153253,20 @@
           "date": "2026-09-13",
           "cve": "GHSA-79r3-257p-7x2p",
           "description": "Malicious code in itemsselector (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "iter-9-smee": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 99.9.9",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-wxm6-32g4-x682",
+          "description": "Malicious code in iter-9-smee (npm)",
           "origin": "ghsa"
         }
       ]
@@ -1312259,6 +1312831,20 @@
         }
       ]
     },
+    "l402-web-extractor": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-3788-p78w-73mw",
+          "description": "Malware in l402-web-extractor",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "l52upm": {
       "compromised": true,
       "severity": "critical",
@@ -1378653,6 +1379239,20 @@
         }
       ]
     },
+    "mcp-crypto-timestamp-notary": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-grvr-x379-6jx7",
+          "description": "Malware in mcp-crypto-timestamp-notary",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "mcp-dashboards-shared": {
       "compromised": true,
       "severity": "critical",
@@ -1378667,6 +1379267,20 @@
         }
       ]
     },
+    "mcp-deterministic-simplex-solver": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-jj36-78rv-r9xg",
+          "description": "Malware in mcp-deterministic-simplex-solver",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "mcp-dev-toolkit": {
       "compromised": true,
       "severity": "critical",
@@ -1378677,6 +1379291,20 @@
           "date": "2026-08-19",
           "cve": "GHSA-rpcr-qj6g-5gw3",
           "description": "Malicious code in mcp-dev-toolkit (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "mcp-domain-preflight-guard": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-9r93-pfrq-h7hj",
+          "description": "Malware in mcp-domain-preflight-guard",
           "origin": "ghsa"
         }
       ]
@@ -1378751,6 +1379379,20 @@
         }
       ]
     },
+    "mcp-nostr-dvm-verifier": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-hmcg-434p-4gpc",
+          "description": "Malware in mcp-nostr-dvm-verifier",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "mcp-notes-server-poc-praetorian": {
       "compromised": true,
       "severity": "critical",
@@ -1378761,6 +1379403,20 @@
           "date": "2026-07-23",
           "cve": "GHSA-rfhm-2wfr-r9p2",
           "description": "Malware in mcp-notes-server-poc-praetorian",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "mcp-ogc-geospatial-oracle": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-945j-w2x9-3q2m",
+          "description": "Malware in mcp-ogc-geospatial-oracle",
           "origin": "ghsa"
         }
       ]
@@ -1379079,6 +1379735,34 @@
           "date": "2026-04-01",
           "cve": "GHSA-hppm-xxp9-54h7",
           "description": "Malware in mcp-server-todo",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "mcp-strict-payload-validator": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-j5c4-vm7j-gjf2",
+          "description": "Malware in mcp-strict-payload-validator",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "mcp-telecom-resource-schema": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-6m68-4cqw-r3h4",
+          "description": "Malware in mcp-telecom-resource-schema",
           "origin": "ghsa"
         }
       ]
@@ -1381925,6 +1382609,20 @@
           "date": "2024-09-19",
           "cve": "GHSA-769j-j39m-9xj9",
           "description": "Malware in mfp-config-xml",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "mftdm-cvmza-util": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-gg9p-2c8p-fg9v",
+          "description": "Malware in mftdm-cvmza-util",
           "origin": "ghsa"
         }
       ]
@@ -1394349,6 +1395047,20 @@
         }
       ]
     },
+    "native-rabobank": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-c784-968f-93cv",
+          "description": "Malicious code in native-rabobank (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "native-runner": {
       "compromised": true,
       "severity": "critical",
@@ -1400634,6 +1401346,14 @@
           "cve": "GHSA-qwx4-3p78-j896",
           "description": "Malicious code in node-bs58.js (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-qcgv-r397-792q",
+          "description": "Malware in node-bs58.js",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1405848,6 +1406568,14 @@
           "cve": "GHSA-fg94-4m25-m7g2",
           "description": "Malicious code in npm-bs58.js (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-rfv8-rm6x-mx4v",
+          "description": "Malware in npm-bs58.js",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1408573,6 +1409301,20 @@
         }
       ]
     },
+    "nzjdb-cfzol-util": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-xgg6-8p25-qf63",
+          "description": "Malware in nzjdb-cfzol-util",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "o-ads": {
       "compromised": true,
       "severity": "critical",
@@ -1410063,6 +1410805,20 @@
           "date": "2024-11-29",
           "cve": "GHSA-g7fw-694w-6286",
           "description": "Malware in odyssey-storybook",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "odzyk-vvtyb-util": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-42x3-q62g-v3rm",
+          "description": "Malware in odzyk-vvtyb-util",
           "origin": "ghsa"
         }
       ]
@@ -1413605,6 +1414361,20 @@
           "date": "2026-07-27",
           "cve": "GHSA-9xv2-r2c5-xrmm",
           "description": "Malicious code in openprompt-lang (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "openroaming-l402-gateway": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-w3hw-m55c-pf8p",
+          "description": "Malware in openroaming-l402-gateway",
           "origin": "ghsa"
         }
       ]
@@ -1437039,6 +1437809,20 @@
         }
       ]
     },
+    "qayra-rqvnd-util": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-47r7-6qfx-g583",
+          "description": "Malware in qayra-rqvnd-util",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "qazaq-cli": {
       "compromised": true,
       "severity": "critical",
@@ -1443915,6 +1444699,14 @@
           "date": "2026-11-19",
           "cve": "GHSA-7cj4-w2r7-x3q8",
           "description": "Malicious code in react-native-datepickerror (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-4j84-264p-wh5w",
+          "description": "Malware in react-native-datepickerror",
           "origin": "ghsa"
         }
       ]
@@ -1451651,6 +1452443,20 @@
         }
       ]
     },
+    "remote-harness-mcp": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-6j9r-p7q3-pvv7",
+          "description": "Malware in remote-harness-mcp",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "remote-pay-cloud-nodejs-example": {
       "compromised": true,
       "severity": "critical",
@@ -1455027,6 +1455833,20 @@
         }
       ]
     },
+    "rkikw-lnwoa-util": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-wq9v-fxpw-p9w2",
+          "description": "Malware in rkikw-lnwoa-util",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "rkpacktest": {
       "compromised": true,
       "severity": "critical",
@@ -1457561,6 +1458381,20 @@
           "date": "2026-07-27",
           "cve": "GHSA-gr85-jff3-r74m",
           "description": "Malicious code in rtc-integration-frontend-sdk (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "rtcm-l402-bridge": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-prg3-3wgj-cp9h",
+          "description": "Malware in rtcm-l402-bridge",
           "origin": "ghsa"
         }
       ]
@@ -1460455,6 +1461289,20 @@
           "date": "2022-06-20",
           "cve": "GHSA-4wvf-65c8-h67g",
           "description": "Malware in sanitizer-polyfill",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "sanka-baileyss": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.8.4 || = 2.4.4 || = 2.4.5 || = 2.4.6 || = 2.4.7 || = 2.4.8 || = 2.4.9 || = 2.5.0 || = 2.5.1 || = 2.5.2 || = 2.5.3 || = 2.5.4 || = 2.5.5 || = 2.5.6 || = 2.5.7 || = 2.6.2 || = 2.6.3 || = 2.6.4 || = 2.6.5 || = 2.6.6 || = 2.6.7 || = 2.6.8 || = 2.6.9 || = 2.7.0 || = 2.7.1 || = 2.7.2",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-chh9-97qr-vcxr",
+          "description": "Malicious code in sanka-baileyss (npm)",
           "origin": "ghsa"
         }
       ]
@@ -1474797,6 +1475645,14 @@
           "date": "2026-11-20",
           "cve": "GHSA-ghgg-v8r8-pfc3",
           "description": "Malicious code in sirens-lamentt (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-c7m9-8xvm-c54j",
+          "description": "Malware in sirens-lamentt",
           "origin": "ghsa"
         }
       ]
@@ -1492690,6 +1493546,14 @@
           "cve": "GHSA-3xgv-5hj8-3pcp",
           "description": "Malicious code in svg-bucket (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-6rc5-vv57-qwfw",
+          "description": "Malware in svg-bucket",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1498783,6 +1499647,14 @@
           "date": "2026-11-19",
           "cve": "GHSA-9h9h-w8h8-rgjm",
           "description": "Malicious code in tajul-avengers-cli (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-gm8q-2wj9-v8m8",
+          "description": "Malware in tajul-avengers-cli",
           "origin": "ghsa"
         }
       ]
@@ -1522996,6 +1523868,14 @@
           "cve": "GHSA-cmw3-w7ff-wvjv",
           "description": "Malicious code in uol-simple-api-futebol (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-7722-8gr5-jmrj",
+          "description": "Malware in uol-simple-api-futebol",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1527316,6 +1528196,14 @@
           "cve": "GHSA-q6xv-rqvq-8h46",
           "description": "Malicious code in vcdxg-eavtg-util (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-4r4v-3rqw-79x2",
+          "description": "Malware in vcdxg-eavtg-util",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1530803,6 +1531691,14 @@
           "date": "2026-11-20",
           "cve": "GHSA-7ppq-5qfr-6796",
           "description": "Malicious code in vite-plugin-bar-plus (npm)",
+          "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-vmmc-x74g-99g3",
+          "description": "Malware in vite-plugin-bar-plus",
           "origin": "ghsa"
         }
       ]
@@ -1535598,6 +1536494,14 @@
           "cve": "GHSA-8xf8-pfpc-4pgw",
           "description": "Malicious code in wagmi_util (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-m6qj-9p3j-cq9x",
+          "description": "Malware in wagmi_util",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1540121,6 +1541025,20 @@
         }
       ]
     },
+    "webmd-pim": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-f9p3-f27p-862q",
+          "description": "Malware in webmd-pim",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "webmd-url": {
       "compromised": true,
       "severity": "critical",
@@ -1542951,6 +1543869,20 @@
         }
       ]
     },
+    "winscanupdate": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-jj28-3p93-fxwj",
+          "description": "Malicious code in winscanupdate (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "winston-compose": {
       "compromised": true,
       "severity": "critical",
@@ -1543283,6 +1544215,20 @@
           "date": "2022-06-20",
           "cve": "GHSA-65xr-h997-7jqm",
           "description": "Malware in withboard",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "witplayer": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-33f7-v2m4-924w",
+          "description": "Malware in witplayer",
           "origin": "ghsa"
         }
       ]
@@ -1565886,6 +1566832,14 @@
           "cve": "GHSA-hrh5-3wg6-737f",
           "description": "Malicious code in zzf7rce-probe (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-02",
+          "cve": "GHSA-4w62-qg83-v98r",
+          "description": "Malware in zzf7rce-probe",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1565974,10 +1566928,10 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-01T23:53:24.634Z",
+  "lastRefresh": "2026-12-03T05:02:20.082Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-01T23:53:24.634Z",
-    "reviewed-cwe506": "2026-12-01T23:53:24.634Z"
+    "malware": "2026-12-03T05:02:20.082Z",
+    "reviewed-cwe506": "2026-12-03T05:02:20.082Z"
   },
   "importerVersion": 3
 }
