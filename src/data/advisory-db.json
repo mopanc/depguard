@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-04",
+  "version": "2026-12-05",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -49177,6 +49177,20 @@
         }
       ]
     },
+    "@fliaping/cranibox-desktop-win32-x64": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.2.2-dev.383",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-f8pj-3c8m-pwrc",
+          "description": "Malware in @fliaping/cranibox-desktop-win32-x64",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@flipbit2-bb/scope-test": {
       "compromised": true,
       "severity": "critical",
@@ -61785,6 +61799,20 @@
           "date": "2026-07-27",
           "cve": "GHSA-m2q2-fcf4-2x72",
           "description": "Malicious code in @krentzen/buffer-reverse (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@krispedia/baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 6.7.23 || = 6.7.24",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-3c6v-7h4r-3w46",
+          "description": "Malicious code in @krispedia/baileys (npm)",
           "origin": "ghsa"
         }
       ]
@@ -96653,6 +96681,20 @@
           "date": "2026-11-20",
           "cve": "GHSA-646c-v3qw-f7f9",
           "description": "Malware in @trashcore/baileys",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@travaxis/travaxis-motion-engine": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-q257-385v-56jw",
+          "description": "Malware in @travaxis/travaxis-motion-engine",
           "origin": "ghsa"
         }
       ]
@@ -617323,6 +617365,20 @@
         }
       ]
     },
+    "demo-pkg-e2e": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-cj75-3hc3-3qv7",
+          "description": "Malicious code in demo-pkg-e2e (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "demo-resources": {
       "compromised": true,
       "severity": "critical",
@@ -706931,6 +706987,20 @@
         }
       ]
     },
+    "dowload_ebok_1999_aftensang_by_gunnar_staalesen_7zfmh": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-26rf-jgrx-j3cm",
+          "description": "Malware in dowload_ebok_1999_aftensang_by_gunnar_staalesen_7zfmh",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "dowload_ebok_1_and_2_thessalonians_by_andy_johnson_7yj6d": {
       "compromised": true,
       "severity": "critical",
@@ -707795,6 +707865,20 @@
           "date": "2026-11-13",
           "cve": "GHSA-w3cc-8mgp-q6j5",
           "description": "Malware in dowload_ebok_bound_todliche_erinnerung_by_cynthia_eden_xnw3s",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "dowload_ebok_brave_by_adele_bellis_0387y": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-8f45-8x84-g5vm",
+          "description": "Malware in dowload_ebok_brave_by_adele_bellis_0387y",
           "origin": "ghsa"
         }
       ]
@@ -708807,6 +708891,20 @@
         }
       ]
     },
+    "dowload_ebok_diario_do_amor_inteligente_by_renato_cardoso_cristiane_cardoso_937jf": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-36mq-c927-m3p4",
+          "description": "Malware in dowload_ebok_diario_do_amor_inteligente_by_renato_cardoso_cristiane_cardoso_937jf",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "dowload_ebok_die_abenteuer_des_huckleberry_finn_by_mark_twain_fluwc": {
       "compromised": true,
       "severity": "critical",
@@ -709195,6 +709293,20 @@
           "date": "2026-11-13",
           "cve": "GHSA-vvp8-f9r9-hc25",
           "description": "Malware in dowload_ebok_eine_insel_im_roten_meer_by_thomas_a_seidel_wolfgang_ratzmann_y0yn1",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "dowload_ebok_el_arte_de_respirar_by_danny_penman_iv1rw": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-69mx-5v4j-3jhm",
+          "description": "Malware in dowload_ebok_el_arte_de_respirar_by_danny_penman_iv1rw",
           "origin": "ghsa"
         }
       ]
@@ -711649,6 +711761,20 @@
         }
       ]
     },
+    "dowload_ebok_la_lumiere_vous_va_si_bien_by_rebecca_campbell_ts28u": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-6c36-354w-84m4",
+          "description": "Malware in dowload_ebok_la_lumiere_vous_va_si_bien_by_rebecca_campbell_ts28u",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "dowload_ebok_la_maitrise_de_l_amour_by_don_miguel_ruiz_dg9x9": {
       "compromised": true,
       "severity": "critical",
@@ -712685,6 +712811,20 @@
         }
       ]
     },
+    "dowload_ebok_memory_man_by_david_baldacci_w55ze": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-v5j3-chj2-7rgg",
+          "description": "Malware in dowload_ebok_memory_man_by_david_baldacci_w55ze",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "dowload_ebok_menschliche_kommunikation_by_paul_watzlawick_janet_h_beavin_don_d_jackson_tk48o": {
       "compromised": true,
       "severity": "critical",
@@ -713203,6 +713343,20 @@
         }
       ]
     },
+    "dowload_ebok_one_piece_edition_originale_tome_46_by_eiichiro_oda_nm7bl": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-qh97-q82f-2phv",
+          "description": "Malware in dowload_ebok_one_piece_edition_originale_tome_46_by_eiichiro_oda_nm7bl",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "dowload_ebok_one_piece_edition_originale_tome_49_by_eiichiro_oda_gsx5i": {
       "compromised": true,
       "severity": "critical",
@@ -713689,6 +713843,20 @@
           "date": "2026-11-23",
           "cve": "GHSA-v24c-wg2c-p4cp",
           "description": "Malware in dowload_ebok_quicken_2017_the_complete_beginners_guide_by_gack_davidson_fxl3y",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "dowload_ebok_quien_domina_el_mundo_by_noam_chomsky_vbwee": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-gqqf-pf64-vhwx",
+          "description": "Malware in dowload_ebok_quien_domina_el_mundo_by_noam_chomsky_vbwee",
           "origin": "ghsa"
         }
       ]
@@ -715859,6 +716027,20 @@
           "date": "2026-11-13",
           "cve": "GHSA-vg47-q5hf-3952",
           "description": "Malware in dowload_ebok_the_white_rabbit_chronicles_by_gena_showalter_zri68",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "dowload_ebok_the_wicked_horse_1_wicked_fall_by_sawyer_bennett_pr7v6": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-8382-v8v2-83fg",
+          "description": "Malware in dowload_ebok_the_wicked_horse_1_wicked_fall_by_sawyer_bennett_pr7v6",
           "origin": "ghsa"
         }
       ]
@@ -881229,6 +881411,20 @@
         }
       ]
     },
+    "farplotzy": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.0 || = 1.0.1",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-fxwr-6mp2-6q93",
+          "description": "Malicious code in farplotzy (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "fas_elbridge_server": {
       "compromised": true,
       "severity": "critical",
@@ -995745,6 +995941,20 @@
           "date": "2026-09-13",
           "cve": "GHSA-6992-v42x-pw44",
           "description": "Malicious code in hayalevi (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "haydraxbaileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-mj7x-v244-wq6j",
+          "description": "Malicious code in haydraxbaileys (npm)",
           "origin": "ghsa"
         }
       ]
@@ -1246127,6 +1246337,20 @@
           "date": "2026-09-17",
           "cve": "GHSA-xvgh-jq96-x44m",
           "description": "Malicious code in kasms (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "kaspacore-lib": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.1 || = 1.1.1",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-5g8p-g2fc-x9pr",
+          "description": "Malicious code in kaspacore-lib (npm)",
           "origin": "ghsa"
         }
       ]
@@ -1530317,6 +1530541,20 @@
         }
       ]
     },
+    "velnoric-schema-weaver": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-04",
+          "cve": "GHSA-8fpj-qc37-h6fr",
+          "description": "Malware in velnoric-schema-weaver",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "velo-docs": {
       "compromised": true,
       "severity": "critical",
@@ -1568736,10 +1568974,10 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-04T05:57:35.174Z",
+  "lastRefresh": "2026-12-05T14:22:25.247Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-04T05:57:35.174Z",
-    "reviewed-cwe506": "2026-12-04T05:57:35.174Z"
+    "malware": "2026-12-05T14:22:25.247Z",
+    "reviewed-cwe506": "2026-12-05T14:22:25.247Z"
   },
   "importerVersion": 3
 }
