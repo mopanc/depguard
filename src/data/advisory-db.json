@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-05",
+  "version": "2026-12-06",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -96765,6 +96765,20 @@
           "date": "2026-06-11",
           "cve": "GHSA-6cc8-4vwg-c56v",
           "description": "Malware in @tribe-digital/shopify-starter-theme",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@triflarefox/rc-miner": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-06",
+          "cve": "GHSA-rjfx-69rp-h33x",
+          "description": "Malware in @triflarefox/rc-miner",
           "origin": "ghsa"
         }
       ]
@@ -1231801,6 +1231815,20 @@
         }
       ]
     },
+    "kairo-bail-f3": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 7.0.0-rc13",
+          "type": "supply-chain",
+          "date": "2026-12-06",
+          "cve": "GHSA-3hpj-fmwf-fvvg",
+          "description": "Malware in kairo-bail-f3",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "kaisarameen": {
       "compromised": true,
       "severity": "critical",
@@ -1559863,6 +1559891,20 @@
         }
       ]
     },
+    "wyverent": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 99.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-06",
+          "cve": "GHSA-xqqc-2q97-jh9p",
+          "description": "Malicious code in wyverent (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "wzdui": {
       "compromised": true,
       "severity": "critical",
@@ -1568974,10 +1569016,10 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-05T14:22:25.247Z",
+  "lastRefresh": "2026-12-06T14:25:34.942Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-05T14:22:25.247Z",
-    "reviewed-cwe506": "2026-12-05T14:22:25.247Z"
+    "malware": "2026-12-06T14:25:34.942Z",
+    "reviewed-cwe506": "2026-12-06T14:25:34.942Z"
   },
   "importerVersion": 3
 }
