@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-09",
+  "version": "2026-12-10",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -55799,6 +55799,20 @@
         }
       ]
     },
+    "@highflame/overwatch-linux-x64": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 2.4.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-r366-6p3p-3qhw",
+          "description": "Malware in @highflame/overwatch-linux-x64",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@highspot/closure-loader": {
       "compromised": true,
       "severity": "critical",
@@ -67155,6 +67169,20 @@
         }
       ]
     },
+    "@marwan58/oly-cli": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-3h53-pf93-x8f7",
+          "description": "Malicious code in @marwan58/oly-cli (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@mashov/fetlife-assets": {
       "compromised": true,
       "severity": "critical",
@@ -70369,6 +70397,20 @@
           "date": "2026-11-20",
           "cve": "GHSA-v2fg-x378-42g4",
           "description": "Malware in @motionlib/framer-motion",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@motionvanta/motionvanta-framezorix-motion": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "all",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-w6wj-r8x3-qx3x",
+          "description": "Malware in @motionvanta/motionvanta-framezorix-motion",
           "origin": "ghsa"
         }
       ]
@@ -82171,6 +82213,20 @@
           "date": "2026-11-27",
           "cve": "GHSA-4ppg-j997-wqrm",
           "description": "Malware in @pyraio/cli-win32-x64",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@qamarlynx/agent-skill-scanner": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.0 || = 0.1.1",
+          "type": "supply-chain",
+          "date": "2026-12-09",
+          "cve": "GHSA-5vr5-g5c4-fjhx",
+          "description": "Malware in @qamarlynx/agent-skill-scanner",
           "origin": "ghsa"
         }
       ]
@@ -235767,6 +235823,20 @@
         }
       ]
     },
+    "ai-persona-sdk": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-v6jj-c9vj-pmvg",
+          "description": "Malicious code in ai-persona-sdk (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "ai-playground": {
       "compromised": true,
       "severity": "critical",
@@ -370541,6 +370611,20 @@
           "date": "2022-08-19",
           "cve": "GHSA-5jq2-4m29-8x33",
           "description": "Malware in b4lesised",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "b4n1-audit": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.3.3",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-84xf-82x2-m8g6",
+          "description": "Malware in b4n1-audit",
           "origin": "ghsa"
         }
       ]
@@ -574433,6 +574517,20 @@
           "date": "2026-09-04",
           "cve": "GHSA-mvcw-crgc-9c7w",
           "description": "Malicious code in create-y (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "create-zero101": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.9.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-xp2c-24hx-cchf",
+          "description": "Malware in create-zero101",
           "origin": "ghsa"
         }
       ]
@@ -1331829,6 +1331927,76 @@
         }
       ]
     },
+    "lane-m-snackager-clean": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-8jvw-c8q3-jrrh",
+          "description": "Malicious code in lane-m-snackager-clean (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "lane-m-snackager-clean2": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-x6xj-wc77-jg2w",
+          "description": "Malicious code in lane-m-snackager-clean2 (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "lane-m-snackager-probe": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.1 || = 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-38p8-6x8h-6hvw",
+          "description": "Malicious code in lane-m-snackager-probe (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "lane-m2-probe-late": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-f2hx-x247-8rhj",
+          "description": "Malicious code in lane-m2-probe-late (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "lane-m2-snackager-probe": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-f7g6-gpcx-8r4v",
+          "description": "Malicious code in lane-m2-snackager-probe (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "lang-codes": {
       "compromised": true,
       "severity": "critical",
@@ -1436567,6 +1436735,20 @@
         }
       ]
     },
+    "polyfill-babel-plugin-corejs2": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-95gq-9p5r-h2g9",
+          "description": "Malicious code in polyfill-babel-plugin-corejs2 (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "polyfill-corejs3": {
       "compromised": true,
       "severity": "critical",
@@ -1447103,6 +1447285,48 @@
           "date": "2025-02-28",
           "cve": "GHSA-g9cq-m7mh-qr44",
           "description": "Malware in quickwit-ui",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "quiet-lantern-741e": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-8mrp-r43m-c48h",
+          "description": "Malicious code in quiet-lantern-741e (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "quiet-lantern-b4f6": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-7fmw-hpv6-37hh",
+          "description": "Malicious code in quiet-lantern-b4f6 (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "quiet-lantern-e9db": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-gqmx-c5rf-66gc",
+          "description": "Malicious code in quiet-lantern-e9db (npm)",
           "origin": "ghsa"
         }
       ]
@@ -1527197,6 +1527421,34 @@
         }
       ]
     },
+    "tvdeck-lite": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.0.0-stage || = 0.2.2 || = 0.2.3 || = 0.2.4 || = 0.2.5 || = 0.2.6 || = 0.2.7 || = 0.2.8 || = 0.2.9 || = 0.2.10",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-3jr2-jwwj-jm6r",
+          "description": "Malware in tvdeck-lite",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "tvhome-lite": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.0.0-stage || = 1.0.0 || = 1.0.1 || = 1.0.2 || = 1.0.3 || = 1.0.4 || = 1.0.5 || = 1.0.6 || = 1.0.7 || = 1.0.8 || = 1.0.9 || = 1.0.10 || = 1.0.11 || = 1.0.12 || = 1.0.13 || = 1.0.14 || = 1.0.15 || = 1.0.16 || = 1.0.17",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-hv55-gg9m-gw79",
+          "description": "Malware in tvhome-lite",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "tvi-cli": {
       "compromised": true,
       "severity": "critical",
@@ -1574881,6 +1575133,20 @@
         }
       ]
     },
+    "zero101": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.9.0",
+          "type": "supply-chain",
+          "date": "2026-12-10",
+          "cve": "GHSA-2gfg-93j9-fm6c",
+          "description": "Malware in zero101",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "zero2-baileys": {
       "compromised": true,
       "severity": "critical",
@@ -1577208,10 +1577474,10 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-09T18:58:18.098Z",
+  "lastRefresh": "2026-12-10T20:53:26.999Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-09T18:58:18.098Z",
-    "reviewed-cwe506": "2026-12-09T18:58:18.098Z"
+    "malware": "2026-12-10T20:53:26.999Z",
+    "reviewed-cwe506": "2026-12-10T20:53:26.999Z"
   },
   "importerVersion": 3
 }
