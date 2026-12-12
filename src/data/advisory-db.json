@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-11",
+  "version": "2026-12-12",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -109455,6 +109455,20 @@
         }
       ]
     },
+    "@yoonseoklee/lac": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.4.2",
+          "type": "supply-chain",
+          "date": "2026-12-12",
+          "cve": "GHSA-xvpp-4q24-p64r",
+          "description": "Malware in @yoonseoklee/lac",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@yoshinos1/npm-shell": {
       "compromised": true,
       "severity": "critical",
@@ -171021,6 +171035,20 @@
           "date": "2026-11-19",
           "cve": "GHSA-r483-947g-9m35",
           "description": "Malware in @zaxius/baileys",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@zebbern/hacktricks-mcp": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.3.2 || = 0.3.6",
+          "type": "supply-chain",
+          "date": "2026-12-12",
+          "cve": "GHSA-pwmf-wpm2-3jgm",
+          "description": "Malware in @zebbern/hacktricks-mcp",
           "origin": "ghsa"
         }
       ]
@@ -1577914,10 +1577942,10 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-11T21:58:29.105Z",
+  "lastRefresh": "2026-12-12T20:45:12.546Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-11T21:58:29.105Z",
-    "reviewed-cwe506": "2026-12-11T21:58:29.105Z"
+    "malware": "2026-12-12T20:45:12.546Z",
+    "reviewed-cwe506": "2026-12-12T20:45:12.546Z"
   },
   "importerVersion": 3
 }
