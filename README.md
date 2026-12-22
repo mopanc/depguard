@@ -1,13 +1,13 @@
 # depguard-cli
 
-**Find out in seconds whether an npm supply-chain attack reached your machine.** When a worm or a hijacked maintainer account ships malicious versions, `npx depguard-cli exposure` checks every project, global install and the npm download cache on your machine against 100,000+ known-malicious npm packages. It tells you exactly where a bad version is, whether it was installed, and what to rotate. depguard also audits packages before you install them and repositories before you open them. Zero runtime dependencies. Runs in the terminal or as an MCP server for Claude, Cursor, Windsurf and any MCP client.
+**Find out in seconds whether an npm supply-chain attack reached your machine.** When a worm or a hijacked maintainer account ships malicious versions, `npx depguard-cli@latest exposure` checks every project, global install and the npm download cache on your machine against 100,000+ known-malicious npm packages. It tells you exactly where a bad version is, whether it was installed, and what to rotate. depguard also audits packages before you install them and repositories before you open them. Zero runtime dependencies. Runs in the terminal or as an MCP server for Claude, Cursor, Windsurf and any MCP client.
 
 [![npm](https://img.shields.io/npm/v/depguard-cli)](https://www.npmjs.com/package/depguard-cli) [![license](https://img.shields.io/npm/l/depguard-cli)](LICENSE)
 
 ## Was I hit?
 
 ```bash
-npx depguard-cli exposure
+npx depguard-cli@latest exposure
 ```
 
 ```
@@ -43,7 +43,7 @@ What it looks at:
 Only exact matches are reported: a version is flagged only when it falls inside a known-malicious range, and clean versions of packages that were once compromised are never flagged. The data comes from the GitHub Advisory Database, both malware advisories and advisories for legitimate packages that were hijacked to ship malware, refreshed daily. The exit code is 2 when something is found, so it can gate CI:
 
 ```bash
-npx depguard-cli exposure . --skip-global --skip-cache
+npx depguard-cli@latest exposure . --skip-global --skip-cache
 ```
 
 ## Why depguard
@@ -56,7 +56,7 @@ Zero runtime dependencies — because a security tool that pulls in 200 transiti
 
 ```bash
 npm install -g depguard-cli      # or use directly with npx
-npx depguard-cli audit express
+npx depguard-cli@latest audit express
 ```
 
 ## MCP server (primary use case)
@@ -113,6 +113,9 @@ The step-by-step estimate stays out of the response (it was longer than most ans
 Automatic, no configuration. Lets teams quantify the LLM cost reduction of routing dependency questions through depguard instead of free-text web research.
 
 ## CLI
+
+> **"Unknown command: exposure"?** An older `depguard-cli` is installed globally, and `npx depguard-cli` runs that copy instead of downloading the latest. Use `npx depguard-cli@latest ...`, or update it with `npm install -g depguard-cli@latest` (or remove it with `npm uninstall -g depguard-cli`).
+
 
 ```bash
 depguard-cli exposure [paths...] [--skip-global] [--skip-cache] [--max-depth 8] [--json]
