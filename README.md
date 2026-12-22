@@ -82,11 +82,12 @@ claude mcp add --transport stdio depguard -- npx -y depguard-cli --mcp
 }
 ```
 
-### The 15 tools
+### The 16 tools
 
 | Tool | Use it when |
 |------|-------------|
 | `depguard_exposure` | **"Was I hit by this attack?"** Scans every lock file, global install and the npm cache for known-malicious versions, with locations, evidence and remediation steps |
+| `depguard_mcp_audit` | **"Are my MCP servers safe?"** Reads the MCP configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI and checks each server: known-malicious version, package that does not exist or is not an MCP server, unpinned `npx -y`, unusual recent release, lookalike name, keys in plain text, plain-HTTP remotes. Each finding has the risk and the exact fix |
 | `depguard_guard` | About to install package Y → pre-install verify + audit + allow/warn/block |
 | `depguard_should_use` | Need functionality X → recommend install / use-native / write-from-scratch |
 | `depguard_audit_workspace` | **Just cloned a repo, before opening it in any IDE.** Lists files that auto-execute on workspace open (VS Code tasks `runOn:folderOpen`, devcontainer lifecycle, `.envrc`, JetBrains run configs, Makefile, `.gitattributes`, committed git hooks). Defends against fake-interview / take-home-test malware. |
@@ -119,6 +120,7 @@ Automatic, no configuration. Lets teams quantify the LLM cost reduction of routi
 
 ```bash
 depguard-cli exposure [paths...] [--skip-global] [--skip-cache] [--max-depth 8] [--json]
+depguard-cli mcp [project paths...] [--offline] [--json]
 depguard-cli audit <package[@version]> [--target-license MIT] [--json|--format sarif]
 depguard-cli audit-project <path/package.json> [--include-dev] [--json|--format sarif]
 depguard-cli audit-workspace [path] [--json|--format sarif]
@@ -133,6 +135,30 @@ depguard-cli search <keywords...> [--limit 10] [--json]
 depguard-cli score <package> [--target-license MIT] [--json]
 depguard-cli stats [--json]
 ```
+
+### Checking your MCP servers
+
+MCP servers run with your access: files, tokens, email, source code. Most are npm packages started with `npx -y <package>`, which downloads whatever is newest every time the client starts, so a hijacked release reaches you on your next restart.
+
+```bash
+npx depguard-cli@latest mcp
+```
+
+Reads the MCP configs of Claude Code (`~/.claude.json` and project `.mcp.json`), Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI, and for each server reports:
+
+| Finding | Level |
+|---|---|
+| Version listed as malicious in an advisory | high |
+| npm package that does not exist (anyone could publish it) | high |
+| API key or token written in plain text in a project file | high |
+| Remote server over plain `http://` | high |
+| Version not pinned (`npx -y package` or `@latest`) | medium |
+| Package that does not look like an MCP server and is not in the MCP Registry (often the wrong package) | medium |
+| Name one or two letters away from a well-known MCP server | medium |
+| Key or token in plain text in a user config | medium |
+| Recent release that differs from its history ([release signals](#early-warning-in-guard)) | medium or info |
+
+Every finding says what could happen and the exact change to make (for example, `change "x@latest" to "x@1.4.2"`). It never edits a config or starts a server, and secret values are shown only as the first 4 characters and the length. Exits with code 2 when there is a high finding.
 
 ### Early warning in `guard`
 

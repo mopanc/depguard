@@ -15,6 +15,8 @@ import { remediate } from './remediate.js'
 import { auditWorkspace } from './workspace-audit.js'
 import { scanExposure } from './exposure.js'
 import type { ExposureReport, ExposureLocation } from './exposure.js'
+import { auditMcpServers, tildify } from './mcp-audit.js'
+import type { McpAuditReport, McpSeverity } from './mcp-audit.js'
 import type { AutoExecFinding, AutoExecSeverity, WorkspaceAuditResult } from './workspace-audit.js'
 import { auditProject } from './bulk.js'
 import { auditToSarif, auditProjectToSarif, workspaceToSarif } from './sarif.js'
@@ -38,6 +40,7 @@ const { values, positionals } = parseArgs({
     'skip-global': { type: 'boolean', default: false },
     'skip-cache': { type: 'boolean', default: false },
     'max-depth': { type: 'string' },
+    'offline': { type: 'boolean', default: false },
     'output': { type: 'string', short: 'o' },
     'help': { type: 'boolean', short: 'h', default: false },
     'version': { type: 'boolean', short: 'v', default: false },
@@ -66,6 +69,8 @@ Usage:
 Commands:
   exposure [paths...]      Was this machine hit? Check every lock file, global package and the
                            npm cache for known-malicious versions (default path: your home dir)
+  mcp [project paths...]   Check the MCP servers your AI tools start (Claude, Cursor, VS Code,
+                           Windsurf, Gemini): unpinned versions, keys in plain text, malware
   audit <package[@version]> Full audit report for a package (or specific version)
   search <keywords...>     Search npm for packages by keywords
   score <package>          Score a package 0-100
@@ -92,6 +97,7 @@ Options:
   --include-vex            Sbom: include VEX vulnerability data (runs audit)
   --skip-global            Exposure: do not scan globally installed packages
   --skip-cache             Exposure: do not scan the npm download cache
+  --offline                Mcp: do not contact npm (config checks only)
   --max-depth <n>          Exposure: directory depth to search for lock files (default: 8)
   -o, --output <file>      Sbom/SARIF: write to file instead of stdout
   -h, --help               Show this help
@@ -183,6 +189,40 @@ function describeLocation(l: ExposureLocation): string {
   if (l.onDisk === false) notes.push('in lock file, not on disk')
   if (l.hasInstallScript) notes.push('runs install scripts')
   return `lock file    ${l.path}${l.installPath ? ` (${l.installPath})` : ''}${notes.length ? `  [${notes.join(', ')}]` : ''}`
+}
+
+function printMcpAudit(r: McpAuditReport): void {
+  const tty = process.stdout.isTTY && !process.env.NO_COLOR
+  const paint = (code: string, t: string) => (tty ? `\x1b[${code}m${t}\x1b[0m` : t)
+  const label: Record<McpSeverity, string> = { high: paint('1;31', 'HIGH  '), medium: paint('1;33', 'MEDIUM'), info: paint('2', 'INFO  ') }
+
+  console.log('depguard mcp audit')
+  if (r.servers.length === 0) {
+    console.log('  No MCP servers configured for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf or Gemini CLI were found.')
+    console.log('  Project configs (.mcp.json, .cursor/mcp.json, .vscode/mcp.json) are read from the current folder: run it inside a project, or pass project folders.')
+    console.log('')
+    return
+  }
+  console.log(`  Configs:  ${r.configsFound.map(p => tildify(p)).join(', ')}`)
+  console.log('')
+  for (const s of r.servers) {
+    const what = s.package ? `npm ${s.package.name}${s.package.pinned ? '@' + s.package.requested : ''}` : s.url ? s.url.replace(/\?.*$/, '') : s.command ?? s.transport
+    const status = s.findings.some(f => f.severity !== 'info') ? '' : paint('1;32', '  OK')
+    console.log(`  ${s.name}  (${s.client}, ${what})${status}`)
+    for (const f of s.findings) {
+      console.log(`    ${label[f.severity]}  ${f.title}`)
+      if (f.severity !== 'info') {
+        console.log(`            Risk: ${f.risk}`)
+        console.log(`            Fix:  ${f.fix}`)
+      }
+    }
+    console.log('')
+  }
+  const { servers, high, medium } = r.summary
+  if (high + medium === 0) console.log(`  ${paint('1;32', 'CLEAN')}  ${servers} MCP server${servers === 1 ? '' : 's'} checked, nothing to fix.`)
+  else console.log(`  ${servers} MCP server${servers === 1 ? '' : 's'} checked: ${high} high, ${medium} medium. Each one above says what to change.`)
+  console.log('  Nothing was changed. "Malicious" is only said for versions listed in an advisory.')
+  console.log('')
 }
 
 function printExposure(r: ExposureReport, wholeMachine = true): void {
@@ -573,6 +613,17 @@ async function main() {
       break
     }
 
+    case 'mcp': {
+      const projects = positionals.slice(1)
+      if (!json) process.stderr.write('Reading MCP configs and checking each server...\n')
+      const report = await auditMcpServers({ projects: projects.length ? projects : undefined, offline: values.offline })
+      recordCall('depguard_mcp_audit', { threatsBlocked: report.servers.filter(s => s.findings.some(f => f.id === 'known-malicious')).length })
+      if (json) output(report, true)
+      else printMcpAudit(report)
+      if (report.summary.high > 0) process.exit(2)
+      break
+    }
+
     case 'stats': {
       const stats = loadStats()
       if (json) {
@@ -601,7 +652,7 @@ async function main() {
     }
 
     default:
-      console.error(`Unknown command: ${command}. Use: exposure, audit, search, score, should-use, guard, sweep, audit-deep, review, sbom, remediate, stats`)
+      console.error(`Unknown command: ${command}. Use: exposure, mcp, audit, search, score, should-use, guard, sweep, audit-deep, review, sbom, remediate, stats`)
       process.exit(1)
   }
 }

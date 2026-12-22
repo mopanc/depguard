@@ -51,7 +51,7 @@
     "applicationCategory": "DeveloperApplication",
     "applicationSubCategory": "Security Tool",
     "operatingSystem": "Cross-platform (Node.js 18+)",
-    "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. CLI and MCP server with 15 tools. Zero dependencies.",
+    "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. CLI and MCP server with 16 tools. Zero dependencies.",
     "url": "https://depguard.dev",
     "downloadUrl": "https://www.npmjs.com/package/depguard-cli",
     "softwareVersion": "1.17.1",
@@ -89,7 +89,7 @@
       "Supply chain attack detection (18+ code patterns, 20+ install script patterns)",
       "Package scoring 0-100 with security ceiling (critical vulns cap at 30)",
       "Native Node.js alternative recommendations (20+)",
-      "MCP server with 15 tools for AI coding agents",
+      "MCP server with 16 tools for AI coding agents",
       "CycloneDX 1.6 SBOM generation with VEX support: compliance-ready output for EU Cyber Resilience Act, US EO 14028, OMB M-22-18, SOC 2, FedRAMP",
       "SARIF v2.1.0 output for the GitHub Security tab",
       "Dual license support (SPDX OR/AND expressions, 25+ licenses)",
@@ -446,13 +446,18 @@
 
     <section id="tools">
       <div class="label">MCP tools</div>
-      <h2>15 tools your AI agent calls automatically</h2>
+      <h2>16 tools your AI agent calls automatically</h2>
       <p class="intro">Organised by workflow: after an incident, before opening a repo, before installing, after coding, project health, quick lookups and compliance. The agent knows when to call each one.</p>
       <div class="tools">
         <article class="tool new">
           <h3>depguard_exposure</h3>
           <p>Answers <strong>"was this machine hit?"</strong> after a supply-chain incident. Checks every lock file, global installs and the npm download cache against the known-malicious database, with every location, install evidence and remediation steps. Exact version matches only.</p>
           <span class="tag alarm">After an incident</span>
+        </article>
+        <article class="tool new">
+          <h3>depguard_mcp_audit</h3>
+          <p>Answers <strong>"are my MCP servers safe?"</strong> Reads the configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI and checks every server: malware, a package that does not exist or is the wrong one, unpinned <code>npx -y</code>, keys in plain text, plain-HTTP remotes. Each finding comes with the exact fix.</p>
+          <span class="tag alarm">Your AI setup</span>
         </article>
         <article class="tool">
           <h3>depguard_audit_workspace</h3>

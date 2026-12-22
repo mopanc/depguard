@@ -76,7 +76,7 @@ describe('mcp server', () => {
   it('lists every tool as read-only, with a title and without shouting', async () => {
     const [res] = await session([{ jsonrpc: '2.0', id: 3, method: 'tools/list' }], 1)
     const tools = res.result?.tools as Array<{ name: string; title?: string; description: string; annotations?: Record<string, unknown> }>
-    assert.equal(tools.length, 15)
+    assert.equal(tools.length, 16)
     for (const t of tools) {
       assert.ok(t.title, `${t.name} has a title`)
       assert.equal(t.annotations?.readOnlyHint, true, `${t.name} is read-only`)
