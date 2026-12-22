@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Release diff (`diffRelease`, `diffEntries`).** Compares a release with the previous one and reports only what is new: dangerous patterns the previous version never had, and obfuscated lines injected into readable source files that existed before (the shape of the chalk/debug hijack in September 2025, which had no install script and came from the real account). Long lines of prose, embedded base64 assets, minified bundles, `*.min.*` files and hashed bundle names are not counted. Measured over 1,076 real releases (800 diffed) from 8 to 22 December 2026: no signals. Used by the early-warning watch now; `guard` and `audit` follow in 1.17.
+
+### Changed
+
+- `analyzeCode` is split into download and `scanEntries`, so the same rules run on extracted files. No change in results.
+
 ## [1.16.0] - 2026-12-22
 
 ### Fixed

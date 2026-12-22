@@ -1,6 +1,8 @@
 export { audit } from './audit.js'
 export { analyzeScripts, scriptRisksToFindings } from './script-analysis.js'
 export { analyzeCode } from './code-analysis.js'
+export { diffRelease, diffEntries } from './code-diff.js'
+export type { ReleaseDiff, InjectedLine } from './code-diff.js'
 export { findNativeAlternative } from './native-alternatives.js'
 export { auditBulk, auditProject } from './bulk.js'
 export { remediate } from './remediate.js'
