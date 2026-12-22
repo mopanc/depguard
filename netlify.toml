@@ -29,3 +29,9 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Self-hosted fonts: file names carry a content hash, so they can be cached for a year.
+[[headers]]
+  for = "/fonts/*.woff2"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
