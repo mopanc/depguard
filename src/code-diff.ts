@@ -15,7 +15,7 @@
  * Zero dependencies. Never throws.
  */
 
-import { downloadAndExtract, scanEntries, type TarEntry } from './code-analysis.js'
+import { downloadAndExtract, scanEntries, type ExtractLimits, type TarEntry } from './code-analysis.js'
 import type { FetchFn, SecurityFinding } from './types.js'
 
 /** A line this long in a hand-written source file is almost always generated or hidden code. */
@@ -59,7 +59,16 @@ export function looksObfuscated(line: string): boolean {
   return longestBlob / line.length < 0.8
 }
 
+/**
+ * Third-party code bundled inside a package (a vendored node_modules folder) changes
+ * whenever the author updates a dependency. Its findings belong to those dependencies,
+ * which the watch checks on their own, so they are left out of the diff.
+ */
+const isVendored = (file: string) => file.includes('node_modules/')
+
 export function diffEntries(before: TarEntry[], after: TarEntry[], description = '', keywords: string[] = []): Pick<ReleaseDiff, 'newFindings' | 'injectedLines' | 'filesCompared'> {
+  before = before.filter(e => !isVendored(e.filename))
+  after = after.filter(e => !isVendored(e.filename))
   const oldTitles = new Set(scanEntries(before, description, keywords).map(f => f.title))
   const newFindings = scanEntries(after, description, keywords).filter(f => !oldTitles.has(f.title))
 
@@ -88,8 +97,9 @@ export async function diffRelease(
   description = '',
   keywords: string[] = [],
   fetcher: FetchFn = globalThis.fetch,
+  limits: ExtractLimits = {},
 ): Promise<ReleaseDiff> {
-  const [a, b] = await Promise.all([downloadAndExtract(name, from, fetcher), downloadAndExtract(name, to, fetcher)])
+  const [a, b] = await Promise.all([downloadAndExtract(name, from, fetcher, limits), downloadAndExtract(name, to, fetcher, limits)])
   const skip = a.skipped ? a : b.skipped ? b : null
   if (skip) return { name, from, to, skipped: true, skipReason: skip.skipReason, newFindings: [], injectedLines: [], filesCompared: 0 }
   return { name, from, to, skipped: false, ...diffEntries(a.entries, b.entries, description, keywords) }

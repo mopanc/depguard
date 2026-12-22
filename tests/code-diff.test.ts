@@ -55,6 +55,11 @@ describe('diffEntries', () => {
     assert.equal(r.injectedLines.length, 0)
   })
 
+  it('honest: code bundled under node_modules/ is left to its own package', () => {
+    const r = diffEntries([e('index.js', SRC)], [e('index.js', SRC), e('node_modules/dep/index.js', ENV_EXFIL)])
+    assert.equal(r.newFindings.length, 0)
+  })
+
   it('honest: an ordinary code change adds nothing', () => {
     const r = diffEntries([e('index.js', SRC)], [e('index.js', SRC.replace('+ 1', '+ 100'))])
     assert.deepEqual([r.newFindings.length, r.injectedLines.length], [0, 0])
@@ -75,6 +80,25 @@ describe('diffRelease', () => {
       return new Response(JSON.stringify({ dist: { tarball: `https://registry.npmjs.org/p/-/p-${v}.tgz`, unpackedSize: 1000 } }), { status: 200 })
     }
     const r = await diffRelease('p', '1.0.0', '1.0.1', '', [], fetcher)
+    assert.equal(r.skipped, false)
+    assert.equal(r.injectedLines.length, 1)
+  })
+
+  it('skips a package over the default size, and diffs it when the limit is raised', async () => {
+    const tarballs: Record<string, Buffer> = {
+      '1.0.0': tgz([{ name: 'index.js', content: SRC }]),
+      '1.0.1': tgz([{ name: 'index.js', content: SRC + '\n' + PAYLOAD }]),
+    }
+    const big = 6 * 1024 * 1024
+    const fetcher: FetchFn = async (input) => {
+      const url = String(input)
+      const m = url.match(/-(\d+\.\d+\.\d+)\.tgz$/)
+      if (m) return new Response(tarballs[m[1]], { status: 200 })
+      const v = url.split('/').pop() as string
+      return new Response(JSON.stringify({ dist: { tarball: `https://registry.npmjs.org/p/-/p-${v}.tgz`, unpackedSize: big } }), { status: 200 })
+    }
+    assert.equal((await diffRelease('p', '1.0.0', '1.0.1', '', [], fetcher)).skipped, true)
+    const r = await diffRelease('p', '1.0.0', '1.0.1', '', [], fetcher, { maxBytes: 64 * 1024 * 1024 })
     assert.equal(r.skipped, false)
     assert.equal(r.injectedLines.length, 1)
   })

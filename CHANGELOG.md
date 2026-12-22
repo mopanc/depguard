@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `diffRelease` takes optional size limits (`maxBytes`, `maxFiles`), so the release watch can diff large packages such as nx and prisma while a live `guard` keeps the 5 MB default. Code bundled under a `node_modules/` folder inside a package is left out of the diff: its findings belong to those dependencies.
 - `analyzeCode` is split into download and `scanEntries`, so the same rules run on extracted files. No change in results.
 
 ## [1.16.0] - 2026-12-22

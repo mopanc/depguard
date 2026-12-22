@@ -254,7 +254,7 @@ export interface TarEntry {
  * Parse a tar archive (after gunzip) and extract text files.
  * Implements minimal tar header parsing — no dependencies needed.
  */
-function parseTar(buffer: Buffer): TarEntry[] {
+function parseTar(buffer: Buffer, maxFiles = MAX_FILES): TarEntry[] {
   const entries: TarEntry[] = []
   let offset = 0
 
@@ -303,7 +303,7 @@ function parseTar(buffer: Buffer): TarEntry[] {
     // Advance to next 512-byte boundary
     offset += Math.ceil(size / 512) * 512
 
-    if (entries.length >= MAX_FILES) break
+    if (entries.length >= maxFiles) break
   }
 
   return entries
@@ -312,11 +312,19 @@ function parseTar(buffer: Buffer): TarEntry[] {
 /**
  * Download and extract JS files from an npm package tarball.
  */
+/** Limits for one download. The defaults keep a live `guard` or `audit` fast; the release watch raises them. */
+export interface ExtractLimits {
+  maxBytes?: number
+  maxFiles?: number
+}
+
 export async function downloadAndExtract(
   name: string,
   version: string,
   fetcher: FetchFn,
+  limits: ExtractLimits = {},
 ): Promise<{ entries: TarEntry[]; skipped: boolean; skipReason?: string }> {
+  const maxBytes = limits.maxBytes ?? MAX_TARBALL_BYTES
   try {
     // Get the tarball URL from the package metadata
     const res = await fetcher(
@@ -347,8 +355,8 @@ export async function downloadAndExtract(
     }
 
     // Skip huge packages to avoid memory issues
-    if (unpackedSize > MAX_TARBALL_BYTES) {
-      return { entries: [], skipped: true, skipReason: `Package too large for code analysis (${Math.round(unpackedSize / 1024)}KB > ${Math.round(MAX_TARBALL_BYTES / 1024)}KB limit)` }
+    if (unpackedSize > maxBytes) {
+      return { entries: [], skipped: true, skipReason: `Package too large for code analysis (${Math.round(unpackedSize / 1024)}KB > ${Math.round(maxBytes / 1024)}KB limit)` }
     }
 
     // Download tarball
@@ -361,7 +369,7 @@ export async function downloadAndExtract(
     const compressed = Buffer.from(arrayBuf)
 
     // Safety check on compressed size
-    if (compressed.length > MAX_TARBALL_BYTES) {
+    if (compressed.length > maxBytes) {
       return { entries: [], skipped: true, skipReason: `Compressed tarball too large (${Math.round(compressed.length / 1024)}KB)` }
     }
 
@@ -369,7 +377,7 @@ export async function downloadAndExtract(
     const tarBuffer = gunzipSync(compressed)
 
     // Parse tar entries
-    const entries = parseTar(tarBuffer)
+    const entries = parseTar(tarBuffer, limits.maxFiles)
     return { entries, skipped: false }
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error'
