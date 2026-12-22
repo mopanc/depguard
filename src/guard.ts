@@ -181,7 +181,22 @@ export async function guard(
   const verifyResult = await verify(name, { fetcher })
 
   if (!verifyResult.exists && (await packageExists(name, fetcher)) === null) {
-    // Offline, rate-limited or registry down: not the same as "does not exist".
+    // Offline, rate-limited or registry down: not the same as "does not exist". The
+    // advisory database is local, so an exact known-malicious version is still caught.
+    const offlineIncidents = requested && /^v?\d+\.\d+\.\d+/.test(requested) ? getCompromisedIncidents(name, requested.replace(/^v/, '')) : []
+    if (offlineIncidents.length > 0) {
+      const incident = offlineIncidents[0]
+      return {
+        package: packageName,
+        decision: 'block',
+        exists: true,
+        possibleTyposquat: verifyResult.possibleTyposquat,
+        similarTo: verifyResult.similarTo,
+        score: null,
+        reasons: [`KNOWN COMPROMISED: ${incident.description}`, `Incident type: ${incident.type}, date: ${incident.date}`, 'Could not reach the npm registry; the local advisory database matched'],
+        auditSummary: null,
+      }
+    }
     return {
       package: packageName,
       decision: 'warn',
