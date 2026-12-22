@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **`exposure` gives a plain verdict.** A clean scan now says "CLEAN: this machine is not affected by any known npm malware", how many versions were checked, and what that does and does not cover. A scan that found nothing to check (no lock files, global packages or cache) says so instead of reporting clean. Numbers use thousands separators; CLEAN and EXPOSED are coloured on a terminal (off with `NO_COLOR`).
+
 ## [1.17.0] - 2026-12-22
 
 ### Added
