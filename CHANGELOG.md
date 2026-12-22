@@ -5,7 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.17.1] - 2026-12-22
+
+### Fixed
+
+- **`npx depguard-cli exposure` ran an old global install.** npx prefers a globally installed binary, so machines with depguard-cli 1.11 or earlier got "Unknown command: exposure". Every command on the site and in the README is now `npx depguard-cli@latest ...`, and the README explains the error.
 
 ### Changed
 
