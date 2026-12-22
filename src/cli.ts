@@ -185,24 +185,42 @@ function describeLocation(l: ExposureLocation): string {
   return `lock file    ${l.path}${l.installPath ? ` (${l.installPath})` : ''}${notes.length ? `  [${notes.join(', ')}]` : ''}`
 }
 
-function printExposure(r: ExposureReport): void {
+function printExposure(r: ExposureReport, wholeMachine = true): void {
   const { stats } = r
   console.log('')
+  const n = (x: number) => x.toLocaleString('en-US')
+  // Colour only on a real terminal, and never when NO_COLOR is set (no-color.org).
+  const tty = process.stdout.isTTY && !process.env.NO_COLOR
+  const green = (t: string) => (tty ? `\x1b[1;32m${t}\x1b[0m` : t)
+  const red = (t: string) => (tty ? `\x1b[1;31m${t}\x1b[0m` : t)
+
   console.log('depguard exposure scan')
-  console.log(`  Scanned:     ${stats.lockfiles} lock files, ${stats.globalPackages} global packages, ${stats.cacheEntries} cached tarballs (${stats.packagesChecked} distinct versions)`)
+  console.log(`  Scanned:     ${n(stats.lockfiles)} lock files, ${n(stats.globalPackages)} global packages, ${n(stats.cacheEntries)} cached tarballs (${n(stats.packagesChecked)} distinct versions)`)
   console.log(`  Under:       ${r.roots.join(', ')}`)
-  console.log(`  Advisory DB: ${r.dbVersion} (${r.dbSize} known-malicious packages)`)
+  console.log(`  Advisory DB: ${r.dbVersion} (${n(r.dbSize)} known-malicious packages)`)
   console.log('')
 
-  if (!r.exposed) {
-    console.log('  OK  No known-malicious package versions found.')
-    console.log('')
-    console.log(`  Note: ${r.note}`)
+  if (!r.exposed && stats.packagesChecked === 0) {
+    console.log('  NOTHING TO CHECK  No lock files, global packages or npm cache were found here, so there is no answer yet.')
+    console.log('         Run it without arguments to scan your whole home folder.')
     console.log('')
     return
   }
 
-  console.log(`  EXPOSED  ${r.findings.length} known-malicious package version${r.findings.length === 1 ? '' : 's'} found`)
+  if (!r.exposed) {
+    const subject = wholeMachine ? 'This machine is' : 'What was scanned is'
+    console.log(`  ${green('CLEAN')}  ${subject} not affected by any known npm malware.`)
+    console.log(`         None of the ${n(stats.packagesChecked)} package versions found matches a known-malicious one.`)
+    console.log('')
+    console.log('  What this means:')
+    console.log(`    - You are clear of every npm attack reported up to ${r.dbVersion}.`)
+    console.log('    - Malware nobody has reported yet cannot be seen. Run this again when a new attack makes the news.')
+    console.log('    - Yarn PnP zip caches are not scanned.')
+    console.log('')
+    return
+  }
+
+  console.log(`  ${red('EXPOSED')}  ${r.findings.length} known-malicious package version${r.findings.length === 1 ? '' : 's'} found${wholeMachine ? ' on this machine' : ''}`)
   console.log('')
   for (const f of r.findings) {
     console.log(`  ${f.name}@${f.version}`)
@@ -550,7 +568,7 @@ async function main() {
       })
       recordCall('depguard_exposure', { threatsBlocked: report.findings.length })
       if (json) output(report, true)
-      else printExposure(report)
+      else printExposure(report, roots.length === 0 && !values['skip-global'] && !values['skip-cache'])
       if (report.exposed) process.exit(2)
       break
     }
