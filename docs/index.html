@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>depguard: was your machine hit by an npm supply-chain attack?</title>
-  <meta name="description" content="Check every project, global install and the npm cache on your machine for known-malicious npm package versions in seconds: npx depguard-cli exposure. 100,000+ malicious packages including hijacked releases like debug@4.4.2. Also a pre-install guard, a pre-open repo audit against fake-interview malware, and an MCP server for Claude, Cursor and Windsurf. Free, open source, zero dependencies.">
+  <meta name="description" content="Check every project, global install and the npm cache on your machine for known-malicious npm package versions in seconds: npx depguard-cli@latest exposure. 100,000+ malicious packages including hijacked releases like debug@4.4.2. Also a pre-install guard, a pre-open repo audit against fake-interview malware, and an MCP server for Claude, Cursor and Windsurf. Free, open source, zero dependencies.">
   <meta name="keywords" content="npm malware scanner, npm supply chain attack, was I affected, compromised npm package, Shai-Hulud, npm worm, hijacked npm package, check installed packages for malware, lockfile scanner, npm cache, incident response, fake interview malware, VS Code tasks.json malware, MCP server, npm security, AI coding agent, Claude MCP, Cursor MCP, SBOM, CycloneDX, depguard">
   <meta name="author" content="Jorge Morais">
   <meta name="google-site-verification" content="H3bPC41rp0o2b0hXZs4fkiIfxHB9lZcO4-b75oXR6Dk">
@@ -19,22 +19,22 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="depguard: was your machine hit by an npm supply-chain attack?">
-  <meta property="og:description" content="Run npx depguard-cli exposure to check every lock file, global install and the npm cache on your machine against 100,000+ known-malicious npm packages. Exact version matches, every location, what to rotate.">
+  <meta property="og:description" content="Run npx depguard-cli@latest exposure to check every lock file, global install and the npm cache on your machine against 100,000+ known-malicious npm packages. Exact version matches, every location, what to rotate.">
   <meta property="og:url" content="https://depguard.dev/">
   <meta property="og:site_name" content="depguard">
   <meta property="og:image" content="https://depguard.dev/og-image.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="depguard: was your machine hit by an npm supply-chain attack? npx depguard-cli exposure">
+  <meta property="og:image:alt" content="depguard: was your machine hit by an npm supply-chain attack? npx depguard-cli@latest exposure">
   <meta property="og:locale" content="en_US">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="depguard: was your machine hit by an npm supply-chain attack?">
-  <meta name="twitter:description" content="Run npx depguard-cli exposure to check every lock file, global install and the npm cache on your machine against 100,000+ known-malicious npm packages. Exact version matches, every location, what to rotate.">
+  <meta name="twitter:description" content="Run npx depguard-cli@latest exposure to check every lock file, global install and the npm cache on your machine against 100,000+ known-malicious npm packages. Exact version matches, every location, what to rotate.">
   <meta name="twitter:image" content="https://depguard.dev/og-image.png">
-  <meta name="twitter:image:alt" content="depguard: was your machine hit by an npm supply-chain attack? npx depguard-cli exposure">
+  <meta name="twitter:image:alt" content="depguard: was your machine hit by an npm supply-chain attack? npx depguard-cli@latest exposure">
 
   <!-- Favicon: the receipt mark -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23f4f1e8'/%3E%3Cg transform='translate(8 12) scale(.84)' fill='none' stroke-width='9.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 10 H76 V82 L67.3 75 L58.7 82 L50 75 L41.3 82 L32.7 75 L24 82 Z' stroke='%231a1915'/%3E%3Cpath d='M37 44 L47 54 L64 35' stroke='%230d6b58'/%3E%3C/g%3E%3C/svg%3E">
@@ -104,9 +104,9 @@
     "@type": "FAQPage",
     "mainEntity": [
       {"@type": "Question", "name": "How do I check if my machine was affected by an npm supply-chain attack?",
-       "acceptedAnswer": {"@type": "Answer", "text": "Run npx depguard-cli exposure. It reads every lock file under your home directory, your globally installed packages and the npm download cache, and reports any exact version that is known to be malicious, where it is, and what to rotate."}},
+       "acceptedAnswer": {"@type": "Answer", "text": "Run npx depguard-cli@latest exposure. It reads every lock file under your home directory, your globally installed packages and the npm download cache, and reports any exact version that is known to be malicious, where it is, and what to rotate."}},
       {"@type": "Question", "name": "Was I affected by the debug and color npm compromise of September 2025?",
-       "acceptedAnswer": {"@type": "Answer", "text": "Only if a project, a global install or your npm cache contains one of the hijacked versions, such as debug 4.4.2 or color 5.0.1. npx depguard-cli exposure checks all three in one run. Other versions of those packages are not affected."}},
+       "acceptedAnswer": {"@type": "Answer", "text": "Only if a project, a global install or your npm cache contains one of the hijacked versions, such as debug 4.4.2 or color 5.0.1. npx depguard-cli@latest exposure checks all three in one run. Other versions of those packages are not affected."}},
       {"@type": "Question", "name": "Does depguard send my code or dependency list anywhere?",
        "acceptedAnswer": {"@type": "Answer", "text": "No. The exposure scan runs locally against a bundled database of known-malicious packages. Nothing about your projects leaves your machine."}},
       {"@type": "Question", "name": "Will depguard flag clean versions of a package that was once compromised?",
@@ -153,8 +153,8 @@
       <p class="lede rise rise-2">When a hijacked npm package ships malware, the question is no longer whether to install it. It is whether it already reached any project on your machine. One command answers that in seconds.</p>
       <div class="actions rise rise-3">
         <div class="run">
-          <code><b>$</b> npx depguard-cli exposure</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli exposure">Copy</button>
+          <code><b>$</b> npx depguard-cli@latest exposure</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli@latest exposure">Copy</button>
         </div>
         <a class="ghost" href="/#how" data-nav>How it works</a>
       </div>
@@ -311,12 +311,12 @@
         <div>
           <h3>Before you open a repo</h3>
           <p>A fake job interview can send a "take-home test" that runs malware the moment VS Code opens the folder. This lists everything that would run.</p>
-          <code>npx depguard-cli audit-workspace ./test-repo</code>
+          <code>npx depguard-cli@latest audit-workspace ./test-repo</code>
         </div>
         <div>
           <h3>Before you install</h3>
           <p>Checks that a package exists, is not a typosquat and has no known malware or vulnerabilities, then says allow, warn or block.</p>
-          <code>npx depguard-cli guard some-package</code>
+          <code>npx depguard-cli@latest guard some-package</code>
         </div>
         <div>
           <h3>Inside your AI agent</h3>
@@ -352,7 +352,7 @@
       <div class="faq">
         <details open>
           <summary>How do I check if my machine was affected by an npm supply-chain attack?</summary>
-          <p>Run <code>npx depguard-cli exposure</code>. It reads every lock file under your home directory, your global installs and the npm download cache, and reports any exact version known to be malicious, where it is, and what to rotate. On a typical developer laptop it takes about 15 seconds.</p>
+          <p>Run <code>npx depguard-cli@latest exposure</code>. It reads every lock file under your home directory, your global installs and the npm download cache, and reports any exact version known to be malicious, where it is, and what to rotate. On a typical developer laptop it takes about 15 seconds.</p>
         </details>
         <details>
           <summary>Was I affected by the debug and color compromise of September 2025?</summary>
@@ -383,8 +383,8 @@
       <p class="intro">Run it now, and again the next time a worm makes the news.</p>
       <div class="actions">
         <div class="run">
-          <code><b>$</b> npx depguard-cli exposure</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli exposure">Copy</button>
+          <code><b>$</b> npx depguard-cli@latest exposure</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli@latest exposure">Copy</button>
         </div>
       </div>
     </div>
@@ -438,8 +438,8 @@
 <span class="t-comment">// No API keys. No accounts. No configuration.</span>
 
 <span class="t-comment">// Or use it straight from the terminal:</span>
-<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli exposure</span>
-<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli audit express</span></pre>
+<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest exposure</span>
+<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest audit express</span></pre>
         </div>
       </div>
     </section>
@@ -1062,8 +1062,8 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <p class="lede rise rise-2">Quando um pacote npm sequestrado espalha malware, a pergunta já não é se o deves instalar. É se ele já chegou a algum projeto na tua máquina. Um comando responde em segundos.</p>
       <div class="actions rise rise-3">
         <div class="run">
-          <code><b>$</b> npx depguard-cli exposure</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli exposure" data-label="Copiar" data-done="Copiado">Copiar</button>
+          <code><b>$</b> npx depguard-cli@latest exposure</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli@latest exposure" data-label="Copiar" data-done="Copiado">Copiar</button>
         </div>
         <a class="ghost" href="/pt#onde" data-nav>Como funciona</a>
       </div>
@@ -1127,12 +1127,12 @@ morgan  50 &rarr; <em>92</em></pre></div>
         <div>
           <h3>Antes de abrir um repositório</h3>
           <p>Uma falsa entrevista de emprego pode mandar um "teste para fazer em casa" que corre malware no momento em que o VS Code abre a pasta. Isto lista tudo o que correria.</p>
-          <code>npx depguard-cli audit-workspace ./teste</code>
+          <code>npx depguard-cli@latest audit-workspace ./teste</code>
         </div>
         <div>
           <h3>Antes de instalar</h3>
           <p>Confirma que o pacote existe, que não imita o nome de outro e que não tem malware nem vulnerabilidades conhecidas. Depois diz permitir, avisar ou bloquear.</p>
-          <code>npx depguard-cli guard algum-pacote</code>
+          <code>npx depguard-cli@latest guard algum-pacote</code>
         </div>
         <div>
           <h3>Dentro do teu agente de IA</h3>
@@ -1154,7 +1154,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <div class="faq">
         <details open>
           <summary>Como sei se a minha máquina foi afetada por um ataque à cadeia de fornecimento do npm?</summary>
-          <p>Corre <code>npx depguard-cli exposure</code>. Lê todos os lock files da tua pasta pessoal, as instalações globais e a cache de downloads do npm, e indica qualquer versão exata conhecida como maliciosa, onde está e que credenciais trocar. Num portátil normal demora cerca de 15 segundos.</p>
+          <p>Corre <code>npx depguard-cli@latest exposure</code>. Lê todos os lock files da tua pasta pessoal, as instalações globais e a cache de downloads do npm, e indica qualquer versão exata conhecida como maliciosa, onde está e que credenciais trocar. Num portátil normal demora cerca de 15 segundos.</p>
         </details>
         <details>
           <summary>O depguard envia a minha lista de dependências para algum lado?</summary>
@@ -1177,8 +1177,8 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <p class="intro">Corre-o agora, e outra vez da próxima vez que um worm for notícia.</p>
       <div class="actions">
         <div class="run">
-          <code><b>$</b> npx depguard-cli exposure</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli exposure" data-label="Copiar" data-done="Copiado">Copiar</button>
+          <code><b>$</b> npx depguard-cli@latest exposure</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli@latest exposure" data-label="Copiar" data-done="Copiado">Copiar</button>
         </div>
       </div>
     </div>
@@ -1305,7 +1305,7 @@ const TWIN = { home: 'pt-home', 'early-warning': 'pt-early-warning', contact: 'p
 Object.entries(TWIN).forEach(([en, pt]) => { TWIN[pt] = en; });
 const isPt = page => page.startsWith('pt-');
 const DESCRIPTIONS = {
-  'pt-home': 'Verifica em segundos se algum projeto, instalação global ou a cache do npm na tua máquina tem uma versão maliciosa conhecida: npx depguard-cli exposure. Gratuito, open source, nada sai da tua máquina.',
+  'pt-home': 'Verifica em segundos se algum projeto, instalação global ou a cache do npm na tua máquina tem uma versão maliciosa conhecida: npx depguard-cli@latest exposure. Gratuito, open source, nada sai da tua máquina.',
   'pt-early-warning': 'O depguard vigia as versões novas dos pacotes npm mais usados e dos servidores MCP e regista sinais de sequestro antes do aviso oficial, com um registo selado e sem acusar ninguém.',
   'pt-contact': 'Contactos do depguard: issues, relatórios de segurança privados e o autor.',
 };
@@ -1481,7 +1481,7 @@ document.querySelectorAll('.copy[data-copy]').forEach(btn => {
 (function () {
   const out = document.getElementById('out');
   const clean = [
-    ['cmd', 'npx depguard-cli exposure'],
+    ['cmd', 'npx depguard-cli@latest exposure'],
     ['', ''],
     ['hi', 'depguard exposure scan'],
     ['', '  Scanned:     143 lock files, 816 global packages,'],
@@ -1495,7 +1495,7 @@ document.querySelectorAll('.copy[data-copy]').forEach(btn => {
     ['', '  was found. Run it again after the next incident.'],
   ];
   const hit = [
-    ['cmd', 'npx depguard-cli exposure'],
+    ['cmd', 'npx depguard-cli@latest exposure'],
     ['', ''],
     ['hi', 'depguard exposure scan'],
     ['', '  Scanned:     143 lock files, 816 global packages, 276 cached tarballs'],
@@ -1628,7 +1628,7 @@ function renderAuditResult(name, d) {
 <span class="t-key">Scripts</span>          ${scripts}${maintainerLine}${warnLines}
 
 <span class="t-comment">// Live audit powered by depguard engine</span>
-<span class="t-comment">// Install the CLI: npx depguard-cli audit ${safe(name)}</span></pre>`;
+<span class="t-comment">// Install the CLI: npx depguard-cli@latest audit ${safe(name)}</span></pre>`;
 }
 
 function daysSince(dateStr) {
@@ -1676,7 +1676,7 @@ async function runLiveAudit(pkg) {
 <span class="t-err">Audit failed: ${escapeHtml(e.message || 'Network error')}</span>
 
 <span class="t-comment">// Try locally instead:</span>
-<span class="t-prompt">$</span> <span class="t-val">npx depguard-cli audit ${escapeHtml(name)}</span></pre>`;
+<span class="t-prompt">$</span> <span class="t-val">npx depguard-cli@latest audit ${escapeHtml(name)}</span></pre>`;
   } finally {
     auditInFlight = false;
     setLoading(false);
@@ -1957,7 +1957,7 @@ function openPkgModal(name) {
             _fallback: true,
           });
         } else {
-          body.innerHTML = `<div class="pkg-modal-error">Could not fetch live data for <strong>${escapeHtml(name)}</strong>. Try: <code>npx depguard-cli audit ${escapeHtml(name)}</code></div>`;
+          body.innerHTML = `<div class="pkg-modal-error">Could not fetch live data for <strong>${escapeHtml(name)}</strong>. Try: <code>npx depguard-cli@latest audit ${escapeHtml(name)}</code></div>`;
         }
       });
   });
@@ -2113,7 +2113,7 @@ function renderPkgModal(name, d) {
         This package is in the depguard advisory database of known compromised packages.
         The score is forced to 0 regardless of other metrics. Any project using this package is at risk.
       </div>
-      <div class="modal-cli-hint"><code>npx depguard-cli audit ${safe(name)}</code></div>
+      <div class="modal-cli-hint"><code>npx depguard-cli@latest audit ${safe(name)}</code></div>
     `;
     return;
   }
@@ -2137,7 +2137,7 @@ function renderPkgModal(name, d) {
     ${renderFindings(d)}
     ${warningsHtml}
     ${d._fallback ? '<div class="modal-warning">Showing cached data from the daily scan. Live API unavailable.</div>' : ''}
-    <div class="modal-cli-hint"><code>npx depguard-cli audit ${safe(name)}</code></div>
+    <div class="modal-cli-hint"><code>npx depguard-cli@latest audit ${safe(name)}</code></div>
   `;
 }
 
