@@ -165,10 +165,9 @@ User names a specific package
 
 ## Token Savings
 
-Every depguard response includes a `tokenSavings` field. Mention this when relevant:
-- `responseTokens` — tokens in depguard's response
-- `manualEstimate` — what equivalent manual research would cost
-- `percentSaved` — percentage saved (typically 95-99%)
+Every depguard response includes a short `tokenSavings` field. Mention it when relevant:
+- `saved`: tokens saved compared with equivalent manual research
+- `percentSaved`: percentage saved (typically 95-99%)
 
 ## Best Practices
 

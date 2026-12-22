@@ -30,14 +30,52 @@ import { DEPGUARD_VERSION } from './version.js'
 
 const SERVER_INFO = {
   name: 'depguard',
+  title: 'depguard',
   version: DEPGUARD_VERSION,
+}
+
+/** Protocol versions this server speaks, newest first. The client's version is echoed when supported. */
+export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
+
+/**
+ * Sent once in the initialize result (MCP 2025-03-26+), so clients can add it to the
+ * agent's context. This is the place for usage policy, not each tool description.
+ */
+export const SERVER_INSTRUCTIONS = [
+  'depguard checks npm packages and projects for malware, hijacked releases, vulnerabilities and hallucinated names.',
+  'Before installing any npm package (npm install, yarn add, pnpm add, bun add), call depguard_guard with the name and, if known, the version. If it returns "block" or "warn", do not install it without telling the user why.',
+  'When you need functionality and have not picked a package yet, call depguard_should_use first: Node.js may already have it built in.',
+  'After cloning a repository and before opening it in an IDE, call depguard_audit_workspace.',
+  'When the user asks whether they were affected by an npm supply-chain attack, call depguard_exposure.',
+  'All tools are read-only: they never install, change or delete anything.',
+].join('\n')
+
+/** Tools that only read the local disk (no network). */
+const LOCAL_TOOLS = new Set(['depguard_review', 'depguard_sweep', 'depguard_audit_workspace', 'depguard_exposure'])
+
+const TOOL_TITLES: Record<string, string> = {
+  depguard_guard: 'Check a package before installing',
+  depguard_should_use: 'Pick a package (or none) for a task',
+  depguard_review: 'Review code changes for leftovers',
+  depguard_audit: 'Audit one package',
+  depguard_audit_project: 'Audit a project',
+  depguard_remediate: 'Plan vulnerability fixes',
+  depguard_audit_deep: 'Audit a dependency tree',
+  depguard_sweep: 'Find unused dependencies',
+  depguard_score: 'Score a package',
+  depguard_verify: 'Verify a package name exists',
+  depguard_search: 'Search npm by quality',
+  depguard_audit_bulk: 'Audit several packages',
+  depguard_sbom: 'Generate a CycloneDX SBOM',
+  depguard_audit_workspace: 'Check a cloned repo before opening it',
+  depguard_exposure: 'Was this machine hit?',
 }
 
 const TOOLS = [
   // === BEFORE INSTALLING — call these before npm install ===
   {
     name: 'depguard_guard',
-    description: 'MANDATORY: call this BEFORE running npm install, yarn add, or pnpm add — whether the user asked for the package or you decided to install it yourself. Verifies the package exists (blocks hallucinated names), checks for typosquatting, runs security audit, and returns allow/warn/block. If the result is "block" or "warn", do NOT install the package without informing the user.',
+    description: 'Call this before running npm install, yarn add, pnpm add or bun add, whether the user asked for the package or you chose it. Verifies the package exists (blocks hallucinated names), checks for typosquatting, runs security audit, and returns allow/warn/block. If the result is "block" or "warn", do NOT install the package without informing the user.',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -211,7 +249,7 @@ const TOOLS = [
   // === BEFORE OPENING A REPO — call this on a freshly cloned repo BEFORE the user opens it in an IDE ===
   {
     name: 'depguard_audit_workspace',
-    description: 'MANDATORY: call this AFTER cloning a repository and BEFORE opening it in any IDE (VS Code, Cursor, JetBrains, etc.) or running `direnv allow`. Enumerates every file in the repo that auto-executes when the workspace opens: .vscode/tasks.json runOn:folderOpen, .vscode/settings.json shell overrides, .devcontainer lifecycle commands, .envrc, JetBrains run configurations, Makefile default targets, .gitattributes custom filter drivers, and committed git hooks. Classifies each as INFO / WARN / HIGH using FP-averse heuristics (benign `npm run watch` stays INFO; only curl|sh, base64 decode chains, credential paths, and obfuscation escalate). This is the technical defense against fake-interview / take-home-test malware campaigns where a coding-test repo compromises the developer\'s session before the IDE finishes loading.',
+    description: 'Call this after cloning a repository and before opening it in any IDE (VS Code, Cursor, JetBrains, etc.) or running `direnv allow`. Enumerates every file in the repo that auto-executes when the workspace opens: .vscode/tasks.json runOn:folderOpen, .vscode/settings.json shell overrides, .devcontainer lifecycle commands, .envrc, JetBrains run configurations, Makefile default targets, .gitattributes custom filter drivers, and committed git hooks. Classifies each as INFO / WARN / HIGH using FP-averse heuristics (benign `npm run watch` stays INFO; only curl|sh, base64 decode chains, credential paths, and obfuscation escalate). This is the technical defense against fake-interview / take-home-test malware campaigns where a coding-test repo compromises the developer\'s session before the IDE finishes loading.',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -234,6 +272,19 @@ const TOOLS = [
     },
   },
 ]
+
+/** tools/list payload: every tool is read-only; the ones that call npm or GitHub are open-world. */
+export const LISTED_TOOLS = TOOLS.map(t => ({
+  ...t,
+  title: TOOL_TITLES[t.name],
+  annotations: {
+    title: TOOL_TITLES[t.name],
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: !LOCAL_TOOLS.has(t.name),
+  },
+}))
 
 /**
  * Deprecated MCP tool names kept alive as aliases so existing agent wiring keeps
@@ -281,7 +332,7 @@ function error(id: number | string | null, code: number, message: string): JsonR
 const MAX_RESPONSE_CHARS = 50_000
 
 function toolResult(toolName: string, content: unknown, argCount?: number): unknown {
-  const responseJson = JSON.stringify(content, null, 2)
+  const responseJson = JSON.stringify(content)
   const savings = calculateSavings(toolName, responseJson, argCount)
 
   // Record local stats (never sent anywhere)
@@ -298,13 +349,15 @@ function toolResult(toolName: string, content: unknown, argCount?: number): unkn
     reviewFindings: toolName === 'depguard_review' ? (contentObj.totalFindings as number ?? 0) : 0,
   })
 
-  const enriched = { ...(content as Record<string, unknown>), tokenSavings: savings }
-  let resultJson = JSON.stringify(enriched, null, 2)
+  // Two numbers only: the step-by-step estimate used to be longer than most answers.
+  const enriched = { ...(content as Record<string, unknown>), tokenSavings: { saved: savings.saved, percentSaved: savings.percentSaved } }
+  // Compact JSON: indentation cost ~20% more tokens for the agent and adds nothing for it.
+  let resultJson = JSON.stringify(enriched)
 
   // If response is too large, condense it to fit MCP client limits
   if (resultJson.length > MAX_RESPONSE_CHARS) {
     const condensed = condenseResult(enriched, toolName)
-    resultJson = JSON.stringify(condensed, null, 2)
+    resultJson = JSON.stringify(condensed)
   }
 
   return {
@@ -414,19 +467,29 @@ function condenseResult(data: Record<string, unknown>, toolName: string): Record
 
 async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
   switch (req.method) {
-    case 'initialize':
+    case 'initialize': {
+      // Echo the client's version when we speak it, otherwise offer our newest (spec: version negotiation).
+      const requested = (req.params as { protocolVersion?: unknown } | undefined)?.protocolVersion
+      const protocolVersion = typeof requested === 'string' && SUPPORTED_PROTOCOL_VERSIONS.includes(requested)
+        ? requested
+        : SUPPORTED_PROTOCOL_VERSIONS[0]
       return success(req.id, {
-        protocolVersion: '2024-11-05',
+        protocolVersion,
         capabilities: { tools: {} },
         serverInfo: SERVER_INFO,
+        instructions: SERVER_INSTRUCTIONS,
       })
+    }
+
+    case 'ping':
+      return success(req.id, {})
 
     case 'notifications/initialized':
       // Client acknowledgment, no response needed but we return anyway
       return success(req.id, {})
 
     case 'tools/list':
-      return success(req.id, { tools: TOOLS })
+      return success(req.id, { tools: LISTED_TOOLS })
 
     case 'tools/call': {
       const params = req.params as { name: string; arguments?: Record<string, unknown> } | undefined
@@ -440,6 +503,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
       try {
         switch (toolName) {
           case 'depguard_audit': {
+            if (!args.name) return error(req.id, -32602, 'name is required')
             const result = await audit(
               args.name as string,
               (args.targetLicense as string) ?? 'MIT',
@@ -450,6 +514,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
           }
 
           case 'depguard_search': {
+            if (!args.keywords) return error(req.id, -32602, 'keywords is required')
             const result = await search(args.keywords as string, {
               limit: (args.limit as number) ?? 10,
               minScore: (args.minScore as number) ?? 0,
@@ -458,6 +523,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
           }
 
           case 'depguard_score': {
+            if (!args.name) return error(req.id, -32602, 'name is required')
             const result = await score(args.name as string, {
               targetLicense: (args.targetLicense as string) ?? 'MIT',
             })
@@ -524,6 +590,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
           }
 
           case 'depguard_should_use': {
+            if (!args.intent) return error(req.id, -32602, 'intent is required')
             const limit = (args.limit as number) ?? 5
             const result = await shouldUse(args.intent as string, {
               threshold: (args.threshold as number) ?? 60,
@@ -647,26 +714,36 @@ async function main() {
 
   const rl = createInterface({ input: process.stdin })
 
+  // Requests run concurrently: a long scan (exposure, audit_deep) must not block ping or
+  // other calls. Responses go out as each one finishes; the id ties them to the request.
+  const cancelled = new Set<string | number>()
+  const write = (response: JsonRpcResponse) => process.stdout.write(JSON.stringify(response) + '\n')
+
   for await (const line of rl) {
     const trimmed = line.trim()
     if (!trimmed) continue
 
+    let req: JsonRpcRequest
     try {
-      const req = JSON.parse(trimmed) as JsonRpcRequest
-
-      // Notifications have no id — don't send a response
-      if (req.id === undefined || req.id === null) {
-        // Still handle it (e.g. notifications/initialized) but don't respond
-        await handleRequest({ ...req, id: 0 })
-        continue
-      }
-
-      const response = await handleRequest(req)
-      process.stdout.write(JSON.stringify(response) + '\n')
+      req = JSON.parse(trimmed) as JsonRpcRequest
     } catch {
-      const errResponse = error(null, -32700, 'Parse error')
-      process.stdout.write(JSON.stringify(errResponse) + '\n')
+      write(error(null, -32700, 'Parse error'))
+      continue
     }
+
+    // Notifications have no id and never get a response.
+    if (req.id === undefined || req.id === null) {
+      if (req.method === 'notifications/cancelled') {
+        const id = (req.params as { requestId?: string | number } | undefined)?.requestId
+        if (id !== undefined) cancelled.add(id)
+      }
+      continue
+    }
+
+    const id = req.id
+    handleRequest(req)
+      .then(response => { if (!cancelled.delete(id)) write(response) })
+      .catch(() => { if (!cancelled.delete(id)) write(error(id, -32603, 'Internal error')) })
   }
 }
 

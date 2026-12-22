@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.16.0] - 2026-12-22
+
+### Fixed
+
+- **The MCP server now answers `ping`.** It returned "Method not found", and clients that use ping to check the server is alive could drop it.
+- **Long tool calls no longer block the server.** Requests used to run one at a time, so an `exposure` scan of the home directory held up every other call, ping included. They now run concurrently, and a request the client cancels (`notifications/cancelled`) gets no late response.
+- **Protocol version negotiation.** The server always answered `2024-11-05`. It now echoes the client's version when it supports it (`2025-06-18`, `2025-03-26`, `2024-11-05`) and offers `2025-06-18` otherwise.
+- `depguard_audit`, `depguard_score`, `depguard_search` and `depguard_should_use` return a parameter error when their required argument is missing, instead of failing further in.
+
+### Changed
+
+- **Usage guidance moved to the server instructions.** The initialize result now carries `instructions` (check packages before installing, check cloned repos before opening them, use `exposure` after an incident). The "MANDATORY" wording is gone from the tool descriptions.
+- **Tool annotations.** Every tool has a `title` and is marked read-only and non-destructive; the ones that only read the local disk (`exposure`, `audit_workspace`, `review`, `sweep`) are marked closed-world. Clients can use this to skip permission prompts for safe calls.
+- **Smaller responses.** Tool results are compact JSON, and `tokenSavings` keeps only `saved` and `percentSaved`. The step-by-step estimate was longer than most answers; it stays in the local stats.
+
 ## [1.15.3] - 2026-12-22
 
 ### Added
