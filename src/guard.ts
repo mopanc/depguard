@@ -8,7 +8,7 @@
  */
 
 import type { GuardResult, GuardOptions, VerifyResult, VerifyOptions } from './types.js'
-import { fetchPackage } from './registry.js'
+import { fetchPackage, packageExists } from './registry.js'
 import { audit } from './audit.js'
 import { score } from './scorer.js'
 import { getCompromisedIncidents } from './advisory-db.js'
@@ -179,6 +179,20 @@ export async function guard(
 
   // Step 1: Verify existence (hallucination guard)
   const verifyResult = await verify(name, { fetcher })
+
+  if (!verifyResult.exists && (await packageExists(name, fetcher)) === null) {
+    // Offline, rate-limited or registry down: not the same as "does not exist".
+    return {
+      package: packageName,
+      decision: 'warn',
+      exists: true, // unknown: never claim a package does not exist without a 404
+      possibleTyposquat: verifyResult.possibleTyposquat,
+      similarTo: verifyResult.similarTo,
+      score: null,
+      reasons: ['Could not reach the npm registry, so nothing was checked'],
+      auditSummary: null,
+    }
+  }
 
   if (!verifyResult.exists) {
     reasons.push('Package does not exist on npm — possible AI hallucination')

@@ -115,6 +115,21 @@ export async function fetchPackage(
 }
 
 /**
+ * Whether a package exists on the npm registry: true, false (404), or null when the
+ * registry could not be reached. `fetchPackage` returns null for both of the last two.
+ */
+export async function packageExists(name: string, fetcher: FetchFn = globalThis.fetch): Promise<boolean | null> {
+  try {
+    const encoded = name.startsWith('@') ? '@' + encodeURIComponent(name.slice(1)) : encodeURIComponent(name)
+    const res = await fetcher(`${REGISTRY_URL}/${encoded}`, { method: 'HEAD' })
+    if (res.ok) return true
+    return res.status === 404 ? false : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * Fetch weekly download count.
  * Throws when the count cannot be determined (rate limit, network, timeout) so
  * callers can tell "unknown" apart from a genuine 0. A 404 means npm has no

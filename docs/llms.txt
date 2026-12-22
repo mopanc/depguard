@@ -31,6 +31,8 @@ Or add to MCP config:
 
 ## Available MCP Tools (16)
 
+Listed by default (to keep context small): depguard_guard, depguard_should_use, depguard_audit_project, depguard_audit_workspace, depguard_exposure, depguard_mcp_audit. The others are callable by name, or listed with `--mcp --all-tools`. For Claude Code, `npx depguard-cli@latest hook install` checks installs with no context cost.
+
 ### depguard_exposure
 "Was this machine hit?" after an npm supply-chain incident. Scans every lock file under the given paths (npm, pnpm, yarn classic and berry, bun; nested copies included), globally installed packages and the npm download cache, and matches exact installed versions against 100,000+ known-malicious npm packages. **Use this when the user asks whether they were affected by an attack.**
 - Input: `{ paths?: string[], includeGlobal?: boolean, includeCache?: boolean, maxDepth?: number }`

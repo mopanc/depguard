@@ -1,0 +1,120 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { extractInstalls, shellWords, verdictFor, runHook, installHook, uninstallHook, hookCommand } from '../src/hook.js'
+import type { GuardResult } from '../src/types.js'
+
+const specs = (cmd: string) => extractInstalls(cmd).map(t => t.spec)
+
+describe('extractInstalls', () => {
+  it('finds packages in npm, pnpm, yarn and bun installs', () => {
+    assert.deepEqual(specs('npm install express'), ['express'])
+    assert.deepEqual(specs('npm i -D vitest @types/node@20.1.0'), ['vitest', '@types/node@20.1.0'])
+    assert.deepEqual(specs('pnpm add --filter web react'), ['react'])
+    assert.deepEqual(specs('yarn add lodash'), ['lodash'])
+    assert.deepEqual(specs('yarn global add serve'), ['serve'])
+    assert.deepEqual(specs('bun add zod'), ['zod'])
+    assert.deepEqual(specs('cd app && NODE_ENV=dev npm install --registry https://r.example a; npm run build'), ['a'])
+    assert.deepEqual(specs('sudo npm install -g "typescript@5.4.0"'), ['typescript@5.4.0'])
+  })
+
+  it('checks npx only when it downloads', () => {
+    assert.deepEqual(specs('npx -y create-vite@5.0.0 app'), ['create-vite@5.0.0'])
+    assert.deepEqual(specs('npx --yes cowsay hi'), ['cowsay'])
+    assert.deepEqual(specs('npx tsc --noEmit'), [])
+    assert.deepEqual(specs('pnpm dlx shadcn add button'), ['shadcn'])
+  })
+
+  it('ignores lockfile installs, local paths, git and aliases', () => {
+    assert.deepEqual(specs('npm install'), [])
+    assert.deepEqual(specs('npm ci'), [])
+    assert.deepEqual(specs('pnpm install --frozen-lockfile'), [])
+    assert.deepEqual(specs('npm install ./pkg ../x.tgz file:../y git+https://g/x.git github:a/b user/repo foo@npm:bar@1'), [])
+    assert.deepEqual(specs('git commit -m "npm install express"'), [])
+    assert.deepEqual(specs('echo npm install express'), [])
+  })
+
+  it('splits words with quotes', () => {
+    assert.deepEqual(shellWords(`a "b c" 'd' e`), ['a', 'b c', 'd', 'e'])
+  })
+})
+
+const base: GuardResult = {
+  package: 'x', decision: 'allow', exists: true, possibleTyposquat: false, similarTo: [], score: 80, reasons: [],
+  auditSummary: { vulnerabilities: 0, critical: 0, high: 0, deprecated: false, hasInstallScripts: false, scriptAnalysisSuspicious: false, license: 'MIT' },
+}
+const audit = base.auditSummary ?? { vulnerabilities: 0, critical: 0, high: 0, deprecated: false, hasInstallScripts: false, scriptAnalysisSuspicious: false, license: null }
+const t = (spec: string) => ({ spec, name: spec, version: null })
+
+describe('verdictFor', () => {
+  it('denies only a known-malicious version', () => {
+    const v = verdictFor([{ target: t('a@1.0.0'), result: { ...base, decision: 'block', reasons: ['KNOWN COMPROMISED: stole tokens.'] }, missing: false }])
+    assert.equal(v.decision, 'deny')
+    assert.match(v.reason, /a@1\.0\.0: known malicious version: stole tokens\. Do not install/)
+  })
+
+  it('asks for security reasons, never for score or deprecation alone', () => {
+    assert.equal(verdictFor([{ target: t('a'), result: { ...base, decision: 'block', score: 10, reasons: ['Score 10/100 is critically below threshold 60'] }, missing: false }]).decision, null)
+    assert.equal(verdictFor([{ target: t('a'), result: { ...base, decision: 'warn', auditSummary: { ...audit, deprecated: true } }, missing: false }]).decision, null)
+    assert.equal(verdictFor([{ target: t('a'), result: { ...base, exists: false, decision: 'block' }, missing: true }]).decision, 'ask')
+    assert.equal(verdictFor([{ target: t('a'), result: { ...base, possibleTyposquat: true, similarTo: ['lodash'] }, missing: false }]).decision, 'ask')
+    assert.equal(verdictFor([{ target: t('a'), result: { ...base, auditSummary: { ...audit, critical: 1 } }, missing: false }]).decision, 'ask')
+  })
+})
+
+describe('runHook', () => {
+  it('stays silent for commands that install nothing', async () => {
+    assert.equal(await runHook({ tool_name: 'Bash', tool_input: { command: 'ls -la' } }), null)
+    assert.equal(await runHook({ tool_name: 'Edit', tool_input: { file_path: 'x' } }), null)
+    assert.equal(await runHook(null), null)
+  })
+
+  it('denies a known-malicious version without the network', async () => {
+    const offline = (async () => { throw new Error('offline') }) as unknown as typeof fetch
+    const out = await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install event-stream@3.3.6' } }, { fetcher: offline })
+    assert.ok(out)
+    const parsed = JSON.parse(out)
+    assert.equal(parsed.hookSpecificOutput.permissionDecision, 'deny')
+  })
+
+  it('fails open: offline, an ordinary package is not reported as missing', async () => {
+    const offline = (async () => { throw new Error('offline') }) as unknown as typeof fetch
+    assert.equal(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }), null)
+  })
+})
+
+describe('installHook', () => {
+  it('adds the hook, keeps other settings, replaces an older depguard hook, and uninstalls', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-'))
+    try {
+      const path = join(dir, 'settings.json')
+      writeFileSync(path, JSON.stringify({ model: 'opus', hooks: { PreToolUse: [{ matcher: 'Edit', hooks: [{ type: 'command', command: 'other' }] }] } }))
+      installHook(path, '1.0.0')
+      const r = installHook(path, '2.0.0')
+      assert.ok(r.backup && existsSync(r.backup))
+      const s = JSON.parse(readFileSync(path, 'utf8'))
+      assert.equal(s.model, 'opus')
+      assert.equal(s.hooks.PreToolUse.length, 2)
+      assert.equal(s.hooks.PreToolUse[1].hooks[0].command, hookCommand('2.0.0'))
+      assert.equal(uninstallHook(path), true)
+      assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).hooks.PreToolUse.map((e: { matcher: string }) => e.matcher), ['Edit'])
+      assert.equal(uninstallHook(path), false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('refuses to touch a settings file that is not valid JSON', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-'))
+    try {
+      const path = join(dir, 'settings.json')
+      writeFileSync(path, '{ broken')
+      assert.throws(() => installHook(path, '1.0.0'), /not valid JSON/)
+      assert.equal(readFileSync(path, 'utf8'), '{ broken')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})

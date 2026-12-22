@@ -1,0 +1,207 @@
+/**
+ * Claude Code hook: runs `guard` on the packages of an install command before it runs.
+ *
+ * An MCP tool only helps when the agent remembers to call it, and its description is paid
+ * for in every session. A PreToolUse hook runs on every Bash command, costs nothing in
+ * context, and says something only when there is something to say:
+ *
+ * - deny: the exact version is listed as malicious in an advisory (the only certainty);
+ * - ask:  the package is not on the public registry (hallucinated name or a private
+ *         package), a possible typosquat, critical or high vulnerabilities, suspicious install
+ *         scripts, or an unusual recent release. The user decides;
+ * - silent otherwise, and on any error or timeout (fail open: never break a workflow).
+ *
+ * Low quality scores and deprecation are not reasons to interrupt: they are not security.
+ */
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { guard } from './guard.js'
+import { npmLaunch, parseSpec } from './mcp-audit.js'
+import { packageExists } from './registry.js'
+import type { FetchFn, GuardResult } from './types.js'
+
+export interface InstallTarget { spec: string; name: string; version: string | null }
+
+const INSTALL_VERBS: Record<string, Set<string>> = {
+  npm: new Set(['install', 'i', 'add', 'isntall', 'in', 'ins', 'inst', 'insta', 'instal', 'isnt', 'isnta', 'isntal']),
+  pnpm: new Set(['add', 'install', 'i']),
+  yarn: new Set(['add']),
+  bun: new Set(['add', 'install', 'i', 'a']),
+}
+/** Flags that take a separate value, so the value is not read as a package. */
+const VALUE_FLAGS = new Set([
+  '--registry', '--prefix', '-w', '--workspace', '--filter', '-F', '--cwd', '-C', '--dir', '--tag', '--cache',
+  '--userconfig', '--save-prefix', '--omit', '--include', '--install-strategy', '--network-concurrency',
+])
+
+/** Split a shell command into words, honouring quotes. Not a full shell parser: enough to find installs. */
+export function shellWords(segment: string): string[] {
+  const words: string[] = []
+  let cur = ''
+  let quote: string | null = null
+  let has = false
+  for (const ch of segment) {
+    if (quote) {
+      if (ch === quote) quote = null
+      else cur += ch
+    } else if (ch === '"' || ch === "'") { quote = ch; has = true }
+    else if (/\s/.test(ch)) { if (cur || has) words.push(cur); cur = ''; has = false }
+    else { cur += ch; has = true }
+  }
+  if (cur || has) words.push(cur)
+  return words
+}
+
+function isRegistrySpec(spec: string): boolean {
+  if (!spec || spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('~')) return false
+  // file:, link:, workspace:, git+, github:, http(s):, npm: aliases and the like
+  if (/^[a-z+]+:/i.test(spec) || spec.includes('@npm:') || /\.(tgz|tar\.gz)$/.test(spec)) return false
+  // user/repo GitHub shorthand
+  if (!spec.startsWith('@') && spec.includes('/')) return false
+  return /^(@[a-z0-9._~-]+\/)?[a-z0-9._~-]+(@.*)?$/i.test(spec)
+}
+
+/** The registry packages an (agent-written) shell command would install or run. */
+export function extractInstalls(command: string): InstallTarget[] {
+  const out = new Map<string, InstallTarget>()
+  for (const segment of command.split(/&&|\|\||;|\||\n/)) {
+    let words = shellWords(segment.trim())
+    while (words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]) || ['sudo', 'env', 'time', 'command', 'exec'].includes(words[0]))) words = words.slice(1)
+    if (!words.length) continue
+    const tool = words[0].split('/').pop() ?? ''
+
+    // npx / pnpm dlx / yarn dlx / bunx run a package: same check as an install.
+    const launch = npmLaunch(words[0], words.slice(1))
+    if (launch) {
+      // `npx tsc` usually runs a binary already installed in the project: only check runs
+      // that download (-y/--yes, --package) or name a version.
+      const downloads = words.some(w => w === '-y' || w === '--yes' || w === '-p' || w.startsWith('--package')) || launch.requested !== null || tool === 'bunx' || words[1] === 'dlx'
+      if (downloads && isRegistrySpec(launch.spec)) out.set(launch.spec, { spec: launch.spec, name: launch.name, version: launch.requested })
+      continue
+    }
+
+    const verbs = INSTALL_VERBS[tool]
+    if (!verbs) continue
+    let rest = words.slice(1)
+    if (tool === 'yarn' && rest[0] === 'global') rest = rest.slice(1)
+    if (tool === 'pnpm' && (rest[0] === '-g' || rest[0] === '--global')) rest = rest.slice(1)
+    if (!rest.length || !verbs.has(rest[0])) continue
+    rest = rest.slice(1)
+    for (let i = 0; i < rest.length; i++) {
+      const w = rest[i]
+      if (w.startsWith('-')) { if (VALUE_FLAGS.has(w)) i++; continue }
+      if (!isRegistrySpec(w)) continue
+      const { name, requested } = parseSpec(w)
+      out.set(w, { spec: w, name, version: requested })
+    }
+  }
+  return [...out.values()].slice(0, 10)
+}
+
+export interface HookVerdict { decision: 'deny' | 'ask' | null; reason: string }
+
+/** Turn guard results into the hook's answer. Only security reasons interrupt. */
+export function verdictFor(results: Array<{ target: InstallTarget; result: GuardResult; missing: boolean }>): HookVerdict {
+  const deny: string[] = []
+  const ask: string[] = []
+  for (const { target, result, missing } of results) {
+    const r = result
+    const known = r.reasons.find(x => x.startsWith('KNOWN COMPROMISED'))
+    if (known) { deny.push(`${target.spec}: ${known.replace('KNOWN COMPROMISED: ', 'known malicious version: ').replace(/\.+$/, '')}`); continue }
+    const why: string[] = []
+    if (missing) why.push('not on the public npm registry (a hallucinated name, or a private package)')
+    if (r.possibleTyposquat && r.similarTo.length) why.push(`name close to ${r.similarTo.slice(0, 3).join(', ')}`)
+    if (r.auditSummary?.critical) why.push(`${r.auditSummary.critical} critical vulnerabilit${r.auditSummary.critical === 1 ? 'y' : 'ies'}`)
+    if (r.auditSummary?.high) why.push(`${r.auditSummary.high} high-severity vulnerabilit${r.auditSummary.high === 1 ? 'y' : 'ies'}`)
+    if (r.auditSummary?.scriptAnalysisSuspicious) why.push('suspicious install script')
+    if (r.releaseSignals?.level === 'review') {
+      why.push(`unusual recent release, not confirmed as malicious (${r.releaseSignals.signals.map(s => s.fact).join('; ')})${r.releaseSignals.previous ? `; previous version ${r.releaseSignals.previous}` : ''}`)
+    }
+    if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
+  }
+  if (deny.length) return { decision: 'deny', reason: `depguard: ${deny.join(' | ')}. Do not install it; pick another version or package.` }
+  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}` }
+  return { decision: null, reason: '' }
+}
+
+/** Run the checks for a Claude Code PreToolUse payload. Returns the JSON to print, or null to stay silent. */
+export async function runHook(payload: unknown, options: { fetcher?: FetchFn; budgetMs?: number } = {}): Promise<string | null> {
+  const p = payload as { tool_name?: string; tool_input?: { command?: unknown } }
+  if (p?.tool_name !== 'Bash' || typeof p.tool_input?.command !== 'string') return null
+  const targets = extractInstalls(p.tool_input.command)
+  if (!targets.length) return null
+  const fetcher = options.fetcher ?? globalThis.fetch
+
+  const work = Promise.all(targets.map(async target => {
+    const result = await guard(target.version ? `${target.name}@${target.version}` : target.name, { fetcher })
+    const missing = !result.exists && (await packageExists(target.name, fetcher)) === false
+    return { target, result, missing }
+  }))
+  const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), options.budgetMs ?? 45_000).unref())
+  const results = await Promise.race([work, timeout]).catch(() => null)
+  if (!results) return null
+
+  const v = verdictFor(results)
+  if (!v.decision) return null
+  return JSON.stringify({
+    hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: v.decision, permissionDecisionReason: v.reason },
+  })
+}
+
+// --- install / uninstall into Claude Code settings ------------------------------------
+
+const MARKER = 'depguard-cli'
+
+export function hookCommand(version: string): string {
+  // Plain sh filters out commands that cannot install anything, so most Bash calls cost a
+  // few milliseconds and never start Node.
+  return `/bin/sh -c 'i=$(cat); case "$i" in *npm*|*npx*|*yarn*|*bun*) printf "%s" "$i" | npx -y ${MARKER}@${version} hook ;; esac'`
+}
+
+type HookEntry = { matcher?: string; hooks?: Array<{ type?: string; command?: string; timeout?: number }> }
+
+export function settingsPath(scope: 'user' | 'project', cwd = process.cwd(), home = homedir()): string {
+  return scope === 'user' ? join(home, '.claude', 'settings.json') : join(cwd, '.claude', 'settings.json')
+}
+
+/** Add (or replace) the depguard PreToolUse hook. Keeps every other setting; backs the file up first. */
+export function installHook(path: string, version: string): { path: string; backup: string | null } {
+  let settings: Record<string, unknown> = {}
+  let backup: string | null = null
+  if (existsSync(path)) {
+    const raw = readFileSync(path, 'utf8')
+    try {
+      settings = raw.trim() ? (JSON.parse(raw) as Record<string, unknown>) : {}
+    } catch {
+      throw new Error(`${path} is not valid JSON; fix it first, nothing was changed`)
+    }
+    backup = `${path}.depguard-backup`
+    copyFileSync(path, backup)
+  } else {
+    mkdirSync(dirname(path), { recursive: true })
+  }
+  const hooks = (settings.hooks ?? {}) as Record<string, HookEntry[]>
+  const pre = (hooks.PreToolUse ?? []).filter(e => !e.hooks?.some(h => h.command?.includes(`${MARKER}@`) && h.command.includes(' hook')))
+  pre.push({ matcher: 'Bash', hooks: [{ type: 'command', command: hookCommand(version), timeout: 60 }] })
+  settings.hooks = { ...hooks, PreToolUse: pre }
+  writeFileSync(path, JSON.stringify(settings, null, 2) + '\n')
+  return { path, backup }
+}
+
+/** Remove the depguard hook. Returns false when it was not installed. */
+export function uninstallHook(path: string): boolean {
+  if (!existsSync(path)) return false
+  const settings = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
+  const hooks = (settings.hooks ?? {}) as Record<string, HookEntry[]>
+  const before = hooks.PreToolUse ?? []
+  const after = before.filter(e => !e.hooks?.some(h => h.command?.includes(`${MARKER}@`) && h.command.includes(' hook')))
+  if (after.length === before.length) return false
+  if (after.length) hooks.PreToolUse = after
+  else delete hooks.PreToolUse
+  settings.hooks = hooks
+  if (!Object.keys(hooks).length) delete settings.hooks
+  writeFileSync(path, JSON.stringify(settings, null, 2) + '\n')
+  return true
+}
