@@ -12,6 +12,9 @@
   <meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1a1916" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://depguard.dev/">
+  <link rel="alternate" hreflang="en" href="https://depguard.dev/">
+  <link rel="alternate" hreflang="pt-PT" href="https://depguard.dev/pt">
+  <link rel="alternate" hreflang="x-default" href="https://depguard.dev/">
 
   <!-- Open Graph -->
   <meta property="og:type" content="website">
@@ -129,12 +132,13 @@
     </a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
     <nav class="top" id="main-nav" aria-label="Main">
-      <a href="/#how" data-nav>How it works</a>
-      <a href="/#check" data-nav>Check a package</a>
-      <a href="/early-warning" data-nav data-page-link="early-warning">Early warning</a>
+      <a href="/#how" data-nav data-pt="Como funciona" data-pt-href="/pt#onde">How it works</a>
+      <a href="/#check" data-nav data-pt-hide>Check a package</a>
+      <a href="/early-warning" data-nav data-page-link="early-warning" data-pt="Alerta precoce" data-pt-href="/pt/early-warning">Early warning</a>
       <a href="/ranking" data-nav data-page-link="ranking">Ranking</a>
       <a href="/security" data-nav data-page-link="security">Security</a>
       <a href="/docs" data-nav data-page-link="docs">Docs</a>
+      <a class="lang" href="/pt" data-nav id="lang-switch" hreflang="pt-PT" lang="pt-PT">PT</a>
       <a class="btn" href="https://github.com/mopanc/depguard" rel="noopener">GitHub</a>
     </nav>
   </header>
@@ -961,14 +965,14 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <p class="lede rise rise-2">Most hijacks of popular packages were live for hours before anyone published a warning. depguard now watches new releases as they appear and records what looks wrong, without accusing anyone until it is confirmed.</p>
     </div>
 
-    <div class="rank-head" id="watch-stats" aria-live="polite">
-      <div><b id="watch-packages">&middot;</b><span>Packages watched</span></div>
-      <div><b id="watch-releases">&middot;</b><span>New releases checked</span></div>
-      <div><b id="watch-diffs">&middot;</b><span>Code diffs</span></div>
-      <div class="ok"><b id="watch-confirmed">&middot;</b><span>Confirmed early</span></div>
-      <div class="date"><b id="watch-last">&middot;</b><span>Last run</span></div>
+    <div class="rank-head" aria-live="polite">
+      <div><b data-watch="packages">&middot;</b><span>Packages watched</span></div>
+      <div><b data-watch="releases">&middot;</b><span>New releases checked</span></div>
+      <div><b data-watch="diffs">&middot;</b><span>Code diffs</span></div>
+      <div class="ok"><b data-watch="confirmed">&middot;</b><span>Confirmed early</span></div>
+      <div class="date"><b data-watch="last">&middot;</b><span>Last run</span></div>
     </div>
-    <p class="note" id="watch-since"></p>
+    <p class="note" data-watch="since"></p>
 
     <section id="watch-how" style="padding-top:48px">
       <div class="label">How it works</div>
@@ -993,7 +997,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <div class="label">Sealed log</div>
       <h2>Proof without accusation</h2>
       <p class="intro">Each run's findings are kept in a private file. Its hash is committed to the <a href="https://github.com/mopanc/depguard/tree/main/docs/data/sealed" rel="noopener">public repository</a>. When a case is confirmed, the file for that run is published and anyone can check it matches: <code>shasum -a 256 &lt;file&gt;</code>.</p>
-      <div class="incidents" id="sealed-list"></div>
+      <div class="incidents sealed-list"></div>
     </section>
 
     <section id="watch-rules">
@@ -1041,22 +1045,242 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
 </div><!-- /contact -->
 
+<div data-page="pt-home" lang="pt-PT" hidden>
+
+    <div class="hero">
+      <h1 class="rise">A tua máquina foi <em>atingida?</em></h1>
+      <p class="lede rise rise-2">Quando um pacote npm sequestrado espalha malware, a pergunta já não é se o deves instalar. É se ele já chegou a algum projeto na tua máquina. Um comando responde em segundos.</p>
+      <div class="actions rise rise-3">
+        <div class="run">
+          <code><b>$</b> npx depguard-cli exposure</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli exposure" data-label="Copiar" data-done="Copiado">Copiar</button>
+        </div>
+        <a class="ghost" href="/pt#onde" data-nav>Como funciona</a>
+      </div>
+      <p class="note">Gratuito e open source. Corre na tua máquina. Nada sobre os teus projetos sai dela.</p>
+    </div>
+
+    <div class="numbers">
+      <div class="num"><div class="v alarm">89 000+</div><div class="k">alertas de malware em pacotes npm nos últimos 11 meses</div></div>
+      <div class="num"><div class="v">3 sítios</div><div class="k">projetos, instalações globais e a cache do npm, numa só execução</div></div>
+      <div class="num"><div class="v">~15 s</div><div class="k">para verificar 14 532 versões de pacotes num portátil real</div></div>
+      <div class="num"><div class="v">0</div><div class="k">dependências no próprio depguard</div></div>
+    </div>
+
+    <section id="onde">
+      <div class="label">Onde procura</div>
+      <h2>Um lock file é um recibo. O depguard lê-os todos.</h2>
+      <p class="intro">Cada instalação deixa um registo. A análise procura nos três sítios onde uma versão maliciosa se pode esconder e compara cada versão exata com a base de dados de malware conhecido.</p>
+      <div class="places">
+        <div class="place">
+          <h3>Todos os projetos</h3>
+          <p>Todos os lock files dentro da tua pasta pessoal: npm, pnpm, Yarn e Bun. Cópias aninhadas também contam, por isso uma versão má escondida três dependências abaixo é encontrada.</p>
+          <div class="path">~/work/**/package-lock.json</div>
+        </div>
+        <div class="place">
+          <h3>Instalações globais</h3>
+          <p>Ferramentas de linha de comandos que instalaste há meses e esqueceste, com tudo o que trouxeram atrás.</p>
+          <div class="path">$(npm root -g)</div>
+        </div>
+        <div class="place">
+          <h3>A cache de downloads</h3>
+          <p>A prova de que um pacote foi descarregado nesta máquina, e em que dia, mesmo que o projeto que o pediu já não exista.</p>
+          <div class="path">~/.npm/_cacache</div>
+        </div>
+      </div>
+      <div class="promise">
+        <div>
+          <h3>Só versões exatas.</h3>
+          <p>Um falso alarme obrigava-te a trocar todas as tuas credenciais por nada. Cada atualização da base de dados é testada contra versões comprovadamente limpas e contra os pacotes npm mais usados antes de sair.</p>
+        </div>
+        <div class="versions" aria-label="Exemplo">
+          <span class="bad"><i></i>debug@4.4.2 &nbsp;sequestrado</span>
+          <span class="ok"><i></i>debug@4.4.3 &nbsp;limpo</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="label">Quando encontra alguma coisa</div>
+      <h2>De "fui afetado?" a um plano</h2>
+      <div class="steps">
+        <div class="step"><div class="n">Passo 1</div><h3>Analisar</h3><p>Um comando, sem configuração e sem conta. Aponta-o a uma pasta ou deixa-o ler a tua pasta pessoal inteira.</p></div>
+        <div class="step"><div class="n">Passo 2</div><h3>Ler as provas</h3><p>Todos os sítios onde está cada versão maliciosa, se está mesmo instalada, se corre scripts de instalação e quando foi descarregada.</p></div>
+        <div class="step"><div class="n">Passo 3</div><h3>Agir no que importa</h3><p>Os passos acompanham as provas. Se a versão só aparece num lock file e nunca chegou ao disco, diz-te isso, e não precisas de trocar credenciais.</p></div>
+      </div>
+    </section>
+
+    <div class="band">
+      <div class="label">Antes do próximo ataque</div>
+      <h2>A mesma ferramenta protege a entrada</h2>
+      <div class="also">
+        <div>
+          <h3>Antes de abrir um repositório</h3>
+          <p>Uma falsa entrevista de emprego pode mandar um "teste para fazer em casa" que corre malware no momento em que o VS Code abre a pasta. Isto lista tudo o que correria.</p>
+          <code>npx depguard-cli audit-workspace ./teste</code>
+        </div>
+        <div>
+          <h3>Antes de instalar</h3>
+          <p>Confirma que o pacote existe, que não imita o nome de outro e que não tem malware nem vulnerabilidades conhecidas. Depois diz permitir, avisar ou bloquear.</p>
+          <code>npx depguard-cli guard algum-pacote</code>
+        </div>
+        <div>
+          <h3>Dentro do teu agente de IA</h3>
+          <p>O Claude Code, o Cursor e outros agentes fazem as mesmas perguntas ao depguard por MCP, antes de instalarem alguma coisa por ti.</p>
+          <code>claude mcp add depguard -- npx -y depguard-cli --mcp</code>
+        </div>
+      </div>
+    </div>
+
+    <section>
+      <div class="label">Alerta precoce</div>
+      <h2>Apanhar versões sequestradas antes do aviso oficial</h2>
+      <p class="intro">O depguard vigia as versões novas dos pacotes mais usados e dos servidores MCP, compara cada uma com a anterior e regista o que parece errado, sem acusar ninguém antes da confirmação. <a href="/pt/early-warning" data-nav>Ver como funciona</a>.</p>
+    </section>
+
+    <section>
+      <div class="label">Perguntas</div>
+      <h2>O que as pessoas perguntam</h2>
+      <div class="faq">
+        <details open>
+          <summary>Como sei se a minha máquina foi afetada por um ataque à cadeia de fornecimento do npm?</summary>
+          <p>Corre <code>npx depguard-cli exposure</code>. Lê todos os lock files da tua pasta pessoal, as instalações globais e a cache de downloads do npm, e indica qualquer versão exata conhecida como maliciosa, onde está e que credenciais trocar. Num portátil normal demora cerca de 15 segundos.</p>
+        </details>
+        <details>
+          <summary>O depguard envia a minha lista de dependências para algum lado?</summary>
+          <p>Não. A análise usa uma base de dados que vem com o pacote. Nada sobre os teus projetos sai da tua máquina.</p>
+        </details>
+        <details>
+          <summary>Vai assinalar versões limpas de um pacote que já foi comprometido?</summary>
+          <p>Não. Só compara as versões exatas indicadas num aviso oficial. Cada atualização da base de dados é testada contra versões limpas e contra os pacotes mais usados antes de sair.</p>
+        </details>
+        <details>
+          <summary>Em que é diferente do npm audit?</summary>
+          <p>O npm audit olha para um projeto de cada vez, e só para o que o lock file desse projeto lista. O depguard olha para todos os projetos da máquina, para os pacotes instalados globalmente e para a cache de tudo o que o npm descarregou, numa só execução.</p>
+        </details>
+      </div>
+      <p class="more"><a class="ghost" href="/docs" data-nav>Instalação, ferramentas MCP e pontuação na documentação (em inglês)</a></p>
+    </section>
+
+    <div class="closing">
+      <h2>Quinze segundos para teres a certeza</h2>
+      <p class="intro">Corre-o agora, e outra vez da próxima vez que um worm for notícia.</p>
+      <div class="actions">
+        <div class="run">
+          <code><b>$</b> npx depguard-cli exposure</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli exposure" data-label="Copiar" data-done="Copiado">Copiar</button>
+        </div>
+      </div>
+    </div>
+
+</div><!-- /pt-home -->
+
+<div data-page="pt-early-warning" lang="pt-PT" hidden>
+
+    <div class="page-head">
+      <div class="label">Alerta precoce</div>
+      <h1 class="rise">Apanhar versões sequestradas antes do aviso oficial</h1>
+      <p class="lede rise rise-2">A maior parte dos sequestros de pacotes populares esteve horas no ar antes de alguém publicar um aviso. O depguard vigia agora as versões novas à medida que aparecem e regista o que parece errado, sem acusar ninguém antes da confirmação.</p>
+    </div>
+
+    <div class="rank-head" aria-live="polite">
+      <div><b data-watch="packages">&middot;</b><span>Pacotes vigiados</span></div>
+      <div><b data-watch="releases">&middot;</b><span>Versões novas verificadas</span></div>
+      <div><b data-watch="diffs">&middot;</b><span>Comparações de código</span></div>
+      <div class="ok"><b data-watch="confirmed">&middot;</b><span>Confirmados cedo</span></div>
+      <div class="date"><b data-watch="last">&middot;</b><span>Última análise</span></div>
+    </div>
+    <p class="note" data-watch="since"></p>
+
+    <section style="padding-top:48px">
+      <div class="label">Como funciona</div>
+      <h2>Cada versão nova, comparada com a sua própria história</h2>
+      <div class="steps">
+        <div class="step"><div class="n">01</div><h3>Vigiar</h3><p>De seis em seis horas são verificadas as versões novas dos pacotes npm mais usados e de todos os servidores npm do registo oficial de MCP.</p></div>
+        <div class="step"><div class="n">02</div><h3>Comparar</h3><p>Cada versão é comparada com a anterior: a assinatura de origem que costumava ter, um script de instalação novo, quem a publicou, código perigoso que o pacote nunca teve, uma linha de código disfarçado acrescentada a um ficheiro legível.</p></div>
+        <div class="step"><div class="n">03</div><h3>Selar</h3><p>O que foi visto fica privado. Só se publica uma impressão digital (SHA-256) de cada análise, para que qualquer pessoa possa confirmar mais tarde o que o depguard tinha registado e quando.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="label">Apanhados cedo</div>
+      <h2>Casos confirmados</h2>
+      <p class="intro">Uma versão só aparece aqui depois de um aviso oficial (GitHub Advisory Database, OSV ou equipa de segurança do npm) a confirmar como maliciosa, com a hora do primeiro sinal do depguard, a hora do aviso e a impressão digital dessa análise.</p>
+      <div class="incidents">
+        <div class="inc"><div class="when">&nbsp;</div><div class="pkg">Ainda não há casos confirmados</div><div class="what">A vigia começou em dezembro de 2026. Esta lista nunca vai ser preenchida com incidentes antigos apresentados como apanhados.</div></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="label">Registo selado</div>
+      <h2>Prova sem acusação</h2>
+      <p class="intro">O que cada análise encontra fica num ficheiro privado. A impressão digital desse ficheiro é publicada no <a href="https://github.com/mopanc/depguard/tree/main/docs/data/sealed" rel="noopener">repositório público</a>. Quando um caso é confirmado, o ficheiro dessa análise é publicado e qualquer pessoa pode confirmar que bate certo: <code>shasum -a 256 &lt;ficheiro&gt;</code>.</p>
+      <div class="incidents sealed-list"></div>
+    </section>
+
+    <section>
+      <div class="label">Regras</div>
+      <h2>Ninguém é prejudicado por um falso alarme</h2>
+      <div class="also">
+        <div><h3>Factos, não veredictos</h3><p>Um sinal diz o que mudou ("publicada sem a assinatura de origem que as versões anteriores tinham"). A maior parte dos sinais são mudanças honestas, por isso nenhum é publicado sem um aviso oficial a confirmar a versão.</p></div>
+        <div><h3>Primeiro, aviso privado</h3><p>Os sinais fortes são comunicados em privado à equipa de segurança do npm e ao maintainer, como manda a divulgação coordenada.</p></div>
+        <div><h3>Medido às claras</h3><p>Antes do lançamento, duas semanas de versões reais (1 076, das quais 800 com comparação de código) não deram nenhum sinal de código e deram três avisos leves de metadados, todos do mesmo maintainer, que publicou do portátil em vez do CI.</p></div>
+      </div>
+    </section>
+
+</div><!-- /pt-early-warning -->
+
+<div data-page="pt-contact" lang="pt-PT" hidden>
+
+    <div class="page-head">
+      <div class="label">Contacto</div>
+      <h1 class="rise">Fala connosco</h1>
+      <p class="lede rise rise-2">Perguntas, parcerias, relatórios de segurança ou sugestões. Usa qualquer um destes canais.</p>
+    </div>
+
+    <div class="contact">
+      <a href="https://github.com/mopanc/depguard/issues" rel="noopener" class="contact-card">
+        <div class="label">Erros e funcionalidades</div>
+        <h3>GitHub Issues</h3>
+        <p>Abre uma issue para reportar erros, pedir funcionalidades ou contribuir com padrões de ataque.</p>
+      </a>
+      <a href="https://github.com/mopanc/depguard/security/advisories/new" rel="noopener" class="contact-card">
+        <div class="label">Segurança</div>
+        <h3>Relatório privado</h3>
+        <p>Suspeitas de uma versão maliciosa ou de uma falha no depguard? Reporta em privado, não numa issue pública.</p>
+      </a>
+      <div class="contact-card">
+        <div class="label">Autor</div>
+        <h3>Jorge Morais</h3>
+        <p>Programador open source, em Portugal. A construir ferramentas de segurança para a era da programação com IA.</p>
+        <div class="contact-links">
+          <a href="https://www.jorgemopanc.com" rel="noopener">Website</a>
+          <a href="https://www.linkedin.com/in/jorge-mopanc/" rel="noopener">LinkedIn</a>
+          <a href="https://github.com/mopanc" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </div>
+
+</div><!-- /pt-contact -->
+
+
   </main>
 
   <footer>
     <div>
-      <span>depguard is free and open source (Apache-2.0), made by <a href="https://www.jorgemopanc.com" rel="noopener">Jorge Morais</a>. Anonymous visit counts, no cookies.</span><br>
+      <span data-lang-en>depguard is free and open source (Apache-2.0), made by <a href="https://www.jorgemopanc.com" rel="noopener">Jorge Morais</a>. Anonymous visit counts, no cookies.</span><span data-lang-pt hidden lang="pt-PT">O depguard é gratuito e open source (Apache-2.0), feito por <a href="https://www.jorgemopanc.com" rel="noopener">Jorge Morais</a>. Contagem anónima de visitas, sem cookies.</span><br>
       <span class="made"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="12" height="20" fill="#046a38"/><rect x="12" width="18" height="20" fill="#da291c"/><circle cx="12" cy="10" r="4" fill="#ffd400"/></svg>Made in Portugal</span>
     </div>
     <nav aria-label="Footer">
       <a href="https://github.com/mopanc/depguard" rel="noopener">GitHub</a>
       <a href="https://www.npmjs.com/package/depguard-cli" rel="noopener">npm</a>
       <a href="/docs" data-nav>Docs</a>
-      <a href="/early-warning" data-nav>Early warning</a>
+      <a href="/early-warning" data-nav data-pt="Alerta precoce" data-pt-href="/pt/early-warning">Early warning</a>
       <a href="/ranking" data-nav>Ranking</a>
       <a href="/security" data-nav>Security</a>
       <a href="/changelog" data-nav>Changelog</a>
-      <a href="/contact" data-nav>Contact</a>
+      <a href="/contact" data-nav data-pt="Contacto" data-pt-href="/pt/contact">Contact</a>
+      <a href="/pt" data-nav>Português</a>
     </nav>
   </footer>
 </div>
@@ -1064,7 +1288,17 @@ morgan  50 &rarr; <em>92</em></pre></div>
 <script>
 // ============ ROUTER (History API, real paths) ============
 const SITE = 'https://depguard.dev';
-const PAGES = { '/': 'home', '/docs': 'docs', '/ranking': 'ranking', '/security': 'security', '/changelog': 'changelog', '/contact': 'contact', '/early-warning': 'early-warning' };
+const PAGES = { '/': 'home', '/docs': 'docs', '/ranking': 'ranking', '/security': 'security', '/changelog': 'changelog', '/contact': 'contact', '/early-warning': 'early-warning', '/pt': 'pt-home', '/pt/early-warning': 'pt-early-warning', '/pt/contact': 'pt-contact' };
+const PATH_OF = Object.fromEntries(Object.entries(PAGES).map(([path, page]) => [page, path]));
+// Pages that exist in both languages: English page <-> Portuguese page.
+const TWIN = { home: 'pt-home', 'early-warning': 'pt-early-warning', contact: 'pt-contact' };
+Object.entries(TWIN).forEach(([en, pt]) => { TWIN[pt] = en; });
+const isPt = page => page.startsWith('pt-');
+const DESCRIPTIONS = {
+  'pt-home': 'Verifica em segundos se algum projeto, instalação global ou a cache do npm na tua máquina tem uma versão maliciosa conhecida: npx depguard-cli exposure. Gratuito, open source, nada sai da tua máquina.',
+  'pt-early-warning': 'O depguard vigia as versões novas dos pacotes npm mais usados e dos servidores MCP e regista sinais de sequestro antes do aviso oficial, com um registo selado e sem acusar ninguém.',
+  'pt-contact': 'Contactos do depguard: issues, relatórios de segurança privados e o autor.',
+};
 const TITLES = {
   home: 'depguard: was your machine hit by an npm supply-chain attack?',
   docs: 'Docs: setup, MCP tools and scoring | depguard',
@@ -1073,6 +1307,9 @@ const TITLES = {
   changelog: 'Changelog | depguard',
   contact: 'Contact | depguard',
   'early-warning': 'Early warning: hijacked npm releases caught before the advisory | depguard',
+  'pt-home': 'depguard: a tua máquina foi atingida por um ataque à cadeia de fornecimento do npm?',
+  'pt-early-warning': 'Alerta precoce: versões npm sequestradas apanhadas antes do aviso | depguard',
+  'pt-contact': 'Contacto | depguard',
 };
 
 // Old links used hash routes (#/ranking?pkg=x). Move them to the real path.
@@ -1088,11 +1325,47 @@ const TITLES = {
 function normPath(p) { return p.replace(/\/+$/, '') || '/'; }
 function currentPage() { return PAGES[normPath(location.pathname)] || 'home'; }
 
+const EN_DESCRIPTION = document.querySelector('meta[name="description"]').getAttribute('content');
 function setMeta(page) {
   document.title = TITLES[page];
-  const url = SITE + (page === 'home' ? '/' : '/' + page);
+  const url = SITE + PATH_OF[page];
   document.querySelector('link[rel="canonical"]').setAttribute('href', url);
   document.querySelector('meta[property="og:url"]').setAttribute('content', url);
+  document.querySelector('meta[name="description"]').setAttribute('content', DESCRIPTIONS[page] || EN_DESCRIPTION);
+  // hreflang pairs only for pages that exist in both languages
+  const twin = TWIN[page];
+  const en = isPt(page) ? twin : page, pt = isPt(page) ? page : twin;
+  document.querySelectorAll('link[rel="alternate"][hreflang]').forEach(l => l.remove());
+  if (twin) {
+    for (const [lang, p] of [['en', en], ['pt-PT', pt], ['x-default', en]]) {
+      const l = document.createElement('link'); l.rel = 'alternate'; l.hreflang = lang; l.href = SITE + PATH_OF[p];
+      document.head.append(l);
+    }
+  }
+  applyLang(page);
+}
+
+/** Switches the shared chrome (nav, footer, language link) between English and Portuguese. */
+function applyLang(page) {
+  const pt = isPt(page);
+  document.documentElement.lang = pt ? 'pt-PT' : 'en';
+  document.querySelector('a.brand').setAttribute('href', pt ? '/pt' : '/');
+  document.querySelectorAll('[data-pt]').forEach(a => {
+    if (!a.dataset.en) { a.dataset.en = a.textContent; a.dataset.enHref = a.getAttribute('href'); }
+    a.textContent = pt ? a.dataset.pt : a.dataset.en;
+    a.setAttribute('href', pt ? a.dataset.ptHref : a.dataset.enHref);
+  });
+  document.querySelectorAll('[data-pt-hide]').forEach(a => { a.hidden = pt; });
+  document.querySelectorAll('[data-lang-en]').forEach(el => { el.hidden = pt; });
+  document.querySelectorAll('[data-lang-pt]').forEach(el => { el.hidden = !pt; });
+  const sw = document.getElementById('lang-switch');
+  const target = TWIN[page] || (pt ? 'home' : 'pt-home');
+  sw.setAttribute('href', PATH_OF[target]);
+  sw.textContent = isPt(target) ? 'PT' : 'EN';
+  sw.setAttribute('hreflang', isPt(target) ? 'pt-PT' : 'en');
+  sw.setAttribute('lang', isPt(target) ? 'pt-PT' : 'en');
+  sw.setAttribute('aria-label', isPt(target) ? 'Ler em português' : 'Read in English');
+  document.querySelectorAll('[data-page-link="early-warning"]').forEach(l => { if (page === 'pt-early-warning') l.setAttribute('aria-current', 'page'); });
 }
 
 function route(scrollTop) {
@@ -1107,7 +1380,7 @@ function route(scrollTop) {
 
   if (page === 'home' || page === 'ranking') loadScan();
   if (page === 'ranking') checkModalParam();
-  if (page === 'early-warning') loadWatch();
+  if (page === 'early-warning' || page === 'pt-early-warning') loadWatch(isPt(page) ? 'pt' : 'en');
   else if (currentModalPkg) hideModal();
 
   const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
@@ -1138,31 +1411,38 @@ menuBtn.addEventListener('click', () => {
 });
 
 // ============ EARLY WARNING ============
-let watchPromise = null;
-function loadWatch() {
-  if (watchPromise) return watchPromise;
-  const fmt = n => Number(n).toLocaleString('en-US');
-  const when = iso => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
-  watchPromise = Promise.all([
+let watchData = null;
+function loadWatch(lang) {
+  const locale = lang === 'pt' ? 'pt-PT' : 'en-GB';
+  const fmt = n => Number(n).toLocaleString(lang === 'pt' ? 'pt-PT' : 'en-US');
+  const when = iso => new Date(iso).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC';
+  watchData = watchData || Promise.all([
     fetch('/data/watch-stats.json').then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('/data/sealed/index.json').then(r => r.ok ? r.json() : null).catch(() => null),
-  ]).then(([stats, sealed]) => {
+  ]);
+  return watchData.then(([stats, sealed]) => {
+    const page = document.querySelector(`[data-page="${lang === 'pt' ? 'pt-early-warning' : 'early-warning'}"]`);
+    const set = (k, v) => page.querySelectorAll(`[data-watch="${k}"]`).forEach(el => { el.textContent = v; });
     if (stats) {
-      document.getElementById('watch-packages').textContent = fmt(stats.packagesWatched);
-      document.getElementById('watch-releases').textContent = fmt(stats.releasesAnalysed);
-      document.getElementById('watch-diffs').textContent = fmt(stats.diffsCompared);
-      document.getElementById('watch-confirmed').textContent = fmt(stats.confirmedEarly ?? 0);
-      document.getElementById('watch-last').textContent = when(stats.lastRun);
-      document.getElementById('watch-since').textContent = `Running since ${new Date(stats.since).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}, ${fmt(stats.runs)} ${stats.runs === 1 ? 'run' : 'runs'}. The site updates these numbers once a day.`;
+      set('packages', fmt(stats.packagesWatched));
+      set('releases', fmt(stats.releasesAnalysed));
+      set('diffs', fmt(stats.diffsCompared));
+      set('confirmed', fmt(stats.confirmedEarly ?? 0));
+      set('last', when(stats.lastRun));
+      const since = new Date(stats.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+      set('since', lang === 'pt'
+        ? `A correr desde ${since}, ${fmt(stats.runs)} ${stats.runs === 1 ? 'análise' : 'análises'}. O site atualiza estes números uma vez por dia.`
+        : `Running since ${since}, ${fmt(stats.runs)} ${stats.runs === 1 ? 'run' : 'runs'}. The site updates these numbers once a day.`);
     }
-    const list = document.getElementById('sealed-list');
+    const list = page.querySelector('.sealed-list');
+    if (list.childElementCount) return;
     for (const s of (sealed?.seals ?? []).slice(0, 12)) {
       const row = document.createElement('div');
       row.className = 'inc';
       const a = document.createElement('a');
       a.href = `https://github.com/mopanc/depguard/blob/main/docs/data/sealed/${encodeURIComponent(s.run)}.sha256`;
       a.rel = 'noopener';
-      a.textContent = 'commit';
+      a.textContent = lang === 'pt' ? 'registo' : 'commit';
       const t = document.createElement('div'); t.className = 'when'; t.textContent = s.run.replace('T', ' ').replace(/(\d{2})(\d{2})$/, '$1:$2') + ' UTC';
       const h = document.createElement('div'); h.className = 'pkg'; const c = document.createElement('code'); c.textContent = s.sha256; h.append(c);
       const w = document.createElement('div'); w.className = 'what'; w.append(a);
@@ -1170,14 +1450,13 @@ function loadWatch() {
       list.append(row);
     }
   });
-  return watchPromise;
 }
 
 // ============ COPY BUTTONS ============
 document.querySelectorAll('.copy[data-copy]').forEach(btn => {
   btn.addEventListener('click', () => {
     const code = btn.parentElement.querySelector('code');
-    const done = () => { btn.textContent = 'Copied'; setTimeout(() => { btn.textContent = 'Copy'; }, 1600); };
+    const done = () => { btn.textContent = btn.dataset.done || 'Copied'; setTimeout(() => { btn.textContent = btn.dataset.label || 'Copy'; }, 1600); };
     const fallback = () => {
       const range = document.createRange();
       range.selectNodeContents(code);
