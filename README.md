@@ -102,24 +102,13 @@ claude mcp add --transport stdio depguard -- npx -y depguard-cli --mcp
 | `depguard_verify` | AI hallucination guard — does this package exist? Is it a typosquat? |
 | `depguard_sbom` | Generate a CycloneDX 1.6 SBOM (EU CRA, US EO 14028, SOC 2, FedRAMP) |
 
-Every MCP response includes a `tokenSavings` field that quantifies the LLM-tokens saved vs equivalent manual research:
+Every MCP response includes a short `tokenSavings` field with the LLM tokens saved compared with equivalent manual research (web searches, registry and advisory pages):
 
 ```json
-"tokenSavings": {
-  "responseTokens": 47,
-  "manualEstimate": 11100,
-  "saved": 11053,
-  "percentSaved": 100,
-  "manualSteps": [
-    "WebSearch: '{package} npm quality maintenance' (~800 tokens)",
-    "WebFetch: npm registry page (~3000 tokens)",
-    "WebFetch: GitHub repo for activity/stars (~3000 tokens)",
-    "WebSearch: '{package} vulnerabilities' (~800 tokens)",
-    "WebFetch: advisories page (~3000 tokens)",
-    "Reasoning: compute weighted score (~500 tokens)"
-  ]
-}
+"tokenSavings": { "saved": 11053, "percentSaved": 100 }
 ```
+
+The step-by-step estimate stays out of the response (it was longer than most answers) and is kept in the local stats instead.
 
 Automatic, no configuration. Lets teams quantify the LLM cost reduction of routing dependency questions through depguard instead of free-text web research.
 
