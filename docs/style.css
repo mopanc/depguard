@@ -464,4 +464,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-st
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 /* Early warning: sealed hashes are long; let them wrap inside their column. */
-#sealed-list .pkg code { word-break: break-all; font-size: .78rem; line-height: 1.5; color: var(--muted); margin-top: 0; }
+.sealed-list .pkg code { word-break: break-all; font-size: .78rem; line-height: 1.5; color: var(--muted); margin-top: 0; }
+
+/* Language switch in the top nav */
+nav.top a.lang { font-family: var(--mono); font-size: .82rem; letter-spacing: .04em; }
