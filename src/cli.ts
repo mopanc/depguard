@@ -17,6 +17,7 @@ import { scanExposure } from './exposure.js'
 import type { ExposureReport, ExposureLocation } from './exposure.js'
 import { auditMcpServers, tildify } from './mcp-audit.js'
 import { runHook, installHook, uninstallHook, settingsPath } from './hook.js'
+import { runStart } from './start.js'
 import type { McpAuditReport, McpSeverity } from './mcp-audit.js'
 import type { AutoExecFinding, AutoExecSeverity, WorkspaceAuditResult } from './workspace-audit.js'
 import { auditProject } from './bulk.js'
@@ -62,54 +63,62 @@ if (values.mcp) {
 
 const command = positionals[0]
 
-if (values.help || !command) {
-  console.log(`
-depguard-cli — Audit npm packages for security, maintenance, and license compatibility
+const HELP_MAIN = `
+depguard: is this machine safe from npm malware, and is your AI agent?
 
-Usage:
-  depguard-cli <command> <args> [options]
+Start here:
+  depguard-cli                 Check this machine and protect your AI agent (asks before changing anything)
 
-Commands:
-  exposure [paths...]      Was this machine hit? Check every lock file, global package and the
-                           npm cache for known-malicious versions (default path: your home dir)
-  mcp [project paths...]   Check the MCP servers your AI tools start (Claude, Cursor, VS Code,
-                           Windsurf, Gemini): unpinned versions, keys in plain text, malware
-  hook install [--project]  Check every npm/pnpm/yarn/bun install Claude Code runs, before it
-                           runs. Silent unless something is wrong; no context tokens
-  hook uninstall [--project]
-  audit <package[@version]> Full audit report for a package (or specific version)
-  search <keywords...>     Search npm for packages by keywords
-  score <package>          Score a package 0-100
-  should-use <intent...>   Recommend install vs write-from-scratch
-  guard <package[@version]> Pre-install check: verify, audit, allow/warn/block
-  sweep [path]             Detect unused dependencies in a project
-  audit-deep <package>     Deep transitive dependency tree audit
-  review [path]            AI code review (detect debris left by AI agents)
-  sbom <path/package.json> Generate CycloneDX 1.6 SBOM for a project
-  remediate <path/package.json> Group vulnerabilities by direct dep to bump
-  audit-project <path/package.json> Audit all deps (direct, transitive via lockfile, packageManager)
-  audit-workspace [path]   Pre-open audit: list files that auto-execute when the repo is opened
-  stats                    Show local usage statistics
+Main commands:
+  exposure [paths...]          Was this machine hit by a known npm attack?
+  mcp                          Are the MCP servers your AI tools start safe?
+  guard <package[@version]>    Check a package before installing it
+  audit-workspace [path]       Check a cloned repo before opening it in an IDE
 
-Options:
-  --target-license <id>    Target project license (default: MIT)
-  --threshold <n>          Score threshold for should-use/guard (default: 60)
-  --limit <n>              Max results for search (default: 10)
-  --json                   Output as JSON
-  --format <fmt>           audit | audit-project | audit-workspace: 'sarif' emits SARIF v2.1.0 (uploadable to GitHub Code Scanning)
-  --mcp                    Start MCP server (JSON-RPC over stdio), with the 6 core tools listed
-  --all-tools              With --mcp: list all 16 tools (the others are callable anyway)
-  --block                  Guard: escalate warnings to blocks
-  --include-dev            Sweep/sbom/audit-project: include devDependencies
-  --include-vex            Sbom: include VEX vulnerability data (runs audit)
-  --skip-global            Exposure: do not scan globally installed packages
-  --skip-cache             Exposure: do not scan the npm download cache
-  --offline                Mcp: do not contact npm (config checks only)
-  --max-depth <n>          Exposure: directory depth to search for lock files (default: 8)
-  -o, --output <file>      Sbom/SARIF: write to file instead of stdout
-  -h, --help               Show this help
-  -v, --version            Show version
-`)
+More commands: depguard-cli help all
+Docs: https://depguard.dev/docs
+`
+
+const HELP_ALL = `
+depguard-cli <command> [options]
+
+Check
+  (no command)                 Check this machine and offer protection
+  exposure [paths...]          Known-malicious versions in lock files, global installs and the npm cache
+                               --skip-global  --skip-cache  --max-depth <n> (default 8)
+  mcp [project paths...]       MCP servers of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini
+                               --offline (config checks only)
+  audit-workspace [path]       Files that run when a repo is opened (fake-interview malware)
+
+Protect
+  guard <package[@version]>    allow / warn / block before installing   --threshold <n>  --block
+  hook install|uninstall       Claude Code checks every install before it runs   --project
+  --mcp                        Start the MCP server (6 tools listed; --all-tools lists 16)
+
+Audit
+  audit <package[@version]>    One package: malware scan, vulnerabilities, install scripts, license
+  audit-project <package.json> Every dependency, transitives from the lock file   --include-dev
+  audit-deep <package>         The full transitive tree of one package
+  remediate <package.json>     Which direct dependencies to bump
+  sbom <package.json>          CycloneDX 1.6 SBOM   --include-vex  --include-dev  -o <file>
+
+Find and clean
+  should-use <intent...>       Built-in, package or write it yourself?
+  search <keywords...>         npm search ranked by score   --limit <n>
+  score <package>              Quality score 0-100
+  sweep [path]                 Unused dependencies   --include-dev
+  review [path]                Leftovers from AI coding sessions   --full
+  stats                        Local usage statistics (never sent anywhere)
+
+Common options
+  --json                       JSON output
+  --format sarif               SARIF 2.1.0 (audit, audit-project, audit-workspace)
+  --target-license <id>        Your project's license (default MIT)
+  -h, --help    -v, --version
+`
+
+if (values.help || command === 'help') {
+  console.log(positionals[1] === 'all' ? HELP_ALL : HELP_MAIN)
   process.exit(0)
 }
 
@@ -305,6 +314,11 @@ async function main() {
   }
 
   switch (command) {
+    case undefined: {
+      process.exit(await runStart())
+      break
+    }
+
     case 'audit': {
       const rawName = positionals[1]
       if (!rawName) {
@@ -684,7 +698,7 @@ async function main() {
     }
 
     default:
-      console.error(`Unknown command: ${command}. Use: exposure, mcp, hook, audit, search, score, should-use, guard, sweep, audit-deep, review, sbom, remediate, stats`)
+      console.error(`Unknown command: ${command}. Run depguard-cli --help`)
       process.exit(1)
   }
 }
