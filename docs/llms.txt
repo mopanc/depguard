@@ -29,12 +29,17 @@ Or add to MCP config:
 }
 ```
 
-## Available MCP Tools (15)
+## Available MCP Tools (16)
 
 ### depguard_exposure
 "Was this machine hit?" after an npm supply-chain incident. Scans every lock file under the given paths (npm, pnpm, yarn classic and berry, bun; nested copies included), globally installed packages and the npm download cache, and matches exact installed versions against 100,000+ known-malicious npm packages. **Use this when the user asks whether they were affected by an attack.**
 - Input: `{ paths?: string[], includeGlobal?: boolean, includeCache?: boolean, maxDepth?: number }`
 - Output: `{ exposed: boolean, findings: [{ name, version, incidents, locations: [{ kind, path, installPath?, onDisk?, hasInstallScript?, downloadedAt? }] }], nextSteps: string[], stats }`
+
+### depguard_mcp_audit
+"Are my MCP servers safe?" Reads the MCP configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI (user and project files) and checks each server: known-malicious version, npm package that does not exist or is not an MCP server, unpinned version (npx -y), unusual recent release, lookalike name, API keys in plain text, plain-HTTP remotes. Each finding has the risk and the exact fix. Read-only; secrets are masked. **Use this when the user asks whether their MCP servers are safe, or adds one.**
+- Input: `{ projects?: string[], offline?: boolean }`
+- Output: `{ servers: [{ name, client, configPath, scope, transport, package?: { name, requested, pinned, resolved }, findings: [{ id, severity: "high"|"medium"|"info", title, risk, fix }] }], summary: { servers, high, medium, info } }`
 
 ### depguard_audit_workspace
 Pre-open repository audit. Lists every file that executes automatically when a cloned repo is opened or built: VS Code tasks with runOn folderOpen (including per-OS commands and dependsOn), .vscode/settings.json and *.code-workspace overrides, devcontainer lifecycle commands, .envrc, JetBrains run configurations, Makefile defaults, .gitattributes filters and committed git hooks. **Use this after cloning and before opening any repository from an untrusted source, such as a take-home test from a recruiter.**

@@ -23,6 +23,7 @@ import { review } from './review.js'
 import { generateSBOM } from './sbom.js'
 import { auditWorkspace } from './workspace-audit.js'
 import { scanExposure } from './exposure.js'
+import { auditMcpServers } from './mcp-audit.js'
 import { scoreFromReport } from './scorer.js'
 import { calculateSavings } from './tokens.js'
 import { printStatsBanner, recordCall, setVersion } from './stats.js'
@@ -47,6 +48,7 @@ export const SERVER_INSTRUCTIONS = [
   'When you need functionality and have not picked a package yet, call depguard_should_use first: Node.js may already have it built in.',
   'After cloning a repository and before opening it in an IDE, call depguard_audit_workspace.',
   'When the user asks whether they were affected by an npm supply-chain attack, call depguard_exposure.',
+  'When the user asks whether their MCP servers are safe, or adds one, call depguard_mcp_audit.',
   'All tools are read-only: they never install, change or delete anything.',
 ].join('\n')
 
@@ -69,6 +71,7 @@ const TOOL_TITLES: Record<string, string> = {
   depguard_sbom: 'Generate a CycloneDX SBOM',
   depguard_audit_workspace: 'Check a cloned repo before opening it',
   depguard_exposure: 'Was this machine hit?',
+  depguard_mcp_audit: 'Check the MCP servers on this machine',
 }
 
 const TOOLS = [
@@ -271,6 +274,17 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'depguard_mcp_audit',
+    description: 'Check the MCP servers configured on this machine for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI (user configs and the project .mcp.json, .cursor/mcp.json, .vscode/mcp.json). For each server: known-malicious version (advisory database), npm package name that does not exist, version not pinned (npx -y runs whatever is newest), unusual recent release, lookalike name of a well-known server, API keys or tokens written in plain text, remote server over plain HTTP. Every finding has the risk in plain language and the exact change to make. Read-only: never edits a config or starts a server. Secret values are masked (first 4 characters and length).',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        projects: { type: 'array', items: { type: 'string' }, description: 'Project folders whose MCP configs to read (absolute paths). Default: the current folder plus every project Claude Code knows about.' },
+        offline: { type: 'boolean', description: 'Do not contact npm: config checks only (default: false)' },
+      },
+    },
+  },
 ]
 
 /** tools/list payload: every tool is read-only; the ones that call npm or GitHub are open-world. */
@@ -342,7 +356,7 @@ function toolResult(toolName: string, content: unknown, argCount?: number): unkn
     : undefined
   recordCall(toolName, {
     tokensSaved: savings.saved,
-    packagesAudited: toolName.includes('audit') && toolName !== 'depguard_audit_workspace' ? (argCount ?? 1) : 0,
+    packagesAudited: toolName.includes('audit') && toolName !== 'depguard_audit_workspace' && toolName !== 'depguard_mcp_audit' ? (argCount ?? 1) : 0,
     threatsBlocked: toolName === 'depguard_guard' && contentObj.decision === 'block'
       ? 1
       : workspaceSummary?.high ?? 0,
@@ -679,6 +693,12 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
               ...(typeof args.maxDepth === 'number' ? { maxDepth: args.maxDepth } : {}),
             })
             return success(req.id, toolResult('depguard_exposure', result))
+          }
+
+          case 'depguard_mcp_audit': {
+            const projects = Array.isArray(args.projects) ? (args.projects as unknown[]).filter((p): p is string => typeof p === 'string') : []
+            const result = await auditMcpServers({ projects: projects.length ? projects : undefined, offline: args.offline === true })
+            return success(req.id, toolResult('depguard_mcp_audit', result))
           }
 
           default:

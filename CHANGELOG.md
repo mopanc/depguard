@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`depguard mcp`: check the MCP servers your AI tools start.** `depguard-cli mcp` and the `depguard_mcp_audit` MCP tool read the MCP configs of Claude Code (`~/.claude.json`, project `.mcp.json`), Claude Desktop, Cursor, VS Code (`mcp.json` and `settings.json`), Windsurf and Gemini CLI. For each server: a known-malicious version (advisory database, the only "malicious" verdict), an npm package that does not exist, a package that does not look like an MCP server and is not in the MCP Registry, an unpinned version (`npx -y`, `@latest`, ranges) with the exact version to pin, an unusual recent release (the release signals from `guard`), a lookalike of a well-known server name, API keys and tokens written in plain text (masked), and remote servers over plain HTTP. Every finding has the risk in plain language and the exact change to make. Read-only. Exit code 2 on a high finding.
+- **Measured before shipping:** the "not an MCP server" check matches 7 of the 448 npm servers in the official MCP Registry on wording alone, so it only reports a package that is also absent from the registry: 0 of 448.
+
 ## [1.17.1] - 2026-12-22
 
 ### Fixed
