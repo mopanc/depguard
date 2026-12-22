@@ -245,7 +245,7 @@ const CODE_PATTERNS: CodePattern[] = [
 // Tarball download + extraction
 // ========================
 
-interface TarEntry {
+export interface TarEntry {
   filename: string
   content: string
 }
@@ -312,7 +312,7 @@ function parseTar(buffer: Buffer): TarEntry[] {
 /**
  * Download and extract JS files from an npm package tarball.
  */
-async function downloadAndExtract(
+export async function downloadAndExtract(
   name: string,
   version: string,
   fetcher: FetchFn,
@@ -507,6 +507,20 @@ export async function analyzeCode(
     }
   }
 
+  const findings = scanEntries(entries, description, keywords)
+  return {
+    hasFinding: findings.length > 0,
+    findings,
+    filesAnalyzed: entries.length,
+    skipped: false,
+  }
+}
+
+/**
+ * Scan already-extracted files. Same rules as analyzeCode; returns actionable findings,
+ * one per title and file, most severe first. Used by analyzeCode and by the release diff.
+ */
+export function scanEntries(entries: TarEntry[], description: string, keywords: string[]): SecurityFinding[] {
   const findings: SecurityFinding[] = []
 
   for (const entry of entries) {
@@ -653,10 +667,5 @@ export async function analyzeCode(
   const severityOrder = { critical: 0, high: 1, medium: 2, low: 3, info: 4 }
   deduped.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity])
 
-  return {
-    hasFinding: deduped.length > 0,
-    findings: deduped,
-    filesAnalyzed: entries.length,
-    skipped: false,
-  }
+  return deduped
 }
