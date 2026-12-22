@@ -12,6 +12,10 @@ import { fetchPackage } from './registry.js'
 import { audit } from './audit.js'
 import { score } from './scorer.js'
 import { getCompromisedIncidents } from './advisory-db.js'
+import { releaseSignals } from './release-signals.js'
+
+/** Release signals are checked only for releases this recent: older ones are covered by advisories. */
+const RECENT_RELEASE_DAYS = 30
 
 /**
  * Top ~100 popular npm packages for typosquatting detection.
@@ -302,8 +306,25 @@ export async function guard(
     if (decision === 'allow') decision = 'warn'
   }
 
-  // Escalate warn to block if --block mode is active
-  if (blockMode && decision === 'warn') {
+  // Step 4: release signals for a recent release (early warning, before any advisory).
+  // Facts, not verdicts: a combination of signals warns, nothing here ever blocks.
+  let releaseSignalsResult: GuardResult['releaseSignals'] = null
+  let warnedBySignalsOnly = false
+  if (targetVersion) {
+    const pkg = await fetchPackage(name, fetcher)
+    const publishedAt = pkg?.time?.[targetVersion]
+    if (pkg && publishedAt && Date.now() - Date.parse(publishedAt) < RECENT_RELEASE_DAYS * 86_400_000) {
+      releaseSignalsResult = await releaseSignals(pkg, targetVersion, { fetcher })
+      if (releaseSignalsResult?.level === 'review') {
+        reasons.push(`Unusual release, not confirmed as malicious: ${releaseSignalsResult.signals.map(s => s.fact).join('; ')}. Check the changes before installing, or pin the previous version (${releaseSignalsResult.previous}).`)
+        if (decision === 'allow') { decision = 'warn'; warnedBySignalsOnly = true }
+      }
+    }
+  }
+
+  // Escalate warn to block if --block mode is active. A warning that comes only from
+  // release signals is never escalated: only an advisory may block on those grounds.
+  if (blockMode && decision === 'warn' && !warnedBySignalsOnly) {
     decision = 'block'
   }
 
@@ -316,5 +337,6 @@ export async function guard(
     score: scoreResult,
     reasons,
     auditSummary,
+    releaseSignals: releaseSignalsResult,
   }
 }

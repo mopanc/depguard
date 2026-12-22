@@ -262,3 +262,43 @@ describe('verify with name@version', () => {
     assert.strictEqual(result.exists, true)
   })
 })
+
+describe('guard: release signals', () => {
+  const now = Date.now()
+  const daysAgo = (d: number) => new Date(now - d * 86_400_000).toISOString()
+  const PROV = { attestations: { url: 'x', provenance: {} } }
+
+  function releasePkg(latestAt: string, latest: Record<string, unknown>) {
+    const versions: Record<string, unknown> = {}
+    const time: Record<string, string> = { created: daysAgo(400), modified: latestAt }
+    ;['2.1.0', '2.2.0', '2.3.0', '2.4.0'].forEach((v, i) => {
+      versions[v] = { name: 'test-lib', version: v, license: 'MIT', _npmUser: { name: 'maintainer' }, dist: PROV }
+      time[v] = daysAgo(200 - i * 30)
+    })
+    versions['2.5.0'] = { name: 'test-lib', version: '2.5.0', license: 'MIT', _npmUser: { name: 'maintainer' }, dist: {}, ...latest }
+    time['2.5.0'] = latestAt
+    return { ...FIXTURE_PKG, time, versions }
+  }
+
+  it('warns (never blocks) on a recent release with a combination of signals', async () => {
+    const pkg = releasePkg(daysAgo(1), { scripts: { postinstall: 'node x.js' } })
+    const result = await guard('test-lib', { fetcher: createMockFetch({ 'registry.npmjs.org/test-lib': pkg }), block: true })
+    assert.equal(result.releaseSignals?.level, 'review')
+    assert.equal(result.decision, 'warn')
+    assert.ok(result.reasons.some(r => r.includes('not confirmed as malicious')))
+  })
+
+  it('a single signal (notice) does not change the decision', async () => {
+    const pkg = releasePkg(daysAgo(1), {})
+    const result = await guard('test-lib', { fetcher: createMockFetch({ 'registry.npmjs.org/test-lib': pkg }) })
+    assert.equal(result.releaseSignals?.level, 'notice')
+    assert.equal(result.decision, 'allow')
+  })
+
+  it('does not look at releases older than 30 days', async () => {
+    const pkg = releasePkg(daysAgo(45), { scripts: { postinstall: 'node x.js' } })
+    const result = await guard('test-lib', { fetcher: createMockFetch({ 'registry.npmjs.org/test-lib': pkg }) })
+    assert.equal(result.releaseSignals, null)
+    assert.equal(result.decision, 'allow')
+  })
+})

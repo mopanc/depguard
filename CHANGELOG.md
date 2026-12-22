@@ -5,16 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.17.0] - 2026-12-22
 
 ### Added
 
-- **Release diff (`diffRelease`, `diffEntries`).** Compares a release with the previous one and reports only what is new: dangerous patterns the previous version never had, and obfuscated lines injected into readable source files that existed before (the shape of the chalk/debug hijack in September 2025, which had no install script and came from the real account). Long lines of prose, embedded base64 assets, minified bundles, `*.min.*` files and hashed bundle names are not counted. Measured over 1,076 real releases (800 diffed) from 8 to 22 December 2026: no signals. Used by the early-warning watch now; `guard` and `audit` follow in 1.17.
+- **Early warning in `guard`.** For a release published in the last 30 days, `guard` now compares it with the package's own history and reports `releaseSignals`: lost npm provenance, a new install script, a new publisher, a dormant package waking up, critical code the previous version never had, or an obfuscated line injected into a readable file. Facts, not verdicts: one signal alone (`notice`) changes nothing; a combination or injected obfuscated code (`review`) turns `allow` into `warn`, and `--block` never escalates it. Only an advisory blocks. Same rules as depguard's release watch; on 1,078 real releases (8 to 22 December 2026) they raised 3 notices and no reviews.
+- **`releaseSignals`, `metadataSignals`, `codeSignal`, `levelOf`** exported, so the watch and `guard` share one implementation.
+- **Release diff (`diffRelease`, `diffEntries`).** Compares a release with the previous one and reports only what is new: dangerous patterns the previous version never had, and obfuscated lines injected into readable source files that existed before (the shape of the chalk/debug hijack in September 2025, which had no install script and came from the real account). Long lines of prose, embedded base64 assets, minified bundles, `*.min.*` files, hashed bundle names and vendored `node_modules/` code are not counted. Optional size limits let the watch diff large packages (nx, prisma) while `guard` keeps the 5 MB default.
+- **depguard.dev/early-warning** (and a Portuguese site at depguard.dev/pt): live watch numbers, the sealed log of hashes, and confirmed cases only.
 
 ### Changed
 
-- `diffRelease` takes optional size limits (`maxBytes`, `maxFiles`), so the release watch can diff large packages such as nx and prisma while a live `guard` keeps the 5 MB default. Code bundled under a `node_modules/` folder inside a package is left out of the diff: its findings belong to those dependencies.
 - `analyzeCode` is split into download and `scanEntries`, so the same rules run on extracted files. No change in results.
+- The site loads its fonts from depguard.dev instead of Google Fonts, so no visitor data goes to Google.
 
 ## [1.16.0] - 2026-12-22
 
