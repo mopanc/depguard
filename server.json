@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.mopanc/depguard",
+  "title": "depguard",
+  "description": "Was your machine hit by an npm supply-chain attack? Malware scan, pre-install guard, audit, SBOM.",
+  "repository": {
+    "url": "https://github.com/mopanc/depguard",
+    "source": "github"
+  },
+  "websiteUrl": "https://depguard.dev",
+  "version": "1.15.3",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "depguard-cli",
+      "version": "1.15.3",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "--mcp"
+        }
+      ]
+    }
+  ]
+}
