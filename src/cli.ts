@@ -326,6 +326,9 @@ async function main() {
         if (result.possibleTyposquat) console.log(`  Possible typosquat of: ${result.similarTo.join(', ')}`)
         if (result.score !== null) console.log(`  Score: ${result.score}/100`)
         for (const reason of result.reasons) console.log(`  - ${reason}`)
+        if (result.releaseSignals?.level === 'notice') {
+          for (const s of result.releaseSignals.signals) console.log(`  i ${result.releaseSignals.version}: ${s.fact} (often an honest change)`)
+        }
         console.log()
       }
       if (result.decision === 'block') process.exit(1)

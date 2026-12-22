@@ -323,6 +323,11 @@ export interface GuardResult {
     scriptAnalysisSuspicious: boolean
     license: string | null
   } | null
+  /**
+   * How a recent release (published in the last 30 days) differs from the package's own
+   * history. Facts, not verdicts: `review` turns allow into warn, `notice` changes nothing.
+   */
+  releaseSignals?: import('./release-signals.js').ReleaseSignals | null
 }
 
 /** Options for guard */

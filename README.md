@@ -131,6 +131,17 @@ depguard-cli score <package> [--target-license MIT] [--json]
 depguard-cli stats [--json]
 ```
 
+### Early warning in `guard`
+
+For a release published in the last 30 days, `guard` compares it with the package's own history, before any advisory exists:
+
+- published without the npm provenance the previous releases had;
+- a new `preinstall` / `install` / `postinstall` script;
+- a publisher who never published the package before;
+- critical code the previous version never had, or an obfuscated line injected into a readable file (the shape of the chalk/debug hijack in 2025).
+
+These are facts, not verdicts, and they never block. One alone is common in honest releases and is only reported (`releaseSignals.level: "notice"`). A combination, or injected obfuscated code, turns `allow` into `warn` (`"review"`), and `--block` does not escalate it: only an advisory blocks. The same rules run in depguard's release watch ([depguard.dev/early-warning](https://depguard.dev/early-warning)); on 1,078 real releases they raised 3 notices and no reviews.
+
 Pre-install guardian in action:
 
 ```bash
