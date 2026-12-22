@@ -205,8 +205,11 @@ h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; }
 .band h2 { color: var(--paper); }
 .also { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; margin-top: 48px; }
 .also h3 { font-size: 1.45rem; margin: 0 0 10px; }
-.also p { margin: 0 0 18px; color: color-mix(in srgb, var(--paper) 70%, transparent); }
-.also code { display: block; font-size: .8rem; color: var(--paper); border-top: 1px solid color-mix(in srgb, var(--paper) 22%, transparent); padding-top: 12px; overflow-x: auto; white-space: nowrap; }
+.also p { margin: 0 0 18px; color: var(--muted); }
+.also code { display: block; font-size: .8rem; color: var(--ink); border-top: 1px solid var(--line); padding-top: 12px; overflow-x: auto; white-space: nowrap; }
+/* Inside the inverted band the colours flip */
+.band .also p { color: color-mix(in srgb, var(--paper) 70%, transparent); }
+.band .also code { color: var(--paper); border-top-color: color-mix(in srgb, var(--paper) 22%, transparent); }
 
 
 /* FAQ */
