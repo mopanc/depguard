@@ -61,7 +61,11 @@ npx depguard-cli@latest audit express
 
 ## MCP server (primary use case)
 
-depguard exposes 15 [MCP](https://modelcontextprotocol.io/) tools over stdio. Add it to any MCP-compatible client and your AI agent calls them automatically when it's about to install something, audit a project, or review code.
+depguard exposes 16 [MCP](https://modelcontextprotocol.io/) tools over stdio. Add it to any MCP-compatible client and your AI agent calls them automatically when it's about to install something, audit a project, or check the machine.
+
+**Light on context.** A tool list is sent to the model in every session, used or not. depguard lists the 6 security tools by default (about 1,100 tokens); the other 10 stay callable and are named in the server instructions. Start it with `--mcp --all-tools` to list all 16.
+
+**Even lighter: the Claude Code hook.** `npx depguard-cli@latest hook install` checks every `npm`, `pnpm`, `yarn` and `bun` install (and `npx -y`) before Claude Code runs it, with no context cost at all. It stays silent unless a version is known to be malicious (the install is blocked) or a package is risky: not on the registry, a lookalike name, critical or high vulnerabilities, a suspicious install script, an unusual recent release (you are asked). Low scores and deprecation never interrupt. Any error lets the command run. `hook uninstall` removes it; `--project` writes to `.claude/settings.json` in the current folder instead of your user settings.
 
 **Setup, Claude Code one-liner:**
 
@@ -83,6 +87,8 @@ claude mcp add --transport stdio depguard -- npx -y depguard-cli --mcp
 ```
 
 ### The 16 tools
+
+Listed by default: `depguard_guard`, `depguard_should_use`, `depguard_audit_project`, `depguard_audit_workspace`, `depguard_exposure`, `depguard_mcp_audit`.
 
 | Tool | Use it when |
 |------|-------------|
@@ -121,6 +127,7 @@ Automatic, no configuration. Lets teams quantify the LLM cost reduction of routi
 ```bash
 depguard-cli exposure [paths...] [--skip-global] [--skip-cache] [--max-depth 8] [--json]
 depguard-cli mcp [project paths...] [--offline] [--json]
+depguard-cli hook install|uninstall [--project]
 depguard-cli audit <package[@version]> [--target-license MIT] [--json|--format sarif]
 depguard-cli audit-project <path/package.json> [--include-dev] [--json|--format sarif]
 depguard-cli audit-workspace [path] [--json|--format sarif]

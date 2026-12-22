@@ -11,10 +11,10 @@ type Msg = { id?: number | string | null; result?: Record<string, unknown>; erro
  * Starts the MCP server, sends the given lines, and collects responses until `expected`
  * have arrived (or a short timeout). Offline: only uses tools that read local fixtures.
  */
-async function session(lines: unknown[], expected: number): Promise<Msg[]> {
-  const proc = spawn(process.execPath, ['--import', 'tsx', 'src/cli.ts', '--mcp'], {
+async function session(lines: unknown[], expected: number, extraArgs: string[] = []): Promise<Msg[]> {
+  const proc = spawn(process.execPath, ['--import', 'tsx', 'src/cli.ts', '--mcp', ...extraArgs], {
     stdio: ['pipe', 'pipe', 'ignore'],
-    env: { ...process.env, HOME: mkdtempSync(join(tmpdir(), 'depguard-mcp-home-')) },
+    env: { ...process.env, DEPGUARD_ALL_TOOLS: '', HOME: mkdtempSync(join(tmpdir(), 'depguard-mcp-home-')) },
   })
   const out: Msg[] = []
   let buf = ''
@@ -76,8 +76,14 @@ describe('mcp server', () => {
   it('lists every tool as read-only, with a title and without shouting', async () => {
     const [res] = await session([{ jsonrpc: '2.0', id: 3, method: 'tools/list' }], 1)
     const tools = res.result?.tools as Array<{ name: string; title?: string; description: string; annotations?: Record<string, unknown> }>
-    assert.equal(tools.length, 16)
+    assert.deepEqual(tools.map(t => t.name).sort(), [
+      'depguard_audit_project', 'depguard_audit_workspace', 'depguard_exposure',
+      'depguard_guard', 'depguard_mcp_audit', 'depguard_should_use',
+    ])
+    // The list is sent to the model every session: keep it small.
+    assert.ok(JSON.stringify(tools).length < 4500, `tools/list is ${JSON.stringify(tools).length} chars`)
     for (const t of tools) {
+      assert.ok(t.description.length <= 260, `${t.name} description is ${t.description.length} chars`)
       assert.ok(t.title, `${t.name} has a title`)
       assert.equal(t.annotations?.readOnlyHint, true, `${t.name} is read-only`)
       assert.equal(t.annotations?.destructiveHint, false)
@@ -87,6 +93,25 @@ describe('mcp server', () => {
     const guard = tools.find(t => t.name === 'depguard_guard')
     assert.equal(exposure?.annotations?.openWorldHint, false)
     assert.equal(guard?.annotations?.openWorldHint, true)
+  })
+
+  it('lists all 16 tools with --all-tools', async () => {
+    const [res] = await session([{ jsonrpc: '2.0', id: 3, method: 'tools/list' }], 1, ['--all-tools'])
+    assert.equal((res.result?.tools as unknown[]).length, 16)
+  })
+
+  it('still runs a tool that is not listed', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-mcp-sweep-'))
+    try {
+      const [res] = await session([{
+        jsonrpc: '2.0', id: 5, method: 'tools/call',
+        params: { name: 'depguard_review', arguments: { path: dir } },
+      }], 1)
+      assert.equal(res.error, undefined)
+      assert.ok(res.result?.content)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('returns compact JSON with a short tokenSavings', async () => {

@@ -43,17 +43,14 @@ export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11
  * agent's context. This is the place for usage policy, not each tool description.
  */
 export const SERVER_INSTRUCTIONS = [
-  'depguard checks npm packages and projects for malware, hijacked releases, vulnerabilities and hallucinated names.',
-  'Before installing any npm package (npm install, yarn add, pnpm add, bun add), call depguard_guard with the name and, if known, the version. If it returns "block" or "warn", do not install it without telling the user why.',
-  'When you need functionality and have not picked a package yet, call depguard_should_use first: Node.js may already have it built in.',
-  'After cloning a repository and before opening it in an IDE, call depguard_audit_workspace.',
-  'When the user asks whether they were affected by an npm supply-chain attack, call depguard_exposure.',
-  'When the user asks whether their MCP servers are safe, or adds one, call depguard_mcp_audit.',
-  'All tools are read-only: they never install, change or delete anything.',
+  'Call depguard_guard before installing any npm package; on warn or block, tell the user first.',
+  'All tools are read-only.',
+  'Also callable, unlisted to save context: depguard_audit, depguard_remediate, depguard_audit_deep, depguard_sweep, depguard_review, depguard_score, depguard_verify, depguard_search, depguard_audit_bulk, depguard_sbom (all take name or path).',
 ].join('\n')
 
 /** Tools that only read the local disk (no network). */
 const LOCAL_TOOLS = new Set(['depguard_review', 'depguard_sweep', 'depguard_audit_workspace', 'depguard_exposure'])
+// depguard_mcp_audit reads local configs but also asks npm and the MCP Registry: open-world.
 
 const TOOL_TITLES: Record<string, string> = {
   depguard_guard: 'Check a package before installing',
@@ -74,225 +71,223 @@ const TOOL_TITLES: Record<string, string> = {
   depguard_mcp_audit: 'Check the MCP servers on this machine',
 }
 
+// Descriptions are kept short on purpose: the whole list is sent to the model in every
+// session, so each word here is paid for on every conversation, used or not.
+const LIC = { type: 'string', description: 'Project license (default MIT)' }
+const PKGJSON = { type: 'string', description: 'Absolute path to package.json' }
+const DEV = { type: 'boolean', description: 'Include devDependencies' }
+
 const TOOLS = [
-  // === BEFORE INSTALLING — call these before npm install ===
   {
     name: 'depguard_guard',
-    description: 'Call this before running npm install, yarn add, pnpm add or bun add, whether the user asked for the package or you chose it. Verifies the package exists (blocks hallucinated names), checks for typosquatting, runs security audit, and returns allow/warn/block. If the result is "block" or "warn", do NOT install the package without informing the user.',
+    description: 'Call before npm/yarn/pnpm/bun install or add of any package, requested or chosen by you. Checks it exists, typosquats, malware, vulnerabilities, unusual recent release. Returns allow/warn/block; on warn or block, tell the user before installing.',
     inputSchema: {
       type: 'object' as const,
       properties: {
-        name: { type: 'string', description: 'npm package name to check before installing, optionally with the version to install (e.g. "express" or "express@4.18.2")' },
-        threshold: { type: 'number', description: 'Score threshold for allow decision (default: 60)' },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check (default: MIT)' },
+        name: { type: 'string', description: 'Package, optionally @version' },
+        threshold: { type: 'number', description: 'Allow threshold 0-100 (default 60)' },
+        targetLicense: LIC,
       },
       required: ['name'],
     },
   },
   {
     name: 'depguard_should_use',
-    description: 'When you need functionality (e.g. "RTSP streaming", "date formatting"), call this BEFORE choosing a package yourself. Checks if Node.js has a native solution first, then evaluates npm candidates and recommends install, caution, or write-from-scratch. Always prefer this over picking a package from your training data — it gives you up-to-date security and quality data.',
+    description: 'Call before picking a package for a task (e.g. "date formatting"). Checks for a Node.js built-in first, then scores npm candidates: install, caution or write it yourself.',
     inputSchema: {
       type: 'object' as const,
       properties: {
-        intent: { type: 'string', description: 'What you want to accomplish (e.g. "http client", "date formatting")' },
-        threshold: { type: 'number', description: 'Score threshold for install recommendation (default: 60)' },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check (default: MIT)' },
+        intent: { type: 'string', description: 'What you need, in a few words' },
+        threshold: { type: 'number', description: 'Install threshold 0-100 (default 60)' },
+        targetLicense: LIC,
       },
       required: ['intent'],
     },
   },
-  // === AFTER CODE CHANGES — call these after modifying code ===
   {
-    name: 'depguard_review',
-    description: 'Call this AFTER making significant code changes or before the user commits. Scans source files for issues you may have introduced: console.logs left in production code, empty catch blocks, broken imports, TODOs without issue references, empty test files, orphan files. Fix the findings before reporting your work as done.',
+    name: 'depguard_audit_project',
+    description: 'Security audit of a whole project: direct deps, transitive deps from the lock file, packageManager field. Use when asked about project security.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: { path: PKGJSON, includeDevDependencies: DEV, targetLicense: LIC },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'depguard_audit_workspace',
+    description: 'Call after cloning a repo, before it is opened in an IDE or direnv. Lists files that run on open (VS Code tasks, devcontainer, .envrc, JetBrains, Makefile, git hooks, filters): fake-interview malware defence.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: { path: { type: 'string', description: 'Absolute path to the repo' } },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'depguard_exposure',
+    description: '"Was this machine hit?" Matches every lock file, global package and the npm cache against 100,000+ known-malicious npm versions, with locations and what to rotate. Exact versions only.',
     inputSchema: {
       type: 'object' as const,
       properties: {
-        path: { type: 'string', description: 'Absolute path to project root' },
-        mode: { type: 'string', description: 'quick = per-file only (~500ms), full = cross-file analysis (~2-5s). Default: quick' },
+        paths: { type: 'array', items: { type: 'string' }, description: 'Folders to search (default: home)' },
+        includeGlobal: { type: 'boolean', description: 'Default true' },
+        includeCache: { type: 'boolean', description: 'Default true' },
+        maxDepth: { type: 'number', description: 'Default 8' },
+      },
+    },
+  },
+  {
+    name: 'depguard_mcp_audit',
+    description: '"Are my MCP servers safe?" Checks every MCP server configured for Claude, Cursor, VS Code, Windsurf, Gemini: malware, wrong or missing package, unpinned npx, keys in plain text, plain HTTP. Each finding has the exact fix.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        projects: { type: 'array', items: { type: 'string' }, description: 'Project folders (default: current + known)' },
+        offline: { type: 'boolean', description: 'Skip npm checks' },
+      },
+    },
+  },
+  // --- listed only with --all-tools (always callable) ---
+  {
+    name: 'depguard_review',
+    description: 'After code changes: finds leftovers such as console.log, empty catch, broken imports, bare TODOs, orphan files.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: {
+        path: { type: 'string', description: 'Absolute project root' },
+        mode: { type: 'string', description: 'quick (default) or full' },
       },
       required: ['path'],
     },
   },
-  // === PROJECT HEALTH — call these when auditing a project ===
   {
     name: 'depguard_audit',
-    description: 'Deep security audit of a single npm package. Downloads the tarball, scans source code for malware, checks vulnerabilities (npm + GitHub Advisory), analyzes install scripts, verifies license. Use when you need full details on a specific package. Pass a version to audit a specific installed version instead of latest.',
+    description: 'Full audit of one package: source scan for malware, vulnerabilities, install scripts, license.',
     inputSchema: {
       type: 'object' as const,
-      properties: {
-        name: { type: 'string', description: 'npm package name' },
-        version: { type: 'string', description: 'Specific version to audit (e.g. "4.17.1"). If omitted, audits the latest version.' },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check (default: MIT)' },
-      },
+      properties: { name: { type: 'string', description: 'Package name' }, version: { type: 'string', description: 'Default latest' }, targetLicense: LIC },
       required: ['name'],
     },
   },
   {
-    name: 'depguard_audit_project',
-    description: 'Audit ALL dependencies in a project at once. Scans direct deps (full audit), transitive deps from lock file (vulnerability check), and the packageManager field. Pass the path to package.json and get a consolidated security report. Use this when the user asks to review project security or after cloning a new repo.',
-    inputSchema: {
-      type: 'object' as const,
-      properties: {
-        path: { type: 'string', description: 'Absolute path to package.json file' },
-        includeDevDependencies: { type: 'boolean', description: 'Include devDependencies in audit (default: false)' },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check (auto-detected from package.json if not set)' },
-      },
-      required: ['path'],
-    },
-  },
-  {
     name: 'depguard_remediate',
-    description: 'Build a remediation plan for a project with known vulnerabilities. Reads package.json + lock file, runs the same audit as depguard_audit_project, then groups every vulnerable transitive under the direct dep that pulls it in. Output is sorted by severity weight so the first remediation is the highest-impact bump. Use this when the user is staring at "100 vulnerabilities found" from npm install and needs to know which 5 direct deps to upgrade. Read-only: never modifies package.json, lockfile, or runs npm.',
+    description: 'Which direct deps to bump to clear the vulnerabilities, highest impact first. Read-only.',
     inputSchema: {
       type: 'object' as const,
-      properties: {
-        path: { type: 'string', description: 'Absolute path to package.json file' },
-        includeDevDependencies: { type: 'boolean', description: 'Include devDependencies in audit (default: false)' },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check (auto-detected from package.json if not set)' },
-      },
+      properties: { path: PKGJSON, includeDevDependencies: DEV, targetLicense: LIC },
       required: ['path'],
     },
   },
   {
     name: 'depguard_audit_deep',
-    description: 'Audit the full transitive dependency tree of a package. Crawls all nested dependencies recursively and aggregates vulnerabilities across the entire graph. Use when you need to know the total attack surface, not just direct deps.',
+    description: 'Vulnerabilities across the full transitive tree of one package.',
     inputSchema: {
       type: 'object' as const,
-      properties: {
-        name: { type: 'string', description: 'npm package name' },
-        maxDepth: { type: 'number', description: 'Max recursion depth (default: 5, max: 10)' },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check (default: MIT)' },
-      },
+      properties: { name: { type: 'string', description: 'Package name' }, maxDepth: { type: 'number', description: 'Default 5, max 10' }, targetLicense: LIC },
       required: ['name'],
     },
   },
   {
     name: 'depguard_sweep',
-    description: 'Find unused npm packages in the project. Scans source files for imports and cross-references with package.json. Also detects phantom deps (installed but not declared). Call this after a coding session where you installed multiple packages — some may no longer be needed.',
+    description: 'Unused and undeclared (phantom) dependencies in a project.',
     inputSchema: {
       type: 'object' as const,
-      properties: {
-        path: { type: 'string', description: 'Absolute path to project root (must contain package.json)' },
-        includeDevDependencies: { type: 'boolean', description: 'Include devDependencies in scan (default: false)' },
-      },
+      properties: { path: { type: 'string', description: 'Absolute project root' }, includeDevDependencies: DEV },
       required: ['path'],
     },
   },
-  // === QUICK LOOKUPS — lightweight tools for specific checks ===
   {
     name: 'depguard_score',
-    description: 'Quick 0-100 quality score for a package. Faster than depguard_audit when you only need the score. Critical vulns cap at 30, high at 50.',
+    description: 'Quality score 0-100 for one package.',
     inputSchema: {
       type: 'object' as const,
-      properties: {
-        name: { type: 'string', description: 'npm package name' },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check (default: MIT)' },
-      },
+      properties: { name: { type: 'string', description: 'Package name' }, targetLicense: LIC },
       required: ['name'],
     },
   },
   {
     name: 'depguard_verify',
-    description: 'Quick check if a package name exists on npm + typosquatting detection. Faster than depguard_guard when you only need existence verification without a full audit.',
+    description: 'Does this package name exist on npm, and is it a typosquat?',
     inputSchema: {
       type: 'object' as const,
-      properties: {
-        name: { type: 'string', description: 'npm package name to verify' },
-      },
+      properties: { name: { type: 'string', description: 'Package name' } },
       required: ['name'],
     },
   },
   {
     name: 'depguard_search',
-    description: 'Search npm for packages by keywords, sorted by depguard quality score. Use when you need to find packages but already know the keywords.',
+    description: 'Search npm by keywords, ranked by depguard score.',
     inputSchema: {
       type: 'object' as const,
       properties: {
-        keywords: { type: 'string', description: 'Search keywords' },
-        limit: { type: 'number', description: 'Max results (default: 10)' },
-        minScore: { type: 'number', description: 'Minimum score filter 0-100 (default: 0)' },
+        keywords: { type: 'string', description: 'Keywords' },
+        limit: { type: 'number', description: 'Default 10' },
+        minScore: { type: 'number', description: 'Default 0' },
       },
       required: ['keywords'],
     },
   },
   {
     name: 'depguard_audit_bulk',
-    description: 'Audit multiple packages in one call. Accepts an array of names or a dependencies object from package.json. Use depguard_audit_project instead if you have a package.json path.',
+    description: 'Audit several packages at once (names, or a dependencies object).',
     inputSchema: {
       type: 'object' as const,
       properties: {
-        packages: {
-          description: 'Array of package names OR a dependencies object from package.json (e.g. {"react": "^18.0.0", "express": "^4.0.0"})',
-          oneOf: [
-            { type: 'array', items: { type: 'string' } },
-            { type: 'object' },
-          ],
-        },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check (default: MIT)' },
+        packages: { description: 'Names, or {"name": "range"}', oneOf: [{ type: 'array', items: { type: 'string' } }, { type: 'object' }] },
+        targetLicense: LIC,
       },
       required: ['packages'],
     },
   },
   {
     name: 'depguard_sbom',
-    description: 'Generate a CycloneDX 1.6 Software Bill of Materials (SBOM) for an npm project. Reads package.json + lock file to enumerate direct + transitive components with PURLs and integrity hashes. Set includeVex=true to embed vulnerability data (VEX) from the audit pipeline. Use this when the user asks for an SBOM, a compliance report, or to comply with EU CRA / US EO 14028 requirements.',
+    description: 'CycloneDX 1.6 SBOM of a project (EU CRA, US EO 14028); includeVex adds vulnerabilities.',
     inputSchema: {
       type: 'object' as const,
-      properties: {
-        path: { type: 'string', description: 'Absolute path to package.json file' },
-        includeVex: { type: 'boolean', description: 'Include vulnerability data (VEX section). Default: false. Slower because it runs auditProject under the hood.' },
-        includeDevDependencies: { type: 'boolean', description: 'Include devDependencies in the dependency graph (default: false)' },
-        targetLicense: { type: 'string', description: 'Project license for compatibility check when includeVex is true (default: MIT)' },
-      },
+      properties: { path: PKGJSON, includeVex: { type: 'boolean', description: 'Default false (slower)' }, includeDevDependencies: DEV, targetLicense: LIC },
       required: ['path'],
-    },
-  },
-  // === BEFORE OPENING A REPO — call this on a freshly cloned repo BEFORE the user opens it in an IDE ===
-  {
-    name: 'depguard_audit_workspace',
-    description: 'Call this after cloning a repository and before opening it in any IDE (VS Code, Cursor, JetBrains, etc.) or running `direnv allow`. Enumerates every file in the repo that auto-executes when the workspace opens: .vscode/tasks.json runOn:folderOpen, .vscode/settings.json shell overrides, .devcontainer lifecycle commands, .envrc, JetBrains run configurations, Makefile default targets, .gitattributes custom filter drivers, and committed git hooks. Classifies each as INFO / WARN / HIGH using FP-averse heuristics (benign `npm run watch` stays INFO; only curl|sh, base64 decode chains, credential paths, and obfuscation escalate). This is the technical defense against fake-interview / take-home-test malware campaigns where a coding-test repo compromises the developer\'s session before the IDE finishes loading.',
-    inputSchema: {
-      type: 'object' as const,
-      properties: {
-        path: { type: 'string', description: 'Absolute path to the repository root to audit' },
-      },
-      required: ['path'],
-    },
-  },
-  {
-    name: 'depguard_exposure',
-    description: 'Answer "was this machine hit?" after an npm supply-chain incident (worm, hijacked maintainer, malicious release). Scans every lock file under the given paths (npm, pnpm, yarn classic/berry, bun; nested copies included), globally installed packages, and the npm download cache, and matches each exact installed version against ~35k known-malicious npm packages. Reports where each malicious version was found, whether it is installed on disk, whether it runs install scripts, when its tarball was downloaded, and the remediation steps (credential rotation, cleanup). Use this when the user asks whether they are affected by an attack, or as a periodic check. Only exact version matches are reported; clean versions of previously compromised packages are never flagged.',
-    inputSchema: {
-      type: 'object' as const,
-      properties: {
-        paths: { type: 'array', items: { type: 'string' }, description: 'Directories to search for lock files (absolute paths). Default: the user\'s home directory.' },
-        includeGlobal: { type: 'boolean', description: 'Scan globally installed npm packages (default: true)' },
-        includeCache: { type: 'boolean', description: 'Scan the npm download cache (default: true)' },
-        maxDepth: { type: 'number', description: 'Directory depth to search below each path (default: 8)' },
-      },
-    },
-  },
-  {
-    name: 'depguard_mcp_audit',
-    description: 'Check the MCP servers configured on this machine for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI (user configs and the project .mcp.json, .cursor/mcp.json, .vscode/mcp.json). For each server: known-malicious version (advisory database), npm package name that does not exist, version not pinned (npx -y runs whatever is newest), unusual recent release, lookalike name of a well-known server, API keys or tokens written in plain text, remote server over plain HTTP. Every finding has the risk in plain language and the exact change to make. Read-only: never edits a config or starts a server. Secret values are masked (first 4 characters and length).',
-    inputSchema: {
-      type: 'object' as const,
-      properties: {
-        projects: { type: 'array', items: { type: 'string' }, description: 'Project folders whose MCP configs to read (absolute paths). Default: the current folder plus every project Claude Code knows about.' },
-        offline: { type: 'boolean', description: 'Do not contact npm: config checks only (default: false)' },
-      },
     },
   },
 ]
 
+/** Listed by default: the security checks an agent should reach for unprompted. */
+export const CORE_TOOLS = new Set([
+  'depguard_guard', 'depguard_should_use', 'depguard_audit_project',
+  'depguard_audit_workspace', 'depguard_exposure', 'depguard_mcp_audit',
+])
+
+/** --all-tools or DEPGUARD_ALL_TOOLS=1 lists every tool. Unlisted tools stay callable. */
+export const ALL_TOOLS_LISTED = process.argv.includes('--all-tools') || process.env.DEPGUARD_ALL_TOOLS === '1'
+
+/**
+ * The transitive advisories in an audit carry npm's full advisory records (numeric id, URL,
+ * CWE list, empty CVSS). For the model only the GHSA id, title, severity and affected range
+ * matter; the rest was most of the response. The library API keeps the full records.
+ */
+export function compactProjectAudit<T extends { transitiveSummary?: { details?: Array<{ advisories?: unknown[] }> } }>(result: T): T {
+  const details = result.transitiveSummary?.details
+  if (!details) return result
+  const compact = (a: unknown) => {
+    const x = a as { url?: string; title?: string; severity?: string; vulnerable_versions?: string; cvss?: { score?: number } }
+    const ghsa = x.url?.match(/GHSA-[a-z0-9-]+/i)?.[0]
+    return {
+      ...(ghsa ? { id: ghsa } : {}),
+      title: x.title,
+      severity: x.severity,
+      ...(x.vulnerable_versions ? { range: x.vulnerable_versions } : {}),
+      ...(x.cvss?.score ? { cvss: x.cvss.score } : {}),
+    }
+  }
+  return {
+    ...result,
+    transitiveSummary: { ...result.transitiveSummary, details: details.map(d => ({ ...d, advisories: d.advisories?.map(compact) })) },
+  }
+}
+
 /** tools/list payload: every tool is read-only; the ones that call npm or GitHub are open-world. */
-export const LISTED_TOOLS = TOOLS.map(t => ({
+export const LISTED_TOOLS = TOOLS.filter(t => ALL_TOOLS_LISTED || CORE_TOOLS.has(t.name)).map(t => ({
   ...t,
   title: TOOL_TITLES[t.name],
   annotations: {
-    title: TOOL_TITLES[t.name],
     readOnlyHint: true,
     destructiveHint: false,
     idempotentHint: true,
@@ -573,7 +568,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
                 includeDevDependencies: (args.includeDevDependencies as boolean) ?? false,
                 targetLicense: args.targetLicense as string | undefined,
               })
-              return success(req.id, toolResult('depguard_audit_bulk', result, result.total))
+              return success(req.id, toolResult('depguard_audit_bulk', compactProjectAudit(result), result.total))
             } catch (err) {
               const msg = err instanceof Error ? err.message : 'Failed to read package.json'
               return success(req.id, {

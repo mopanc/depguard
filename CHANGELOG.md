@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Claude Code hook: `depguard-cli hook install`.** Checks every `npm`, `pnpm`, `yarn` and `bun` install, and `npx -y` runs, before Claude Code executes them, with no context cost. Silent unless a version is known to be malicious (denied) or a package is risky (the user is asked): not on the public registry, a lookalike name, critical or high vulnerabilities, a suspicious install script, an unusual recent release. Low scores and deprecation never interrupt; errors and timeouts let the command run. A plain `sh` filter skips commands that cannot install anything (about 10 ms). `hook uninstall`, `--project`. Settings are backed up before any change, and an invalid settings file is left untouched.
+
+### Changed
+
+- **The MCP server costs about 74% less context.** The tool list went from about 4,100 to about 1,100 tokens per session: the 6 security tools are listed by default (`guard`, `should_use`, `audit_project`, `audit_workspace`, `exposure`, `mcp_audit`), every description was cut to what the model needs, and the server instructions no longer repeat them. The other 10 tools stay callable by name and are named in the instructions; `--mcp --all-tools` (or `DEPGUARD_ALL_TOOLS=1`) lists all 16.
+- **`audit_project` responses are about 40% smaller over MCP:** transitive advisories carry the GHSA id, title, severity and affected range instead of npm's full records. The library API is unchanged.
+
+### Fixed
+
+- **`guard` no longer calls a package hallucinated when npm cannot be reached.** Offline, rate-limited or a registry outage used to read as "does not exist" and block. It now warns that nothing was checked; only a 404 means the package does not exist.
+- **The `depguard_exposure` description said "~35k" known-malicious packages;** the database has more than 112,000.
+
 ## [1.18.0] - 2026-12-22
 
 ### Added

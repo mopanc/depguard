@@ -16,6 +16,7 @@ import { auditWorkspace } from './workspace-audit.js'
 import { scanExposure } from './exposure.js'
 import type { ExposureReport, ExposureLocation } from './exposure.js'
 import { auditMcpServers, tildify } from './mcp-audit.js'
+import { runHook, installHook, uninstallHook, settingsPath } from './hook.js'
 import type { McpAuditReport, McpSeverity } from './mcp-audit.js'
 import type { AutoExecFinding, AutoExecSeverity, WorkspaceAuditResult } from './workspace-audit.js'
 import { auditProject } from './bulk.js'
@@ -33,6 +34,7 @@ const { values, positionals } = parseArgs({
     'json': { type: 'boolean', default: false },
     'format': { type: 'string' },
     'mcp': { type: 'boolean', default: false },
+    'all-tools': { type: 'boolean', default: false },
     'block': { type: 'boolean', default: false },
     'include-dev': { type: 'boolean', default: false },
     'full': { type: 'boolean', default: false },
@@ -41,6 +43,7 @@ const { values, positionals } = parseArgs({
     'skip-cache': { type: 'boolean', default: false },
     'max-depth': { type: 'string' },
     'offline': { type: 'boolean', default: false },
+    'project': { type: 'boolean', default: false },
     'output': { type: 'string', short: 'o' },
     'help': { type: 'boolean', short: 'h', default: false },
     'version': { type: 'boolean', short: 'v', default: false },
@@ -71,6 +74,9 @@ Commands:
                            npm cache for known-malicious versions (default path: your home dir)
   mcp [project paths...]   Check the MCP servers your AI tools start (Claude, Cursor, VS Code,
                            Windsurf, Gemini): unpinned versions, keys in plain text, malware
+  hook install [--project]  Check every npm/pnpm/yarn/bun install Claude Code runs, before it
+                           runs. Silent unless something is wrong; no context tokens
+  hook uninstall [--project]
   audit <package[@version]> Full audit report for a package (or specific version)
   search <keywords...>     Search npm for packages by keywords
   score <package>          Score a package 0-100
@@ -91,7 +97,8 @@ Options:
   --limit <n>              Max results for search (default: 10)
   --json                   Output as JSON
   --format <fmt>           audit | audit-project | audit-workspace: 'sarif' emits SARIF v2.1.0 (uploadable to GitHub Code Scanning)
-  --mcp                    Start MCP server (JSON-RPC over stdio)
+  --mcp                    Start MCP server (JSON-RPC over stdio), with the 6 core tools listed
+  --all-tools              With --mcp: list all 16 tools (the others are callable anyway)
   --block                  Guard: escalate warnings to blocks
   --include-dev            Sweep/sbom/audit-project: include devDependencies
   --include-vex            Sbom: include VEX vulnerability data (runs audit)
@@ -624,6 +631,31 @@ async function main() {
       break
     }
 
+    case 'hook': {
+      const sub = positionals[1]
+      if (sub === 'install' || sub === 'uninstall') {
+        const path = settingsPath(values.project ? 'project' : 'user')
+        if (sub === 'install') {
+          const r = installHook(path, DEPGUARD_VERSION)
+          console.log(`depguard hook installed in ${tildify(r.path)}${r.backup ? ` (backup: ${tildify(r.backup)})` : ''}.`)
+          console.log('Claude Code now checks every npm, pnpm, yarn and bun install, and npx -y, before it runs.')
+          console.log('It stays silent unless a package is malicious (blocked) or risky (you are asked). Restart Claude Code to load it.')
+        } else {
+          console.log(uninstallHook(path) ? `depguard hook removed from ${tildify(path)}.` : `No depguard hook in ${tildify(path)}.`)
+        }
+        break
+      }
+      // Called by Claude Code with the PreToolUse payload on stdin. Never fails the tool call.
+      let input = ''
+      for await (const chunk of process.stdin) input += chunk
+      try {
+        const out = await runHook(JSON.parse(input))
+        if (out) console.log(out)
+      } catch { /* fail open */ }
+      process.exit(0)
+      break
+    }
+
     case 'stats': {
       const stats = loadStats()
       if (json) {
@@ -652,7 +684,7 @@ async function main() {
     }
 
     default:
-      console.error(`Unknown command: ${command}. Use: exposure, mcp, audit, search, score, should-use, guard, sweep, audit-deep, review, sbom, remediate, stats`)
+      console.error(`Unknown command: ${command}. Use: exposure, mcp, hook, audit, search, score, should-use, guard, sweep, audit-deep, review, sbom, remediate, stats`)
       process.exit(1)
   }
 }
