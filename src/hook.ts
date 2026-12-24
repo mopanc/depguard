@@ -166,6 +166,33 @@ export function settingsPath(scope: 'user' | 'project', cwd = process.cwd(), hom
   return scope === 'user' ? join(home, '.claude', 'settings.json') : join(cwd, '.claude', 'settings.json')
 }
 
+const HOOK_IN_SETTINGS = /depguard-cli@[^"']* hook/
+
+/** True when a depguard hook is in the user, project or local Claude Code settings. Unreadable files count as no hook. */
+export function isHookInstalled(home = homedir(), cwd = process.cwd()): boolean {
+  const files = [settingsPath('user', cwd, home), settingsPath('project', cwd, home), join(cwd, '.claude', 'settings.local.json')]
+  for (const file of files) {
+    try {
+      if (existsSync(file) && HOOK_IN_SETTINGS.test(readFileSync(file, 'utf8'))) return true
+    } catch { /* unreadable: look at the next one */ }
+  }
+  return false
+}
+
+/** Claude Code identifies itself as "claude-code" in the MCP initialize request. */
+export function isClaudeCodeClient(clientName: unknown): boolean {
+  return typeof clientName === 'string' && /^claude[- ]?code$/i.test(clientName.trim())
+}
+
+/**
+ * One line added to the first guard answer of an MCP session in Claude Code when
+ * no hook is installed. Addressed to the model: tell the user, never install it
+ * unasked (installing edits the user's settings).
+ */
+export function hookTip(version: string): string {
+  return `depguard note for the user (mention once, only if useful): depguard can check every npm, pnpm, yarn and bun install before Claude Code runs it, with no context cost, via \`npx -y depguard-cli@${version} hook install\`. Do not run it unless the user agrees: it edits ~/.claude/settings.json (backed up first; \`hook uninstall\` undoes it).`
+}
+
 /** Add (or replace) the depguard PreToolUse hook. Keeps every other setting; backs the file up first. */
 export function installHook(path: string, version: string): { path: string; backup: string | null } {
   let settings: Record<string, unknown> = {}

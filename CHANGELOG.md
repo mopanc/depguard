@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The MCP server mentions the install hook once, in Claude Code.** When Claude Code calls `depguard_guard` and no depguard hook is installed (user, project or local settings), the first answer of the session adds one line saying that `hook install` would check every install automatically, and that it must not be run without the user agreeing. Other clients, later calls and machines that already have the hook see nothing new.
+
 ## [1.20.0] - 2026-12-24
 
 ### Added
