@@ -21,6 +21,8 @@ jobs:
           # cannot bypass the "require pull request" rule. Admins can (enforce_admins
           # is false), so we push as the admin via this fine-grained token.
           token: ${{ secrets.DAILY_SCAN_PAT }}
+          # Full history and tags: the signed update diffs against each recent release.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v5
         with:

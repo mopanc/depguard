@@ -91,6 +91,9 @@ export function buildUpdate({ root, outDir, signingKeyPem, now = Date.now() }) {
     })
   }
   deltas.sort((a, b) => a.base.localeCompare(b.base))
+  // No release found means a shallow or tagless checkout, not "nothing changed": an index
+  // without deltas would tell every install it is current. Fail instead of publishing it.
+  if (!deltas.length) throw new Error('no release tag with an advisory database found: is the checkout shallow or missing tags (fetch-depth: 0)?')
 
   const index = Buffer.from(JSON.stringify({
     format: 1,
