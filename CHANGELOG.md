@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-24
+
 ### Added
 
 - **One command to start: `npx depguard-cli@latest`.** With no command, depguard checks the machine (known malware in projects, global installs and the npm cache; the MCP servers your AI tools start) and prints the result in two lines. In Claude Code it then offers the install hook and the MCP tools, asking before each change and saying how to undo it. Without a terminal it asks nothing and prints the commands. Exit code 2 when malware is found.
