@@ -104,3 +104,58 @@ describe('hook helpers', () => {
     assert.ok(tip.length < 400, `tip costs context: ${tip.length} chars`)
   })
 })
+
+describe('Claude Code plugin', () => {
+  it('pins the published version and runs the same hook command as hook install', async () => {
+    const { readFileSync } = await import('node:fs')
+    const { DEPGUARD_VERSION } = await import('../src/version.js')
+    const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'))
+    assert.equal(read('plugin/.claude-plugin/plugin.json').version, DEPGUARD_VERSION)
+    assert.equal(read('plugin/hooks/hooks.json').hooks.PreToolUse[0].hooks[0].command, hookCommand(DEPGUARD_VERSION))
+    const mcp = read('plugin/.mcp.json').mcpServers.depguard
+    assert.deepEqual(mcp.args, ['-y', `depguard-cli@${DEPGUARD_VERSION}`, '--mcp'])
+    assert.equal(mcp.env.DEPGUARD_PLUGIN, '1')
+    assert.equal(read('.claude-plugin/marketplace.json').plugins[0].source, './plugin')
+  })
+
+  it('user settings follow CLAUDE_CONFIG_DIR, like Claude Code', async () => {
+    const { settingsPath } = await import('../src/hook.js')
+    const { homedir } = await import('node:os')
+    const saved = process.env.CLAUDE_CONFIG_DIR
+    try {
+      process.env.CLAUDE_CONFIG_DIR = '/tmp/some-claude-config'
+      assert.equal(settingsPath('user'), join('/tmp/some-claude-config', 'settings.json'))
+      assert.equal(settingsPath('user', '/x', '/explicit-home'), join('/explicit-home', '.claude', 'settings.json'), 'explicit home wins')
+      delete process.env.CLAUDE_CONFIG_DIR
+      assert.equal(settingsPath('user'), join(homedir(), '.claude', 'settings.json'))
+    } finally {
+      if (saved === undefined) delete process.env.CLAUDE_CONFIG_DIR
+      else process.env.CLAUDE_CONFIG_DIR = saved
+    }
+  })
+
+  it('an enabled depguard plugin counts as the hook being installed', () => {
+    const home = mkdtempSync(join(tmpdir(), 'depguard-tip-'))
+    const cwd = mkdtempSync(join(tmpdir(), 'depguard-tip-proj-'))
+    try {
+      mkdirSync(join(home, '.claude'), { recursive: true })
+      writeFileSync(join(home, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'depguard@depguard': false } }))
+      assert.equal(isHookInstalled(home, cwd), false, 'disabled plugin')
+      writeFileSync(join(home, '.claude', 'settings.json'), JSON.stringify({ enabledPlugins: { 'depguard@depguard': true } }))
+      assert.equal(isHookInstalled(home, cwd), true)
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  })
+
+  it('no tip from the server the plugin starts', () => withHome(async home => {
+    process.env.DEPGUARD_PLUGIN = '1'
+    try {
+      const [first] = await session('claude-code', home, 1)
+      assert.equal(first?.result?.content?.length, 1)
+    } finally {
+      delete process.env.DEPGUARD_PLUGIN
+    }
+  }))
+})

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'i=$(cat); case \"$i\" in *npm*|*npx*|*yarn*|*bun*) printf \"%s\" \"$i\" | npx -y depguard-cli@1.20.0 hook ;; esac'",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

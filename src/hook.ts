@@ -163,17 +163,24 @@ export function hookCommand(version: string): string {
 type HookEntry = { matcher?: string; hooks?: Array<{ type?: string; command?: string; timeout?: number }> }
 
 export function settingsPath(scope: 'user' | 'project', cwd = process.cwd(), home = homedir()): string {
-  return scope === 'user' ? join(home, '.claude', 'settings.json') : join(cwd, '.claude', 'settings.json')
+  if (scope === 'project') return join(cwd, '.claude', 'settings.json')
+  // Claude Code reads user settings from CLAUDE_CONFIG_DIR when it is set; an explicit home (tests) wins.
+  const configDir = home === homedir() && process.env.CLAUDE_CONFIG_DIR ? process.env.CLAUDE_CONFIG_DIR : join(home, '.claude')
+  return join(configDir, 'settings.json')
 }
 
 const HOOK_IN_SETTINGS = /depguard-cli@[^"']* hook/
+/** The depguard plugin enabled in settings (`enabledPlugins: { "depguard@<marketplace>": true }`) brings the same hook. */
+const PLUGIN_ENABLED = /"depguard@[^"]+"\s*:\s*true/
 
-/** True when a depguard hook is in the user, project or local Claude Code settings. Unreadable files count as no hook. */
+/** True when a depguard hook, or the depguard plugin, is in the user, project or local Claude Code settings. Unreadable files count as no hook. */
 export function isHookInstalled(home = homedir(), cwd = process.cwd()): boolean {
   const files = [settingsPath('user', cwd, home), settingsPath('project', cwd, home), join(cwd, '.claude', 'settings.local.json')]
   for (const file of files) {
     try {
-      if (existsSync(file) && HOOK_IN_SETTINGS.test(readFileSync(file, 'utf8'))) return true
+      if (!existsSync(file)) continue
+      const text = readFileSync(file, 'utf8')
+      if (HOOK_IN_SETTINGS.test(text) || PLUGIN_ENABLED.test(text)) return true
     } catch { /* unreadable: look at the next one */ }
   }
   return false

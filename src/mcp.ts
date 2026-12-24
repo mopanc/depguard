@@ -482,7 +482,8 @@ let hookTipGiven = false
 
 /** The hook tip, at most once per session, only in Claude Code, only while no hook is installed. */
 function takeHookTip(): string | null {
-  if (hookTipGiven || !isClaudeCodeClient(clientName)) return null
+  // The Claude Code plugin starts this server with DEPGUARD_PLUGIN=1 and brings the hook itself.
+  if (hookTipGiven || process.env.DEPGUARD_PLUGIN === '1' || !isClaudeCodeClient(clientName)) return null
   hookTipGiven = true
   return isHookInstalled() ? null : hookTip(DEPGUARD_VERSION)
 }

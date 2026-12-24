@@ -9,7 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Claude Code plugin.** `/plugin install depguard --marketplace mopanc/depguard` installs the install hook and the MCP tools in one step, both pinned to the same depguard version. This repository is the marketplace; the plugin is the `plugin/` folder (four small files, so installing it does not copy the database). `scripts/sync-plugin.mjs` writes it for each release and `npm run check` fails when it is out of date. The server the plugin starts never suggests the hook, and an enabled plugin counts as an installed hook everywhere else.
 - **The MCP server mentions the install hook once, in Claude Code.** When Claude Code calls `depguard_guard` and no depguard hook is installed (user, project or local settings), the first answer of the session adds one line saying that `hook install` would check every install automatically, and that it must not be run without the user agreeing. Other clients, later calls and machines that already have the hook see nothing new.
+
+### Fixed
+
+- **`hook install` and the hook check follow `CLAUDE_CONFIG_DIR`,** as Claude Code does, instead of always using `~/.claude`.
+- **The npm package description said 15 MCP tools;** there are 16.
 
 ## [1.20.0] - 2026-12-24
 
