@@ -45,3 +45,29 @@ jobs:
       # workflow. No npm token exists in this repository; 1.20.0 was the first
       # release published this way (_npmUser: GitHub Actions, trustedPublisher).
       - run: npm publish --provenance --access public
+
+  # The Claude Code marketplace branch holds only the plugin, so adding it downloads a few
+  # hundred KB instead of the whole repository (46 MB with the advisory database). Linear
+  # history, never force-pushed: Claude Code pulls marketplace updates, and they must
+  # fast-forward.
+  plugin-branch:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: node scripts/sync-plugin.mjs --check
+      - name: Commit the plugin for this release to the plugin branch
+        run: |
+          git config user.name "depguard-bot"
+          git config user.email "depguard-bot@users.noreply.github.com"
+          git worktree add --detach "$RUNNER_TEMP/plugin" origin/plugin
+          cd "$RUNNER_TEMP/plugin"
+          rm -rf .claude-plugin plugin
+          cp -R "$GITHUB_WORKSPACE/.claude-plugin" "$GITHUB_WORKSPACE/plugin" "$GITHUB_WORKSPACE/LICENSE" .
+          git add -A
+          git diff --cached --quiet || git commit -m "plugin: depguard ${GITHUB_REF_NAME#v}"
+          git push origin HEAD:refs/heads/plugin
