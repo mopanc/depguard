@@ -40,10 +40,10 @@ Free, open source, zero dependencies. Nothing about your projects leaves your ma
 **Claude Code plugin:** the install hook and the MCP tools in one step, both pinned to the same depguard version and updated with the plugin. In Claude Code (2.1.275 or later):
 
 ```
-/plugin install depguard --marketplace mopanc/depguard
+/plugin install depguard --marketplace mopanc/depguard#plugin
 ```
 
-From a terminal: `claude plugin marketplace add mopanc/depguard`, then `claude plugin install depguard@depguard`. Use the plugin or the two commands below, not both, or every install is checked twice.
+From a terminal: `claude plugin install depguard --marketplace 'mopanc/depguard#plugin'`. The `plugin` branch holds only the plugin, so this downloads about 160 KB instead of the whole repository. Use the plugin or the two commands below, not both, or every install is checked twice.
 
 `npx depguard-cli@latest` offers the hook and the MCP tools for Claude Code. To set them up yourself:
 
