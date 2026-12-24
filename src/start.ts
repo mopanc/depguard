@@ -8,7 +8,7 @@
  *    without a terminal (CI, pipes) nothing is asked: the commands are printed instead.
  */
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -17,7 +17,7 @@ import { scanExposure } from './exposure.js'
 import type { ExposureReport } from './exposure.js'
 import { auditMcpServers } from './mcp-audit.js'
 import type { McpAuditReport } from './mcp-audit.js'
-import { installHook, settingsPath } from './hook.js'
+import { installHook, isHookInstalled, settingsPath } from './hook.js'
 import { DEPGUARD_VERSION } from './version.js'
 
 export interface StartState {
@@ -29,11 +29,7 @@ export interface StartState {
 const n = (x: number) => x.toLocaleString('en-US')
 
 export function detectState(mcp: McpAuditReport, home = homedir()): StartState {
-  const settings = join(home, '.claude', 'settings.json')
-  let hookInstalled = false
-  try {
-    hookInstalled = existsSync(settings) && /depguard-cli@[^"']* hook/.test(readFileSync(settings, 'utf8'))
-  } catch { /* unreadable: treat as not installed */ }
+  const hookInstalled = isHookInstalled(home)
   const claudeCode = existsSync(join(home, '.claude')) || existsSync(join(home, '.claude.json'))
   const mcpConfigured = mcp.servers.some(s => s.package?.name === 'depguard-cli' && s.client.startsWith('Claude Code'))
   return { claudeCode, hookInstalled, mcpConfigured }

@@ -29,6 +29,7 @@ import { calculateSavings } from './tokens.js'
 import { printStatsBanner, recordCall, setVersion } from './stats.js'
 import { DEPGUARD_VERSION } from './version.js'
 import { initAdvisoryUpdates } from './advisory-db.js'
+import { hookTip, isClaudeCodeClient, isHookInstalled } from './hook.js'
 
 const SERVER_INFO = {
   name: 'depguard',
@@ -475,11 +476,30 @@ function condenseResult(data: Record<string, unknown>, toolName: string): Record
   }
 }
 
+/** Name the client gave in initialize, and whether this session already got the hook tip. */
+let clientName: unknown = ''
+let hookTipGiven = false
+
+/** The hook tip, at most once per session, only in Claude Code, only while no hook is installed. */
+function takeHookTip(): string | null {
+  if (hookTipGiven || !isClaudeCodeClient(clientName)) return null
+  hookTipGiven = true
+  return isHookInstalled() ? null : hookTip(DEPGUARD_VERSION)
+}
+
+/** Reset per-session state (tests). */
+export function resetSession(name: unknown = ''): void {
+  clientName = name
+  hookTipGiven = false
+}
+
 async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
   switch (req.method) {
     case 'initialize': {
       // Echo the client's version when we speak it, otherwise offer our newest (spec: version negotiation).
-      const requested = (req.params as { protocolVersion?: unknown } | undefined)?.protocolVersion
+      const params = req.params as { protocolVersion?: unknown; clientInfo?: { name?: unknown } } | undefined
+      resetSession(params?.clientInfo?.name)
+      const requested = params?.protocolVersion
       const protocolVersion = typeof requested === 'string' && SUPPORTED_PROTOCOL_VERSIONS.includes(requested)
         ? requested
         : SUPPORTED_PROTOCOL_VERSIONS[0]
@@ -617,7 +637,10 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
               threshold: (args.threshold as number) ?? 60,
               targetLicense: (args.targetLicense as string) ?? 'MIT',
             })
-            return success(req.id, toolResult('depguard_guard', result))
+            const out = toolResult('depguard_guard', result) as { content: Array<{ type: string; text: string }> }
+            const tip = takeHookTip()
+            if (tip) out.content.push({ type: 'text', text: tip })
+            return success(req.id, out)
           }
 
           case 'depguard_verify': {
