@@ -7,7 +7,9 @@
  * Data stored in src/data/advisory-db.json, loaded once into Map on first access.
  * Lookups are O(1) via Map.get().
  *
- * Updated with each depguard release. Zero network calls.
+ * Ships with each depguard release. Entry points (CLI, MCP server, Claude Code
+ * hook) call initAdvisoryUpdates(), which layers the signed daily update from
+ * advisory-update.ts on top; library use stays offline unless it opts in.
  * Zero dependencies — only Node.js built-ins.
  */
 
@@ -16,6 +18,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { matchesCompromisedRange } from './semver.js'
+import { readVerifiedUpdate, refreshAdvisoryUpdate, CHECK_INTERVAL_MS, type RefreshResult, type UpdateOptions } from './advisory-update.js'
 
 export type IncidentOrigin = 'curated' | 'ghsa' | 'osv'
 
@@ -77,6 +80,10 @@ export function expandCompromisedPackage(name: string, raw: Partial<CompromisedP
 /** In-memory index — loaded once, O(1) lookups */
 let db: Map<string, CompromisedPackage> | null = null
 let dbVersion = ''
+/** Version of the database that shipped in the package, before any update. */
+let bundledVersion = ''
+let updatesEnabled = false
+let updateOptions: UpdateOptions = {}
 /** name → set of suppressed ids ("*" suppresses every incident) */
 let exceptions: Map<string, Set<string>> = new Map()
 /** name → disputed official advisory id (upper case GHSA) → reason */
@@ -105,13 +112,14 @@ function ensureLoaded(): void {
       try {
         const raw = readFileSync(join(dataDir, 'advisory-db.json'), 'utf-8')
         const data: AdvisoryDBData = JSON.parse(raw)
-        dbVersion = data.version ?? 'unknown'
+        dbVersion = bundledVersion = data.version ?? 'unknown'
         for (const [name, pkg] of Object.entries(data.packages)) db.set(name, expandCompromisedPackage(name, pkg))
 
         try {
           const excRaw = readFileSync(join(dataDir, 'advisory-db-exceptions.json'), 'utf-8')
           loadExceptions(JSON.parse(excRaw))
         } catch { /* exceptions file optional */ }
+        applyUpdate()
         return
       } catch { /* try next path */ }
     }
@@ -120,14 +128,86 @@ function ensureLoaded(): void {
     try {
       const esmRequire = createRequire(import.meta.url)
       const data: AdvisoryDBData = esmRequire('../src/data/advisory-db.json')
-      dbVersion = data.version ?? 'unknown'
+      dbVersion = bundledVersion = data.version ?? 'unknown'
       for (const [name, pkg] of Object.entries(data.packages)) db.set(name, expandCompromisedPackage(name, pkg))
       try {
         const exc = esmRequire('../src/data/advisory-db-exceptions.json')
         loadExceptions(exc)
       } catch { /* optional */ }
+      applyUpdate()
     } catch { /* silently degrade — empty DB is safe */ }
   } catch { /* silently degrade — empty DB is safe */ }
+}
+
+/** Layer the cached, verified update over the bundled data. Any problem leaves the bundled data as it is. */
+function applyUpdate(): void {
+  if (!updatesEnabled || !db) return
+  const update = readVerifiedUpdate(bundledVersion, updateOptions)
+  if (!update) return
+  try {
+    if (update.delta) {
+      for (const name of update.delta.removed) db.delete(name)
+      for (const [name, pkg] of Object.entries(update.delta.packages)) {
+        db.set(name, expandCompromisedPackage(name, pkg as Partial<CompromisedPackage>))
+      }
+    }
+    const exc = update.index.exceptions as { exceptions?: unknown } | undefined
+    if (Array.isArray(exc?.exceptions)) {
+      exceptions = new Map()
+      disputed = new Map()
+      loadExceptions(exc)
+    }
+    dbVersion = update.index.version
+  } catch { /* keep what loaded */ }
+}
+
+let lastRefresh = 0
+let inflight: Promise<RefreshResult> | null = null
+
+/**
+ * Use signed advisory updates from now on, and check for a newer one when the
+ * last check is old. Waits at most `waitMs` for the check; a slower one keeps
+ * going and the next lookup sees its result. Never throws, never blocks longer
+ * than `waitMs`.
+ */
+export async function initAdvisoryUpdates(options: UpdateOptions & { waitMs?: number } = {}): Promise<RefreshResult | 'pending'> {
+  const { waitMs = 0, ...rest } = options
+  if (!updatesEnabled || Object.keys(rest).length) {
+    updatesEnabled = true
+    updateOptions = rest
+    db = null
+  }
+  if (!inflight && Date.now() - lastRefresh >= CHECK_INTERVAL_MS) {
+    lastRefresh = Date.now()
+    ensureLoaded()
+    // A one-shot caller that waits gives up the download at the same moment, so it can exit on time.
+    inflight = refreshAdvisoryUpdate(bundledVersion, waitMs > 0 ? { timeoutMs: waitMs, ...updateOptions } : updateOptions)
+      .then(result => {
+        if (result === 'updated') db = null
+        return result
+      })
+      .catch((): RefreshResult => 'failed')
+      .finally(() => { inflight = null })
+  }
+  if (!inflight) return 'fresh'
+  if (waitMs <= 0) return 'pending'
+  const timeout = new Promise<'pending'>(resolve => setTimeout(() => resolve('pending'), waitMs).unref())
+  return Promise.race([inflight, timeout])
+}
+
+/** Back to the bundled database only (tests). */
+export function resetAdvisoryUpdates(): void {
+  updatesEnabled = false
+  updateOptions = {}
+  lastRefresh = 0
+  inflight = null
+  db = null
+}
+
+/** Bundled database version, and the version in use after any update. */
+export function getDBVersions(): { bundled: string; current: string } {
+  ensureLoaded()
+  return { bundled: bundledVersion, current: dbVersion }
 }
 
 function loadExceptions(parsed: unknown): void {

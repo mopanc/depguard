@@ -23,7 +23,9 @@ export {
   isVersionCompromised,
   getIncidents,
   getDBVersion,
+  getDBVersions,
   getDBSize,
+  initAdvisoryUpdates,
 } from './advisory-db.js'
 export { getAllInstalledDeps, getAllInstalledVersions, getDependencyParents, parseLockfilePackages, LOCKFILE_NAMES } from './lockfile.js'
 export type { InstalledPackage } from './lockfile.js'
