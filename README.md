@@ -37,7 +37,15 @@ Free, open source, zero dependencies. Nothing about your projects leaves your ma
 
 ## In your AI agent
 
-`npx depguard-cli@latest` offers both of these for Claude Code. To set them up yourself:
+**Claude Code plugin:** the install hook and the MCP tools in one step, both pinned to the same depguard version and updated with the plugin. In Claude Code (2.1.275 or later):
+
+```
+/plugin install depguard --marketplace mopanc/depguard
+```
+
+From a terminal: `claude plugin marketplace add mopanc/depguard`, then `claude plugin install depguard@depguard`. Use the plugin or the two commands below, not both, or every install is checked twice.
+
+`npx depguard-cli@latest` offers the hook and the MCP tools for Claude Code. To set them up yourself:
 
 ```bash
 npx depguard-cli@latest hook install                                   # check every install, no context cost
