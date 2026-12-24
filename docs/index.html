@@ -131,9 +131,7 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
     <nav class="top" id="main-nav" aria-label="Main">
       <a href="/#how" data-nav data-pt="Como funciona" data-pt-href="/pt#onde">How it works</a>
-      <a href="/#check" data-nav data-pt-hide>Check a package</a>
       <a href="/early-warning" data-nav data-page-link="early-warning" data-pt="Alerta precoce" data-pt-href="/pt/early-warning">Early warning</a>
-      <a href="/ranking" data-nav data-page-link="ranking">Ranking</a>
       <a href="/security" data-nav data-page-link="security">Security</a>
       <a href="/docs" data-nav data-page-link="docs">Docs</a>
       <a class="lang" href="/pt" data-nav id="lang-switch" hreflang="pt-PT" lang="pt-PT">PT</a>
@@ -149,22 +147,22 @@
 <div data-page="home">
 
     <div class="hero">
-      <h1 class="rise">Was your machine <em>hit?</em></h1>
-      <p class="lede rise rise-2">When a hijacked npm package ships malware, the question is no longer whether to install it. It is whether it already reached any project on your machine. One command answers that in seconds.</p>
+      <h1 class="rise">Is your machine <em>safe?</em></h1>
+      <p class="lede rise rise-2">One command checks every project on your machine for known npm malware, checks the MCP servers your AI tools start, and offers to guard every install from now on.</p>
       <div class="actions rise rise-3">
         <div class="run">
-          <code><b>$</b> npx depguard-cli@latest exposure</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli@latest exposure">Copy</button>
+          <code><b>$</b> npx depguard-cli@latest</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli@latest">Copy</button>
         </div>
         <a class="ghost" href="/#how" data-nav>How it works</a>
       </div>
-      <p class="note">Free and open source. Runs on your machine. Nothing about your projects leaves it.</p>
+      <p class="note">Free and open source. Nothing about your projects leaves your machine, and nothing changes without a yes.</p>
     </div>
 
     <div class="showcase">
       <div class="side">
         <div class="label">What you see</div>
-        <h2>An answer, not a report</h2>
+        <h2>What the output looks like</h2>
         <p>Either nothing known is on your machine, or exactly which version is where, whether it was installed, and what to do next.</p>
         <div class="toggle" role="group" aria-label="Example result">
           <button type="button" id="show-clean" aria-pressed="true">Clean machine</button>
@@ -177,35 +175,27 @@
       </div>
     </div>
 
-    <div class="numbers">
-      <div class="num"><div class="v alarm">89,000+</div><div class="k">malware advisories for npm packages in the last 11 months</div></div>
-      <div class="num"><div class="v">3 places</div><div class="k">projects, global installs and the npm cache, in one run</div></div>
-      <div class="num"><div class="v">~15 s</div><div class="k">to check 14,532 package versions on a real laptop</div></div>
-      <div class="num"><div class="v">0</div><div class="k">runtime dependencies in depguard itself</div></div>
-    </div>
-
     <section id="how">
-      <div class="label">Where it looks</div>
-      <h2>A lock file is a receipt. depguard reads all of them.</h2>
-      <p class="intro">Every install leaves a record somewhere. The scan looks in the three places a malicious version can hide, and matches each exact version against the known-malicious database.</p>
+      <div class="label">What it checks</div>
+      <h2>Three questions, one command</h2>
       <div class="places">
         <div class="place">
           <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><rect class="w" x="40" y="14" width="56" height="70" rx="4"/><path class="o" d="M30 10 H86 V82 L79 77 L72 82 L65 77 L58 82 L51 77 L44 82 L37 77 L30 82 Z"/><path class="o" d="M40 26 H76 M40 36 H70 M40 46 H74"/><path class="kl" d="M40 58 H64"/><circle class="k" cx="96" cy="66" r="15"/><path class="ko" d="M89 66 L94 71 L103 61"/></svg>
-          <h3>Every project</h3>
-          <p>All lock files under your home directory: npm, pnpm, Yarn and Bun. Nested copies count, so a bad version buried three dependencies deep is still found.</p>
-          <div class="path">~/work/**/package-lock.json</div>
+          <h3>Was my machine hit?</h3>
+          <p>Every lock file under your home folder, global installs and the npm download cache, matched by exact version against 100,000+ known-malicious npm versions.</p>
+          <div class="path">depguard-cli exposure</div>
         </div>
         <div class="place">
           <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><circle class="w" cx="72" cy="52" r="32"/><circle class="o" cx="64" cy="48" r="32"/><path class="o" d="M32 48 H96 M64 16 C50 30 50 66 64 80 M64 16 C78 30 78 66 64 80"/><rect class="k" x="86" y="60" width="34" height="24" rx="5"/><path class="ko" d="M93 69 L98 73 L93 77 M102 77 H110"/></svg>
-          <h3>Global installs</h3>
-          <p>Command-line tools you installed globally months ago and forgot about, including everything they pulled in.</p>
-          <div class="path">$(npm root -g)</div>
+          <h3>Are my AI tools safe?</h3>
+          <p>The MCP servers of Claude Code, Cursor, VS Code, Windsurf and Gemini CLI: malware, the wrong package, unpinned versions, keys in plain text. Each with the exact fix.</p>
+          <div class="path">depguard-cli mcp</div>
         </div>
         <div class="place">
           <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><rect class="w" x="30" y="38" width="76" height="50" rx="6"/><path class="o" d="M22 30 H98 V44 H22 Z"/><path class="o" d="M26 44 V82 H94 V44"/><path class="o" d="M50 58 H70"/><rect class="k" x="44" y="12" width="30" height="22" rx="3"/><path class="ko" d="M51 20 H67 M51 26 H61"/></svg>
-          <h3>The download cache</h3>
-          <p>Proof that a tarball was downloaded on this machine, and on which day, even if the project that asked for it is long gone.</p>
-          <div class="path">~/.npm/_cacache</div>
+          <h3>What about the next install?</h3>
+          <p>In Claude Code, every install is checked before it runs. Malware is blocked, risky packages ask you first, everything else stays silent.</p>
+          <div class="path">depguard-cli hook install</div>
         </div>
       </div>
       <div class="promise">
@@ -220,130 +210,10 @@
       </div>
     </section>
 
-    <section id="check">
-      <div class="label">Before you install</div>
-      <h2>Check any package in seconds</h2>
-      <div class="tester">
-        <div>
-          <p class="intro">The same engine as the CLI: known malware, vulnerabilities, license, maintenance and a 0 to 100 score. No install, no account.</p>
-          <div class="chips" role="group" aria-label="Popular packages">
-            <button class="chip" type="button" data-pkg="express" aria-pressed="false">express</button>
-            <button class="chip" type="button" data-pkg="lodash" aria-pressed="false">lodash</button>
-            <button class="chip" type="button" data-pkg="react" aria-pressed="false">react</button>
-            <button class="chip" type="button" data-pkg="axios" aria-pressed="false">axios</button>
-            <button class="chip" type="button" data-pkg="chalk" aria-pressed="false">chalk</button>
-            <button class="chip" type="button" data-pkg="moment" aria-pressed="false">moment</button>
-          </div>
-          <form class="ask" id="demo-form">
-            <label for="demo-pkg" class="sr">Package name</label>
-            <input id="demo-pkg" name="pkg" placeholder="any npm package" autocomplete="off" spellcheck="false" autocapitalize="off">
-            <button type="submit" id="demo-btn" aria-label="Run audit"><span id="demo-btn-text">Audit</span><span id="demo-btn-spinner" class="spinner" hidden></span></button>
-          </form>
-          <p class="small">Runs a live audit of the latest published version. Nothing is installed.</p>
-        </div>
-        <div class="term" role="region" aria-live="polite" aria-label="Audit result">
-          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>depguard live audit</span></div>
-          <div class="term-body" id="demo-output">
-<pre><span class="t-comment">// Pick a package or type any name</span>
-<span class="t-comment">// Full real-time security audit, powered by the depguard engine</span>
-<span class="t-prompt">$</span> <span class="t-cmd">depguard-cli audit ___</span></pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="inside">
-      <div class="label">Inside the code</div>
-      <h2>What depguard looks for in a package</h2>
-      <p class="intro">It downloads the tarball and reads the actual source, so a package that does something its description never mentioned gets caught. Nothing is executed.</p>
-      <div class="sev">
-        <div class="sev-card crit"><h3>Malware patterns</h3><p>Decoded payloads passed to eval, reverse shells, crypto miners.</p><span class="pill-s">Critical</span></div>
-        <div class="sev-card crit"><h3>Data exfiltration</h3><p>Environment variables, SSH keys and tokens serialised and sent out.</p><span class="pill-s">Critical</span></div>
-        <div class="sev-card crit"><h3>Install scripts</h3><p>preinstall and postinstall scripts that download and run code.</p><span class="pill-s">Critical</span></div>
-        <div class="sev-card high"><h3>Code execution</h3><p>eval, new Function and child processes where they have no business.</p><span class="pill-s">High</span></div>
-        <div class="sev-card high"><h3>Obfuscation</h3><p>Long encoded strings and minified source hidden from reviewers.</p><span class="pill-s">High</span></div>
-        <div class="sev-card info"><h3>Behaviour mismatch</h3><p>A "string formatter" that opens network connections is flagged.</p><span class="pill-s">Explained</span></div>
-      </div>
-      <p class="more"><a class="ghost" href="/security" data-nav>The full security model</a></p>
-    </section>
-
     <section>
-      <div class="label">When it finds something</div>
-      <h2>From "am I affected?" to a plan</h2>
-      <div class="steps">
-        <div class="step">
-          <div class="n">Step 1</div>
-          <h3>Scan</h3>
-          <p>One command, no setup, no account. Point it at a folder, or let it read your whole home directory.</p>
-        </div>
-        <div class="step">
-          <div class="n">Step 2</div>
-          <h3>Read the evidence</h3>
-          <p>Every location of each malicious version, whether it is really installed, whether it runs install scripts, and when it was downloaded.</p>
-        </div>
-        <div class="step">
-          <div class="n">Step 3</div>
-          <h3>Act on what matters</h3>
-          <p>The steps scale with the evidence. If the version only sits in a lock file and never reached your disk, it says so, and you skip the credential rotation.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="incidents">
-      <div class="label">Incidents it knows about</div>
-      <h2>Real attacks, real versions</h2>
-      <p class="intro">A few of the cases in the database, from the GitHub Advisory Database and hand-checked advisories. New ones arrive every day.</p>
-      <div class="incidents">
-        <div class="inc"><div class="when">May 2026</div><div class="pkg">@tanstack/*<code>many packages</code></div><div class="what">Malicious releases across the TanStack packages exfiltrated cloud credentials and GitHub tokens.</div></div>
-        <div class="inc"><div class="when">September 2025</div><div class="pkg">debug<code>4.4.2</code></div><div class="what">Maintainer account taken over. The same wave hit color, color-convert, error-ex and others.</div></div>
-        <div class="inc"><div class="when">July 2025</div><div class="pkg">eslint-config-prettier<code>10.1.7</code></div><div class="what">A phished maintainer token published malware across several versions and sibling packages.</div></div>
-        <div class="inc"><div class="when">March 2022</div><div class="pkg">node-ipc<code>10.1.1</code></div><div class="what">The maintainer shipped code that overwrote files on machines with Russian or Belarusian IPs.</div></div>
-        <div class="inc"><div class="when">January 2022</div><div class="pkg">colors<code>1.4.1</code></div><div class="what">The author sabotaged his own package with an infinite loop, breaking thousands of builds.</div></div>
-        <div class="inc"><div class="when">October 2021</div><div class="pkg">ua-parser-js<code>0.7.29</code></div><div class="what">Hijacked releases installed a cryptominer and a password stealer.</div></div>
-        <div class="inc"><div class="when">November 2018</div><div class="pkg">event-stream<code>3.3.6</code></div><div class="what">A new maintainer added a dependency that targeted Copay bitcoin wallets.</div></div>
-      </div>
-    </section>
-
-    <div class="band" id="more">
-      <div class="label">Before the next one</div>
-      <h2>The same tool works on the way in</h2>
-      <div class="also">
-        <div>
-          <h3>Before you open a repo</h3>
-          <p>A fake job interview can send a "take-home test" that runs malware the moment VS Code opens the folder. This lists everything that would run.</p>
-          <code>npx depguard-cli@latest audit-workspace ./test-repo</code>
-        </div>
-        <div>
-          <h3>Before you install</h3>
-          <p>Checks that a package exists, is not a typosquat and has no known malware or vulnerabilities, then says allow, warn or block.</p>
-          <code>npx depguard-cli@latest guard some-package</code>
-        </div>
-        <div>
-          <h3>Inside your AI agent</h3>
-          <p>Claude Code, Cursor and other agents ask depguard the same questions through MCP, before they install anything for you.</p>
-          <code>claude mcp add depguard -- npx -y depguard-cli --mcp</code>
-        </div>
-      </div>
-    </div>
-
-
-    <section id="ranking-teaser">
-      <div class="label">Daily ranking</div>
-      <h2>The most installed npm packages, audited every morning</h2>
-      <p class="intro"><span id="home-rank-count">173</span> packages almost every project depends on, ranked by security score and re-checked daily. <a href="/ranking" data-nav>See the full ranking</a>.</p>
-      <div class="rank-head">
-        <div><b id="home-rank-total">173</b><span>Packages</span></div>
-        <div class="ok"><b id="home-rank-clean">168</b><span>Clean</span></div>
-        <div class="warn"><b id="home-rank-warnings">5</b><span>Warnings</span></div>
-        <div class="bad"><b id="home-rank-danger">0</b><span>Danger</span></div>
-        <div><b id="home-rank-date">15 Oct</b><span>Last scan</span></div>
-      </div>
-      <div class="rank-table">
-        <table>
-          <thead><tr><th scope="col">#</th><th scope="col">Package</th><th scope="col">Score</th><th scope="col">Vulns</th><th scope="col">Downloads</th></tr></thead>
-          <tbody id="home-rank-body"><tr><td class="n">1</td><td class="p">semver<small>7.8.5</small></td><td><div class="score"><b>98</b><i style="width:118px"></i></div></td><td>0</td><td class="d">873.2M/w</td></tr><tr><td class="n">2</td><td class="p">ansi-styles<small>7.0.0</small></td><td><div class="score"><b>98</b><i style="width:118px"></i></div></td><td>0</td><td class="d">695.5M/w</td></tr><tr><td class="n">3</td><td class="p">commander<small>15.0.0</small></td><td><div class="score"><b>97</b><i style="width:116px"></i></div></td><td>0</td><td class="d">538M/w</td></tr><tr><td class="n">4</td><td class="p">string-width<small>8.3.0</small></td><td><div class="score"><b>97</b><i style="width:116px"></i></div></td><td>0</td><td class="d">527.4M/w</td></tr><tr><td class="n">5</td><td class="p">supports-color<small>11.0.0</small></td><td><div class="score"><b>97</b><i style="width:116px"></i></div></td><td>0</td><td class="d">503.4M/w</td></tr><tr><td class="n">6</td><td class="p">chalk<small>6.0.1</small></td><td><div class="score"><b>97</b><i style="width:116px"></i></div></td><td>0</td><td class="d">496.3M/w</td></tr></tbody>
-        </table>
-      </div>
+      <div class="label">Early warning</div>
+      <h2>Stopping hijacked releases before the advisory</h2>
+      <p class="intro">Before an install, depguard compares the release with the package's previous ten and asks you if it changed the way hijacked releases change. The most-used packages and MCP servers are checked every six hours. <a href="/early-warning" data-nav>How it works</a>.</p>
     </section>
 
     <section id="faq">
@@ -367,24 +237,20 @@
           <p>No. It only matches the exact versions listed in an advisory. Every database update is tested against known-clean versions and the most popular npm packages before it ships.</p>
         </details>
         <details>
-          <summary>What happens if it finds something?</summary>
-          <p>It lists every place the malicious version appears, whether it is actually installed, whether it runs install scripts and when it was downloaded, followed by the steps to take. If the version only sits in a lock file and never reached your disk, it tells you that too.</p>
-        </details>
-        <details>
           <summary>How is this different from npm audit?</summary>
           <p>npm audit looks at one project at a time, and only at what that project's lock file lists. depguard looks at every project on the machine, the packages you installed globally and the cache of everything npm has downloaded, in a single run.</p>
         </details>
       </div>
-      <p class="more"><a class="ghost" href="/docs" data-nav>Setup, MCP tools and scoring in the docs</a></p>
+      <p class="more"><a class="ghost" href="/docs" data-nav>Every command and option in the docs</a></p>
     </section>
 
     <div class="closing">
       <h2>Fifteen seconds to know for sure</h2>
-      <p class="intro">Run it now, and again the next time a worm makes the news.</p>
+      <p class="intro">Run it now, and again the next time an npm attack makes the news.</p>
       <div class="actions">
         <div class="run">
-          <code><b>$</b> npx depguard-cli@latest exposure</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli@latest exposure">Copy</button>
+          <code><b>$</b> npx depguard-cli@latest</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli@latest">Copy</button>
         </div>
       </div>
     </div>
@@ -400,13 +266,13 @@
     <div class="page-head">
       <div class="label">Docs</div>
       <h1 class="rise">Set up depguard in one command</h1>
-      <p class="lede rise rise-2">Use it from the terminal, or connect it to your AI agent so every install is checked before it happens. No API keys, no accounts, no configuration.</p>
+      <p class="lede rise rise-2">Run <code>npx depguard-cli@latest</code>: it checks your machine and offers to set up Claude Code for you. Everything below is for doing it by hand, or for other agents.</p>
     </div>
 
     <section id="setup" style="padding-top:64px">
       <div class="label">Getting started</div>
       <h2>Add depguard to your AI agent</h2>
-      <p class="intro">One command. Zero configuration. Your AI agent starts checking every dependency immediately.</p>
+      <p class="intro">Pick your agent and paste one line. Most clients use the same JSON block.</p>
       <div class="integrations">
         <div class="integ">Claude Code<span>MCP ready</span></div>
         <div class="integ">Claude Desktop<span>MCP ready</span></div>
@@ -420,8 +286,11 @@
       <div class="term setup-term">
         <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>setup: choose your agent</span></div>
         <div class="term-body">
-<pre><span class="t-comment">// Claude Code: one command</span>
-<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add depguard -- npx -y depguard-cli --mcp</span>
+<pre><span class="t-comment">// Claude Code: check every install, no context cost</span>
+<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install</span>
+
+<span class="t-comment">// Claude Code: security tools for the agent</span>
+<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli --mcp</span>
 
 <span class="t-comment">// Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code</span>
 <span class="t-comment">// Add to your MCP config file:</span>
@@ -434,12 +303,8 @@
   }
 }
 
-<span class="t-comment">// That's it. Your agent now has 15 security tools.</span>
-<span class="t-comment">// No API keys. No accounts. No configuration.</span>
-
-<span class="t-comment">// Or use it straight from the terminal:</span>
-<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest exposure</span>
-<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest audit express</span></pre>
+<span class="t-comment">// 6 security tools listed (about 1,100 tokens), 10 more callable.</span>
+<span class="t-comment">// No API keys. No accounts.</span></pre>
         </div>
       </div>
     </section>
@@ -534,7 +399,7 @@
 
     <section id="scoring">
       <div class="label">Scoring model</div>
-      <h2>Transparent, reproducible scores</h2>
+      <h2>How the score is calculated</h2>
       <p class="intro">Every package is scored 0 to 100 across five weighted dimensions, using CVSS scores when available. A <strong>hard security ceiling</strong> applies: critical vulnerabilities cap the total at 30, high vulnerabilities at 50.</p>
       <div class="bars">
         <div class="bar-row"><span>Security</span><div class="track"><span class="fill" style="width:100%"></span></div><span class="pct">30%</span></div>
@@ -566,30 +431,6 @@
       </div>
     </section>
 
-    <section id="compare">
-      <div class="label">What you get</div>
-      <h2>depguard vs doing it manually</h2>
-      <p class="intro">Without depguard you check several sources, read scripts by hand and make gut-feel decisions. Here is what one command replaces.</p>
-      <div class="table-wrap">
-        <table aria-label="What depguard automates vs manual approach">
-          <thead><tr><th scope="col">Task</th><th scope="col">depguard</th><th scope="col">Manual approach</th></tr></thead>
-          <tbody>
-            <tr><td>Was this machine hit?</td><td class="check">&#10003; One run</td><td>Open every project, check global installs, dig through the npm cache</td></tr>
-            <tr><td>Check known CVEs</td><td class="check">&#10003; Automated</td><td>Search npm and GitHub advisories manually</td></tr>
-            <tr><td>GitHub Advisory Database</td><td class="check">&#10003; Included</td><td>Visit github.com/advisories, search, cross-reference</td></tr>
-            <tr><td>Static code analysis</td><td class="check">&#10003; 18+ patterns</td><td>Download the tarball, read the source by hand</td></tr>
-            <tr><td>Inspect install scripts</td><td class="check">&#10003; 20+ patterns</td><td>Read package source code line by line</td></tr>
-            <tr><td>Behavioural mismatch</td><td class="check">&#10003; Automated</td><td>Compare description and code behaviour yourself</td></tr>
-            <tr><td>Check maintenance health</td><td class="check">&#10003; Scored</td><td>Check the npm page, GitHub commits, last publish date</td></tr>
-            <tr><td>Verify license compatibility</td><td class="check">&#10003; 25+ SPDX</td><td>Read the LICENSE file, understand the copyleft hierarchy</td></tr>
-            <tr><td>Evaluate package quality</td><td class="check">&#10003; 0 to 100</td><td>Subjective judgement, no consistent scoring</td></tr>
-            <tr><td>Find native alternatives</td><td class="check">&#10003; 20+ mapped</td><td>Know Node.js APIs by heart or search the docs</td></tr>
-            <tr><td>AI agent integration</td><td class="check">&#10003; 15 MCP tools</td><td>Not possible: agents install blindly</td></tr>
-            <tr><td>Time per package</td><td class="check">~2 seconds</td><td>15 to 30 minutes of research</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
 
 </div><!-- /docs -->
 
@@ -605,16 +446,47 @@
       <p class="lede rise rise-2">It downloads the package tarball and scans the actual source code for malware patterns, obfuscation, data exfiltration and behaviour that does not match the description. Every finding comes with a plain explanation.</p>
     </div>
 
-    <section id="code-analysis" style="padding-top:64px">
+    <section id="check" style="padding-top:64px">
+      <div class="label">Before you install</div>
+      <h2>Check any package in seconds</h2>
+      <div class="tester">
+        <div>
+          <p class="intro">The same engine as the CLI: known malware, vulnerabilities, license, maintenance and a 0 to 100 score. No install, no account.</p>
+          <div class="chips" role="group" aria-label="Popular packages">
+            <button class="chip" type="button" data-pkg="express" aria-pressed="false">express</button>
+            <button class="chip" type="button" data-pkg="lodash" aria-pressed="false">lodash</button>
+            <button class="chip" type="button" data-pkg="react" aria-pressed="false">react</button>
+            <button class="chip" type="button" data-pkg="axios" aria-pressed="false">axios</button>
+            <button class="chip" type="button" data-pkg="chalk" aria-pressed="false">chalk</button>
+            <button class="chip" type="button" data-pkg="moment" aria-pressed="false">moment</button>
+          </div>
+          <form class="ask" id="demo-form">
+            <label for="demo-pkg" class="sr">Package name</label>
+            <input id="demo-pkg" name="pkg" placeholder="any npm package" autocomplete="off" spellcheck="false" autocapitalize="off">
+            <button type="submit" id="demo-btn" aria-label="Run audit"><span id="demo-btn-text">Audit</span><span id="demo-btn-spinner" class="spinner" hidden></span></button>
+          </form>
+          <p class="small">Runs a live audit of the latest published version. Nothing is installed.</p>
+        </div>
+        <div class="term" role="region" aria-live="polite" aria-label="Audit result">
+          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>depguard live audit</span></div>
+          <div class="term-body" id="demo-output">
+<pre><span class="t-comment">// Pick a package or type any name</span>
+<span class="t-comment">// Full real-time security audit, powered by the depguard engine</span>
+<span class="t-prompt">$</span> <span class="t-cmd">depguard-cli audit ___</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="code-analysis">
       <div class="label">Static code analysis</div>
-      <h2>Beyond CVEs: reading the code</h2>
+      <h2>Reading the source code</h2>
       <div class="sev">
-        <div class="sev-card crit"><h3>Malware detection</h3><p>Eval of decoded payloads, reverse shells via net.connect, cryptocurrency mining pool URLs (stratum+tcp). Critical severity, blocked automatically.</p><span class="pill-s">Critical</span></div>
+        <div class="sev-card crit"><h3>Malware detection</h3><p>Eval of decoded payloads, reverse shells via net.connect, cryptocurrency mining pool URLs (stratum+tcp).</p><span class="pill-s">Critical</span></div>
         <div class="sev-card crit"><h3>Data exfiltration</h3><p>JSON.stringify(process.env), Object.keys(process.env), fetch with dynamic URLs from env vars, bracket-notation env access to evade scanners.</p><span class="pill-s">Critical</span></div>
         <div class="sev-card high"><h3>Code execution</h3><p>eval(), new Function(), child_process.exec and spawn, shell interpreter spawning. Dangerous patterns are flagged with context.</p><span class="pill-s">High</span></div>
         <div class="sev-card high"><h3>Obfuscation</h3><p>Long hex or unicode-encoded strings, base64 payloads, minified source in non-.min.js files. Techniques used to hide malicious code from reviewers.</p><span class="pill-s">High</span></div>
-        <div class="sev-card high"><h3>Behaviour mismatch</h3><p>A "string formatter" that makes network calls? A "date utility" that reads the filesystem? depguard compares what a package <em>says</em> it does with what it <em>actually</em> does.</p><span class="pill-s">Unique</span></div>
-        <div class="sev-card info"><h3>Rich explanations</h3><p>Every finding includes severity, category, title, an explanation of <em>why</em> it is dangerous, the exact evidence from the source and a recommendation.</p><span class="pill-s">Developer-friendly</span></div>
+        <div class="sev-card high"><h3>Behaviour mismatch</h3><p>A "string formatter" that makes network calls? A "date utility" that reads the filesystem? depguard compares what a package <em>says</em> it does with what it <em>actually</em> does.</p><span class="pill-s">Context</span></div>
       </div>
       <div class="term finding-term">
         <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>SecurityFinding example</span></div>
@@ -667,24 +539,19 @@
       </div>
     </section>
 
-    <section id="attacks">
-      <div class="label">Real threats</div>
-      <h2>These attacks happened</h2>
-      <p class="intro">Major npm supply-chain incidents and how depguard detects the patterns that made them possible.</p>
-      <div class="table-wrap wide">
-        <table aria-label="Historical npm supply chain attacks">
-          <thead><tr><th scope="col">Package</th><th scope="col">Year</th><th scope="col">Severity</th><th scope="col">What happened</th><th scope="col">depguard detection</th></tr></thead>
-          <tbody>
-            <tr><td>debug, color and others</td><td>2025</td><td><span class="sev-badge crit">Critical</span></td><td>Maintainer account taken over; hijacked releases such as debug 4.4.2 and color 5.0.1 shipped malware.</td><td><strong>Advisory database</strong> matches the exact hijacked versions. <code>exposure</code> finds them in every project, global install and the npm cache.</td></tr>
-            <tr><td>event-stream</td><td>2018</td><td><span class="sev-badge crit">Critical</span></td><td>Malicious dependency stole cryptocurrency wallet keys. 8M weekly downloads compromised.</td><td><strong>Code analysis</strong> flags obfuscated code and credential access patterns. Script analysis catches eval of decoded content.</td></tr>
-            <tr><td>ua-parser-js</td><td>2021</td><td><span class="sev-badge crit">Critical</span></td><td>Hijacked account published cryptominers and password stealers via postinstall.</td><td><strong>Code analysis</strong> detects stratum+tcp mining URLs. Install script analysis catches process spawning and credential file access.</td></tr>
-            <tr><td>node-ipc</td><td>2022</td><td><span class="sev-badge crit">Critical</span></td><td>Maintainer added code to wipe files based on geolocation. Dependency of vue-cli.</td><td><strong>Behaviour mismatch</strong>: an IPC library making network calls and filesystem writes. The advisory database flags the GHSA.</td></tr>
-            <tr><td>colors + faker</td><td>2022</td><td><span class="sev-badge high">High</span></td><td>Maintainer sabotaged packages with infinite loops. Broke thousands of projects.</td><td>Maintenance score drops. The advisory database flags the incident. Score falls below the threshold.</td></tr>
-            <tr><td>eslint-scope</td><td>2018</td><td><span class="sev-badge crit">Critical</span></td><td>Compromised token published a version stealing npm tokens from ~/.npmrc.</td><td><strong>Code analysis</strong> detects credential file reads. Script analysis flags env var exfiltration.</td></tr>
-            <tr><td>coa + rc</td><td>2021</td><td><span class="sev-badge crit">Critical</span></td><td>Hijacked accounts. Obfuscated malware in preinstall scripts.</td><td><strong>Code analysis</strong> detects the base64 plus eval pattern. Script analysis flags obfuscated code and process spawning.</td></tr>
-            <tr><td>crossenv (typosquat)</td><td>Ongoing</td><td><span class="sev-badge high">High</span></td><td>Names mimicking popular packages. Steal environment variables on install.</td><td>Typosquatting detection via Levenshtein distance. <strong>Code analysis</strong> flags JSON.stringify(process.env).</td></tr>
-          </tbody>
-        </table>
+
+    <section id="incidents">
+      <div class="label">Incidents it knows about</div>
+      <h2>Real attacks, real versions</h2>
+      <p class="intro">A few of the cases in the database, from the GitHub Advisory Database and hand-checked advisories. New ones arrive every day.</p>
+      <div class="incidents">
+        <div class="inc"><div class="when">May 2026</div><div class="pkg">@tanstack/*<code>many packages</code></div><div class="what">Malicious releases across the TanStack packages exfiltrated cloud credentials and GitHub tokens.</div></div>
+        <div class="inc"><div class="when">September 2025</div><div class="pkg">debug<code>4.4.2</code></div><div class="what">Maintainer account taken over. The same wave hit color, color-convert, error-ex and others.</div></div>
+        <div class="inc"><div class="when">July 2025</div><div class="pkg">eslint-config-prettier<code>10.1.7</code></div><div class="what">A phished maintainer token published malware across several versions and sibling packages.</div></div>
+        <div class="inc"><div class="when">March 2022</div><div class="pkg">node-ipc<code>10.1.1</code></div><div class="what">The maintainer shipped code that overwrote files on machines with Russian or Belarusian IPs.</div></div>
+        <div class="inc"><div class="when">January 2022</div><div class="pkg">colors<code>1.4.1</code></div><div class="what">The author sabotaged his own package with an infinite loop, breaking thousands of builds.</div></div>
+        <div class="inc"><div class="when">October 2021</div><div class="pkg">ua-parser-js<code>0.7.29</code></div><div class="what">Hijacked releases installed a cryptominer and a password stealer.</div></div>
+        <div class="inc"><div class="when">November 2018</div><div class="pkg">event-stream<code>3.3.6</code></div><div class="what">A new maintainer added a dependency that targeted Copay bitcoin wallets.</div></div>
       </div>
     </section>
 
@@ -723,7 +590,7 @@
           <p>Hijacked releases often stay live for hours before any advisory. depguard now looks for the traces they leave.</p>
           <ul>
             <li><b>In guard:</b> a release from the last 30 days is compared with the package's own history: lost provenance, a new install script, a new publisher, critical code it never had, obfuscated code injected into readable files.</li>
-            <li><b>Facts, not verdicts:</b> one signal alone changes nothing; a combination warns; nothing blocks without an advisory.</li>
+            <li><b>Levels:</b> one signal alone changes nothing; a combination warns; only an advisory blocks.</li>
             <li><b>A public watch:</b> new releases of popular packages and MCP servers are checked every six hours, with a sealed log at <a href="/early-warning" data-nav>/early-warning</a>.</li>
           </ul>
         </div>
@@ -989,53 +856,69 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <div class="page-head">
       <div class="label">Early warning</div>
-      <h1 class="rise">Catching hijacked releases before the advisory</h1>
-      <p class="lede rise rise-2">Most hijacks of popular packages were live for hours before anyone published a warning. depguard now watches new releases as they appear and records what looks wrong, without accusing anyone until it is confirmed.</p>
+      <h1 class="rise">Hijacked releases stopped at install, before the advisory</h1>
+      <p class="lede rise rise-2">A hijacked release of a popular package usually stays online for hours before an advisory exists. depguard does not wait for one. When a package is about to be installed, it compares that release with the package's previous ten and asks you first if it changed the way hijacked releases change.</p>
     </div>
 
-    <div class="rank-head" aria-live="polite">
-      <div><b data-watch="packages">&middot;</b><span>Packages watched</span></div>
-      <div><b data-watch="releases">&middot;</b><span>New releases checked</span></div>
-      <div><b data-watch="diffs">&middot;</b><span>Code diffs</span></div>
-      <div class="ok"><b data-watch="confirmed">&middot;</b><span>Confirmed early</span></div>
-      <div class="date"><b data-watch="last">&middot;</b><span>Last run</span></div>
-    </div>
-    <p class="note" data-watch="since"></p>
+    <div class="term" style="margin-top:32px" aria-label="Example of the Claude Code hook asking before an install">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>example: the hook in Claude Code</span></div>
+      <div class="term-body">
+<pre><span class="t-comment">$ npm install example-lib@3.2.1</span>
 
-    <section id="watch-how" style="padding-top:48px">
-      <div class="label">How it works</div>
-      <h2>Every new release, compared with its own history</h2>
+<span class="t-warn">depguard:</span> example-lib@3.2.1: unusual recent release, not confirmed as malicious
+  (published without npm provenance; 5 of the previous 5 releases had it;
+   adds postinstall (none in the previous 10 releases)); previous version 3.2.0
+
+<span class="t-key">Allow this command?</span>  Yes / No</pre>
+      </div>
+    </div>
+
+    <section id="signals" style="padding-top:48px">
+      <div class="label">What is compared</div>
+      <h2>Five signals, measured against the package's own history</h2>
+      <div class="table-wrap">
+        <table aria-label="Release signals">
+          <thead><tr><th scope="col">Signal</th><th scope="col">Rule</th><th scope="col">On its own</th></tr></thead>
+          <tbody>
+            <tr><td>Provenance dropped</td><td>No npm provenance, while at least 3 of the previous 5 releases had it</td><td>notice</td></tr>
+            <tr><td>New install script</td><td><code>preinstall</code>, <code>install</code> or <code>postinstall</code> absent from the previous 10 releases</td><td>notice</td></tr>
+            <tr><td>New publisher</td><td>An npm account that never published this package (moving to trusted publishing does not count)</td><td>notice</td></tr>
+            <tr><td>New dangerous code</td><td>A critical finding the previous version did not have, from a diff of both tarballs</td><td>notice</td></tr>
+            <tr><td>Injected obfuscated line</td><td>A long obfuscated line added to a file that had none (the shape of the chalk and debug hijack, September 2025)</td><td><b>review</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="intro">Two signals together, or one injected line, make a release <b>review</b>: the hook asks before installing and <code>guard</code> returns <code>warn</code>. A single signal is a notice and changes nothing, because honest releases produce them too. Releases are compared within the same major line, prereleases apart, and only releases from the last 30 days are checked. Nothing here blocks: only an official advisory does.</p>
+    </section>
+
+    <section id="watch-how">
+      <div class="label">The watch</div>
+      <h2>Every six hours, the same rules on every new release</h2>
+      <div class="rank-head" aria-live="polite">
+        <div><b data-watch="packages">&middot;</b><span>Packages watched</span></div>
+        <div><b data-watch="releases">&middot;</b><span>New releases checked</span></div>
+        <div><b data-watch="diffs">&middot;</b><span>Code diffs</span></div>
+        <div class="date"><b data-watch="last">&middot;</b><span>Last run</span></div>
+      </div>
+      <p class="note" data-watch="since"></p>
       <div class="steps">
-        <div class="step"><div class="n">01</div><h3>Watch</h3><p>Every six hours, new releases of the most-used npm packages and of every npm server in the official MCP Registry are checked.</p></div>
-        <div class="step"><div class="n">02</div><h3>Compare</h3><p>Each release is compared with the previous one: provenance it used to have, a new install script, a new publisher, dangerous code the package never had, an obfuscated line added to readable source.</p></div>
-        <div class="step"><div class="n">03</div><h3>Seal</h3><p>What was seen stays private. Only a SHA-256 hash of each run is published, so anyone can later check what depguard had recorded and when.</p></div>
+        <div class="step"><div class="n">01</div><h3>Check</h3><p>New releases of the most-used npm packages and of every npm server in the official MCP Registry. Tarballs up to 64 MB are diffed against the previous release.</p></div>
+        <div class="step"><div class="n">02</div><h3>Report</h3><p>A release rated review opens a private case within the hour. A person reads the diff and, if it does not add up, reports it to npm security and to the maintainer, who can pull it for everyone.</p></div>
+        <div class="step"><div class="n">03</div><h3>Seal</h3><p>The report of each run is hashed and the hash is committed to the public repository, so the timing can be checked later.</p></div>
       </div>
     </section>
 
-    <section id="caught">
-      <div class="label">Caught early</div>
-      <h2>Confirmed cases</h2>
-      <p class="intro">A release appears here only after an official advisory (GitHub Advisory Database, OSV or npm security) confirms it as malicious, with the time of depguard's first signal, the time of the advisory and the sealed hash of that run.</p>
-      <div class="incidents" id="caught-list">
-        <div class="inc"><div class="when">&nbsp;</div><div class="pkg">No confirmed cases yet</div><div class="what">The watch started in December 2026. This list will not be filled with old incidents presented as catches.</div></div>
-      </div>
+    <section id="precision">
+      <div class="label">Precision</div>
+      <h2>Measured on real releases before launch</h2>
+      <p class="intro">From 8 to 22 December 2026, 1,078 real releases, 948 of them code-diffed: <b>0 rated review</b>, 3 notices, all from one maintainer publishing from a laptop instead of CI. The same rules ship in <code>guard</code>, so the watch measures exactly what users get.</p>
     </section>
 
     <section id="sealed">
       <div class="label">Sealed log</div>
-      <h2>Proof without accusation</h2>
-      <p class="intro">Each run's findings are kept in a private file. Its hash is committed to the <a href="https://github.com/mopanc/depguard/tree/main/docs/data/sealed" rel="noopener">public repository</a>. When a case is confirmed, the file for that run is published and anyone can check it matches: <code>shasum -a 256 &lt;file&gt;</code>.</p>
+      <h2>What was recorded, and when</h2>
+      <p class="intro">Package names stay private until an advisory (GitHub Advisory Database, OSV or npm) confirms a release, and a release that turns out to be honest is never named. Each run's hash is committed to the <a href="https://github.com/mopanc/depguard/tree/main/docs/data/sealed" rel="noopener">public repository</a>. When a case is confirmed, that run's report is published and anyone can check it predates the advisory: <code>shasum -a 256 &lt;file&gt;</code>.</p>
       <div class="incidents sealed-list"></div>
-    </section>
-
-    <section id="watch-rules">
-      <div class="label">Ground rules</div>
-      <h2>No one is harmed by a false alarm</h2>
-      <div class="also">
-        <div><h3>Facts, not verdicts</h3><p>A signal says what changed ("published without the provenance the previous releases had"). Most signals are honest changes, so none of them is ever published unless an advisory confirms the release.</p></div>
-        <div><h3>Private disclosure first</h3><p>Strong signals are reported privately to npm security and to the maintainer, following coordinated disclosure.</p></div>
-        <div><h3>Measured in the open</h3><p>Before launch, two weeks of real releases (1,078, of which 948 code-diffed) produced no code signals and three minor metadata notices, all from one maintainer publishing from a laptop instead of CI.</p></div>
-      </div>
     </section>
 
 </div><!-- /early-warning -->
@@ -1062,7 +945,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <div class="contact-card">
         <div class="label">Author</div>
         <h3>Jorge Morais</h3>
-        <p>Open source developer. Building security tools for the AI coding era.</p>
+        <p>Developer and maintainer of depguard.</p>
         <div class="contact-links">
           <a href="https://www.jorgemopanc.com" rel="noopener">Website</a>
           <a href="https://www.linkedin.com/in/jorge-mopanc/" rel="noopener">LinkedIn</a>
@@ -1076,44 +959,36 @@ morgan  50 &rarr; <em>92</em></pre></div>
 <div data-page="pt-home" lang="pt-PT" hidden>
 
     <div class="hero">
-      <h1 class="rise">A tua máquina foi <em>atingida?</em></h1>
-      <p class="lede rise rise-2">Quando um pacote npm sequestrado espalha malware, a pergunta já não é se o deves instalar. É se ele já chegou a algum projeto na tua máquina. Um comando responde em segundos.</p>
+      <h1 class="rise">A tua máquina está <em>segura?</em></h1>
+      <p class="lede rise rise-2">Um comando verifica todos os projetos da tua máquina à procura de malware npm conhecido, verifica os servidores MCP que as tuas ferramentas de IA arrancam, e oferece-se para vigiar cada instalação daqui para a frente.</p>
       <div class="actions rise rise-3">
         <div class="run">
-          <code><b>$</b> npx depguard-cli@latest exposure</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli@latest exposure" data-label="Copiar" data-done="Copiado">Copiar</button>
+          <code><b>$</b> npx depguard-cli@latest</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copiar" data-done="Copiado">Copiar</button>
         </div>
         <a class="ghost" href="/pt#onde" data-nav>Como funciona</a>
       </div>
-      <p class="note">Gratuito e open source. Corre na tua máquina. Nada sobre os teus projetos sai dela.</p>
-    </div>
-
-    <div class="numbers">
-      <div class="num"><div class="v alarm">89 000+</div><div class="k">alertas de malware em pacotes npm nos últimos 11 meses</div></div>
-      <div class="num"><div class="v">3 sítios</div><div class="k">projetos, instalações globais e a cache do npm, numa só execução</div></div>
-      <div class="num"><div class="v">~15 s</div><div class="k">para verificar 14 532 versões de pacotes num portátil real</div></div>
-      <div class="num"><div class="v">0</div><div class="k">dependências no próprio depguard</div></div>
+      <p class="note">Gratuito e open source. Nada sobre os teus projetos sai da tua máquina, e nada muda sem um sim.</p>
     </div>
 
     <section id="onde">
-      <div class="label">Onde procura</div>
-      <h2>Um lock file é um recibo. O depguard lê-os todos.</h2>
-      <p class="intro">Cada instalação deixa um registo. A análise procura nos três sítios onde uma versão maliciosa se pode esconder e compara cada versão exata com a base de dados de malware conhecido.</p>
+      <div class="label">O que verifica</div>
+      <h2>Três perguntas, um comando</h2>
       <div class="places">
         <div class="place">
-          <h3>Todos os projetos</h3>
-          <p>Todos os lock files dentro da tua pasta pessoal: npm, pnpm, Yarn e Bun. Cópias aninhadas também contam, por isso uma versão má escondida três dependências abaixo é encontrada.</p>
-          <div class="path">~/work/**/package-lock.json</div>
+          <h3>A minha máquina foi atingida?</h3>
+          <p>Todos os lock files da tua pasta pessoal, as instalações globais e a cache do npm, comparados versão a versão com mais de 100 000 versões npm maliciosas conhecidas.</p>
+          <div class="path">depguard-cli exposure</div>
         </div>
         <div class="place">
-          <h3>Instalações globais</h3>
-          <p>Ferramentas de linha de comandos que instalaste há meses e esqueceste, com tudo o que trouxeram atrás.</p>
-          <div class="path">$(npm root -g)</div>
+          <h3>As minhas ferramentas de IA são seguras?</h3>
+          <p>Os servidores MCP do Claude Code, Cursor, VS Code, Windsurf e Gemini CLI: malware, o pacote errado, versões não fixas, chaves escritas em texto. Cada um com a correção exata.</p>
+          <div class="path">depguard-cli mcp</div>
         </div>
         <div class="place">
-          <h3>A cache de downloads</h3>
-          <p>A prova de que um pacote foi descarregado nesta máquina, e em que dia, mesmo que o projeto que o pediu já não exista.</p>
-          <div class="path">~/.npm/_cacache</div>
+          <h3>E a próxima instalação?</h3>
+          <p>No Claude Code, cada instalação é verificada antes de correr. Malware é bloqueado, pacotes de risco perguntam-te primeiro, o resto passa em silêncio.</p>
+          <div class="path">depguard-cli hook install</div>
         </div>
       </div>
       <div class="promise">
@@ -1129,41 +1004,9 @@ morgan  50 &rarr; <em>92</em></pre></div>
     </section>
 
     <section>
-      <div class="label">Quando encontra alguma coisa</div>
-      <h2>De "fui afetado?" a um plano</h2>
-      <div class="steps">
-        <div class="step"><div class="n">Passo 1</div><h3>Analisar</h3><p>Um comando, sem configuração e sem conta. Aponta-o a uma pasta ou deixa-o ler a tua pasta pessoal inteira.</p></div>
-        <div class="step"><div class="n">Passo 2</div><h3>Ler as provas</h3><p>Todos os sítios onde está cada versão maliciosa, se está mesmo instalada, se corre scripts de instalação e quando foi descarregada.</p></div>
-        <div class="step"><div class="n">Passo 3</div><h3>Agir no que importa</h3><p>Os passos acompanham as provas. Se a versão só aparece num lock file e nunca chegou ao disco, diz-te isso, e não precisas de trocar credenciais.</p></div>
-      </div>
-    </section>
-
-    <div class="band">
-      <div class="label">Antes do próximo ataque</div>
-      <h2>A mesma ferramenta protege a entrada</h2>
-      <div class="also">
-        <div>
-          <h3>Antes de abrir um repositório</h3>
-          <p>Uma falsa entrevista de emprego pode mandar um "teste para fazer em casa" que corre malware no momento em que o VS Code abre a pasta. Isto lista tudo o que correria.</p>
-          <code>npx depguard-cli@latest audit-workspace ./teste</code>
-        </div>
-        <div>
-          <h3>Antes de instalar</h3>
-          <p>Confirma que o pacote existe, que não imita o nome de outro e que não tem malware nem vulnerabilidades conhecidas. Depois diz permitir, avisar ou bloquear.</p>
-          <code>npx depguard-cli@latest guard algum-pacote</code>
-        </div>
-        <div>
-          <h3>Dentro do teu agente de IA</h3>
-          <p>O Claude Code, o Cursor e outros agentes fazem as mesmas perguntas ao depguard por MCP, antes de instalarem alguma coisa por ti.</p>
-          <code>claude mcp add depguard -- npx -y depguard-cli --mcp</code>
-        </div>
-      </div>
-    </div>
-
-    <section>
       <div class="label">Alerta precoce</div>
-      <h2>Apanhar versões sequestradas antes do aviso oficial</h2>
-      <p class="intro">O depguard vigia as versões novas dos pacotes mais usados e dos servidores MCP, compara cada uma com a anterior e regista o que parece errado, sem acusar ninguém antes da confirmação. <a href="/pt/early-warning" data-nav>Ver como funciona</a>.</p>
+      <h2>Travar versões sequestradas antes do aviso oficial</h2>
+      <p class="intro">Antes de instalar, o depguard compara a versão com as dez anteriores do mesmo pacote e pergunta-te se mudou como mudam as versões sequestradas. Os pacotes mais usados e os servidores MCP são verificados de seis em seis horas. <a href="/pt/early-warning" data-nav>Ver como funciona</a>.</p>
     </section>
 
     <section>
@@ -1192,11 +1035,11 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <div class="closing">
       <h2>Quinze segundos para teres a certeza</h2>
-      <p class="intro">Corre-o agora, e outra vez da próxima vez que um worm for notícia.</p>
+      <p class="intro">Corre-o agora, e outra vez da próxima vez que um ataque ao npm for notícia.</p>
       <div class="actions">
         <div class="run">
-          <code><b>$</b> npx depguard-cli@latest exposure</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli@latest exposure" data-label="Copiar" data-done="Copiado">Copiar</button>
+          <code><b>$</b> npx depguard-cli@latest</code>
+          <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copiar" data-done="Copiado">Copiar</button>
         </div>
       </div>
     </div>
@@ -1207,53 +1050,69 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <div class="page-head">
       <div class="label">Alerta precoce</div>
-      <h1 class="rise">Apanhar versões sequestradas antes do aviso oficial</h1>
-      <p class="lede rise rise-2">A maior parte dos sequestros de pacotes populares esteve horas no ar antes de alguém publicar um aviso. O depguard vigia agora as versões novas à medida que aparecem e regista o que parece errado, sem acusar ninguém antes da confirmação.</p>
+      <h1 class="rise">Versões sequestradas travadas na instalação, antes do aviso oficial</h1>
+      <p class="lede rise rise-2">Uma versão sequestrada de um pacote popular costuma ficar horas no ar antes de existir um aviso oficial. O depguard não espera por ele. Quando um pacote vai ser instalado, compara essa versão com as dez anteriores do mesmo pacote e pergunta-te primeiro se mudou da forma como as versões sequestradas mudam.</p>
     </div>
 
-    <div class="rank-head" aria-live="polite">
-      <div><b data-watch="packages">&middot;</b><span>Pacotes vigiados</span></div>
-      <div><b data-watch="releases">&middot;</b><span>Versões novas verificadas</span></div>
-      <div><b data-watch="diffs">&middot;</b><span>Comparações de código</span></div>
-      <div class="ok"><b data-watch="confirmed">&middot;</b><span>Confirmados cedo</span></div>
-      <div class="date"><b data-watch="last">&middot;</b><span>Última análise</span></div>
+    <div class="term" style="margin-top:32px" aria-label="Exemplo do hook do Claude Code a perguntar antes de instalar">
+      <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>exemplo: o hook no Claude Code</span></div>
+      <div class="term-body">
+<pre><span class="t-comment">$ npm install example-lib@3.2.1</span>
+
+<span class="t-warn">depguard:</span> example-lib@3.2.1: unusual recent release, not confirmed as malicious
+  (published without npm provenance; 5 of the previous 5 releases had it;
+   adds postinstall (none in the previous 10 releases)); previous version 3.2.0
+
+<span class="t-key">Allow this command?</span>  Yes / No</pre>
+      </div>
     </div>
-    <p class="note" data-watch="since"></p>
 
     <section style="padding-top:48px">
-      <div class="label">Como funciona</div>
-      <h2>Cada versão nova, comparada com a sua própria história</h2>
+      <div class="label">O que é comparado</div>
+      <h2>Cinco sinais, medidos contra a história do próprio pacote</h2>
+      <div class="table-wrap">
+        <table aria-label="Sinais de versão">
+          <thead><tr><th scope="col">Sinal</th><th scope="col">Regra</th><th scope="col">Sozinho</th></tr></thead>
+          <tbody>
+            <tr><td>Sem provenance</td><td>Sem provenance do npm, quando pelo menos 3 das 5 versões anteriores a tinham</td><td>aviso</td></tr>
+            <tr><td>Script de instalação novo</td><td><code>preinstall</code>, <code>install</code> ou <code>postinstall</code> que não existia nas 10 versões anteriores</td><td>aviso</td></tr>
+            <tr><td>Quem publicou é novo</td><td>Uma conta npm que nunca publicou este pacote (mudar para trusted publishing não conta)</td><td>aviso</td></tr>
+            <tr><td>Código perigoso novo</td><td>Um achado crítico que a versão anterior não tinha, comparando os dois tarballs</td><td>aviso</td></tr>
+            <tr><td>Linha ofuscada injetada</td><td>Uma linha longa e ofuscada acrescentada a um ficheiro que não tinha nenhuma (a forma do sequestro do chalk e do debug, setembro de 2025)</td><td><b>review</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="intro">Dois sinais juntos, ou uma linha injetada, põem a versão em <b>review</b>: o hook pergunta antes de instalar e o <code>guard</code> devolve <code>warn</code>. Um sinal sozinho é só um aviso e não muda nada, porque versões honestas também os dão. A comparação é feita dentro da mesma versão major, com as prereleases à parte, e só para versões dos últimos 30 dias. Nada disto bloqueia: só um aviso oficial bloqueia.</p>
+    </section>
+
+    <section>
+      <div class="label">A vigia</div>
+      <h2>De seis em seis horas, as mesmas regras em cada versão nova</h2>
+      <div class="rank-head" aria-live="polite">
+        <div><b data-watch="packages">&middot;</b><span>Pacotes vigiados</span></div>
+        <div><b data-watch="releases">&middot;</b><span>Versões novas verificadas</span></div>
+        <div><b data-watch="diffs">&middot;</b><span>Comparações de código</span></div>
+        <div class="date"><b data-watch="last">&middot;</b><span>Última análise</span></div>
+      </div>
+      <p class="note" data-watch="since"></p>
       <div class="steps">
-        <div class="step"><div class="n">01</div><h3>Vigiar</h3><p>De seis em seis horas são verificadas as versões novas dos pacotes npm mais usados e de todos os servidores npm do registo oficial de MCP.</p></div>
-        <div class="step"><div class="n">02</div><h3>Comparar</h3><p>Cada versão é comparada com a anterior: a assinatura de origem que costumava ter, um script de instalação novo, quem a publicou, código perigoso que o pacote nunca teve, uma linha de código disfarçado acrescentada a um ficheiro legível.</p></div>
-        <div class="step"><div class="n">03</div><h3>Selar</h3><p>O que foi visto fica privado. Só se publica uma impressão digital (SHA-256) de cada análise, para que qualquer pessoa possa confirmar mais tarde o que o depguard tinha registado e quando.</p></div>
+        <div class="step"><div class="n">01</div><h3>Verificar</h3><p>As versões novas dos pacotes npm mais usados e de todos os servidores npm do registo oficial de MCP. Tarballs até 64 MB são comparados com a versão anterior.</p></div>
+        <div class="step"><div class="n">02</div><h3>Comunicar</h3><p>Uma versão em review abre um caso privado na mesma hora. Uma pessoa lê as diferenças e, se não batem certo, comunica à equipa de segurança do npm e ao maintainer, que a podem retirar para toda a gente.</p></div>
+        <div class="step"><div class="n">03</div><h3>Selar</h3><p>O relatório de cada análise gera um hash que fica no repositório público, para se poder confirmar mais tarde quando foi visto.</p></div>
       </div>
     </section>
 
     <section>
-      <div class="label">Apanhados cedo</div>
-      <h2>Casos confirmados</h2>
-      <p class="intro">Uma versão só aparece aqui depois de um aviso oficial (GitHub Advisory Database, OSV ou equipa de segurança do npm) a confirmar como maliciosa, com a hora do primeiro sinal do depguard, a hora do aviso e a impressão digital dessa análise.</p>
-      <div class="incidents">
-        <div class="inc"><div class="when">&nbsp;</div><div class="pkg">Ainda não há casos confirmados</div><div class="what">A vigia começou em dezembro de 2026. Esta lista nunca vai ser preenchida com incidentes antigos apresentados como apanhados.</div></div>
-      </div>
+      <div class="label">Precisão</div>
+      <h2>Medida em versões reais antes do lançamento</h2>
+      <p class="intro">De 8 a 22 de dezembro de 2026, 1 078 versões reais, 948 com comparação de código: <b>0 em review</b>, 3 avisos, todos do mesmo maintainer, que publicou do portátil em vez do CI. As mesmas regras estão no <code>guard</code>, por isso a vigia mede exatamente o que os utilizadores recebem.</p>
     </section>
 
     <section>
       <div class="label">Registo selado</div>
-      <h2>Prova sem acusação</h2>
-      <p class="intro">O que cada análise encontra fica num ficheiro privado. A impressão digital desse ficheiro é publicada no <a href="https://github.com/mopanc/depguard/tree/main/docs/data/sealed" rel="noopener">repositório público</a>. Quando um caso é confirmado, o ficheiro dessa análise é publicado e qualquer pessoa pode confirmar que bate certo: <code>shasum -a 256 &lt;ficheiro&gt;</code>.</p>
+      <h2>O que foi registado, e quando</h2>
+      <p class="intro">Os nomes dos pacotes ficam privados até um aviso oficial (GitHub Advisory Database, OSV ou npm) confirmar a versão, e uma versão que afinal é honesta nunca é nomeada. O hash de cada análise fica no <a href="https://github.com/mopanc/depguard/tree/main/docs/data/sealed" rel="noopener">repositório público</a>. Quando um caso é confirmado, o relatório dessa análise é publicado e qualquer pessoa pode confirmar que é anterior ao aviso: <code>shasum -a 256 &lt;ficheiro&gt;</code>.</p>
       <div class="incidents sealed-list"></div>
-    </section>
-
-    <section>
-      <div class="label">Regras</div>
-      <h2>Ninguém é prejudicado por um falso alarme</h2>
-      <div class="also">
-        <div><h3>Factos, não veredictos</h3><p>Um sinal diz o que mudou ("publicada sem a assinatura de origem que as versões anteriores tinham"). A maior parte dos sinais são mudanças honestas, por isso nenhum é publicado sem um aviso oficial a confirmar a versão.</p></div>
-        <div><h3>Primeiro, aviso privado</h3><p>Os sinais fortes são comunicados em privado à equipa de segurança do npm e ao maintainer, como manda a divulgação coordenada.</p></div>
-        <div><h3>Medido às claras</h3><p>Antes do lançamento, duas semanas de versões reais (1 078, das quais 948 com comparação de código) não deram nenhum sinal de código e deram três avisos leves de metadados, todos do mesmo maintainer, que publicou do portátil em vez do CI.</p></div>
-      </div>
     </section>
 
 </div><!-- /pt-early-warning -->
@@ -1324,7 +1183,7 @@ Object.entries(TWIN).forEach(([en, pt]) => { TWIN[pt] = en; });
 const isPt = page => page.startsWith('pt-');
 const DESCRIPTIONS = {
   'pt-home': 'Verifica em segundos se algum projeto, instalação global ou a cache do npm na tua máquina tem uma versão maliciosa conhecida: npx depguard-cli@latest exposure. Gratuito, open source, nada sai da tua máquina.',
-  'pt-early-warning': 'O depguard vigia as versões novas dos pacotes npm mais usados e dos servidores MCP e regista sinais de sequestro antes do aviso oficial, com um registo selado e sem acusar ninguém.',
+  'pt-early-warning': 'Antes de instalar, o depguard compara a versão com as dez anteriores do pacote e pergunta-te se mudou como mudam as versões sequestradas, sem esperar pelo aviso oficial.',
   'pt-contact': 'Contactos do depguard: issues, relatórios de segurança privados e o autor.',
 };
 const TITLES = {
@@ -1455,7 +1314,6 @@ function loadWatch(lang) {
       set('packages', fmt(stats.packagesWatched));
       set('releases', fmt(stats.releasesAnalysed));
       set('diffs', fmt(stats.diffsCompared));
-      set('confirmed', fmt(stats.confirmedEarly ?? 0));
       set('last', when(stats.lastRun));
       const since = new Date(stats.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
       set('since', lang === 'pt'
@@ -1499,18 +1357,14 @@ document.querySelectorAll('.copy[data-copy]').forEach(btn => {
 (function () {
   const out = document.getElementById('out');
   const clean = [
-    ['cmd', 'npx depguard-cli@latest exposure'],
+    ['cmd', 'npx depguard-cli@latest'],
     ['', ''],
-    ['hi', 'depguard exposure scan'],
-    ['', '  Scanned:     143 lock files, 816 global packages,'],
-    ['', '               276 cached tarballs (14532 versions)'],
-    ['', '  Under:       /Users/you'],
-    ['', '  Advisory DB: 2026-10-15 (88852 known-malicious packages)'],
+    ['ok', '  Malware      CLEAN  15,628 versions checked'],
+    ['ok', '  MCP servers  CLEAN  3 checked, nothing to fix'],
     ['', ''],
-    ['ok', '  OK  No known-malicious package versions found.'],
-    ['', ''],
-    ['', '  Note: a clean result means no KNOWN malicious version'],
-    ['', '  was found. Run it again after the next incident.'],
+    ['hi', '  Protect your AI agent (nothing changes without a yes):'],
+    ['', '  Check every package Claude Code installs,'],
+    ['', '  before it installs it? [Y/n]'],
   ];
   const hit = [
     ['cmd', 'npx depguard-cli@latest exposure'],
@@ -1738,6 +1592,7 @@ function scanStats(data) {
 }
 
 function renderHomeRanking(data) {
+  if (!document.getElementById('home-rank-count')) return;
   const s = scanStats(data);
   document.getElementById('home-rank-count').textContent = data.totalPackages;
   document.getElementById('home-rank-total').textContent = data.totalPackages;
