@@ -157,7 +157,9 @@ function applyUpdate(): void {
       disputed = new Map()
       loadExceptions(exc)
     }
-    dbVersion = update.index.version
+    // Only data actually applied may move the version: an index without a delta for this
+    // install changes nothing, and must not make the database look current.
+    if (update.delta) dbVersion = update.index.version
   } catch { /* keep what loaded */ }
 }
 

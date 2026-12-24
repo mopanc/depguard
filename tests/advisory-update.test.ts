@@ -312,6 +312,18 @@ describe('advisory-db with updates', () => {
     assert.equal(getCompromisedIncidents('event-stream', '3.3.6').length, 0)
   })
 
+  it('an index without a delta does not make the database look current', async () => {
+    const { bundled } = getDBVersions()
+    const site = makeSite({ base: bundled })
+    const index = JSON.parse(String(site.files.get('index.json')))
+    index.deltas = []
+    const raw = Buffer.from(JSON.stringify(index))
+    site.files.set('index.json', raw)
+    site.files.set('index.json.sig', Buffer.from(sign(null, raw, signer.privateKey).toString('base64')))
+    assert.equal(await initAdvisoryUpdates({ ...opts(site), waitMs: 5000 }), 'updated')
+    assert.equal(getDBVersions().current, bundled)
+  })
+
   it('without initAdvisoryUpdates, a cached update is not used (library stays offline)', async () => {
     const site = makeSite({ packages: { [NEW]: { severity: 'critical', incidents: [{ version: '1.0.0', date: '2099-01-01', cve: null }] } } })
     await refreshAdvisoryUpdate(getDBVersions().bundled, opts(site))
@@ -336,6 +348,19 @@ describe('build-advisory-update script', () => {
     const delta = computeDelta([a, b], current)
     assert.deepEqual(Object.keys(delta.packages).sort(), ['x', 'y'], 'x changed since a, though not since b')
     assert.deepEqual(delta.removed, ['gone'])
+  })
+
+  it('refuses to build from a checkout without release tags (shallow CI checkout)', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'depguard-build-'))
+    try {
+      mkdirSync(join(repo, 'src', 'data'), { recursive: true })
+      writeFileSync(join(repo, 'src', 'data', 'advisory-db.json'), JSON.stringify({ version: '2026-01-02', packages: {} }))
+      writeFileSync(join(repo, 'src', 'data', 'advisory-db-exceptions.json'), JSON.stringify({ exceptions: [] }))
+      execFileSync('git', ['init', '-q'], { cwd: repo })
+      assert.throws(() => buildUpdate({ root: repo, outDir: join(dir, 'site'), signingKeyPem: null }), /no release tag/)
+    } finally {
+      rmSync(repo, { recursive: true, force: true })
+    }
   })
 
   it('builds a signed update from release tags that the client accepts', async () => {
