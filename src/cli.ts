@@ -24,6 +24,7 @@ import { auditProject } from './bulk.js'
 import { auditToSarif, auditProjectToSarif, workspaceToSarif } from './sarif.js'
 import type { SarifLog } from './sarif.js'
 import { loadStats, recordCall } from './stats.js'
+import { initAdvisoryUpdates } from './advisory-db.js'
 import { writeFileSync } from 'node:fs'
 
 const { values, positionals } = parseArgs({
@@ -312,6 +313,10 @@ async function main() {
     console.error(`Unknown --format '${format}'. Supported: sarif, json.`)
     process.exit(2)
   }
+
+  // Signed daily advisory update: checked at most every 6 hours, never waits more than 3 s, fails open.
+  const managesHook = command === 'hook' && (positionals[1] === 'install' || positionals[1] === 'uninstall')
+  if (!managesHook && command !== 'stats') await initAdvisoryUpdates({ waitMs: 3000 })
 
   switch (command) {
     case undefined: {
