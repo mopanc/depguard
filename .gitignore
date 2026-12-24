@@ -2,3 +2,8 @@ dist/
 node_modules/
 jm_docs/
 .claude/settings.local.json
+
+# Saga project-layer notes — private working memory, not documentation.
+# meta.yml stays tracked so the layer definition travels with the repo.
+.saga/topics/*.md
+!.saga/topics/README.md
