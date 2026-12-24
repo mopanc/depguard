@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-24
+
 ### Added
 
 - **Signed daily updates for the advisory database.** Until now a pinned depguard only knew the malware advisories from its release day. The CLI, the MCP server and the Claude Code hook now fetch the daily update: only what changed since your release, usually a few KB. It is applied only when its Ed25519 signature matches a key compiled into depguard, and every delta is pinned by SHA-256 in the signed index. It is checked at most every 6 hours, waits at most 3 seconds, and on any failure depguard uses the bundled copy. An older, validly signed index cannot replace a newer one. Exception-list fixes reach installs the next day too. Off with `DEPGUARD_OFFLINE=1`; the library API stays offline unless you call `initAdvisoryUpdates()`. `getDBVersions()` returns the bundled and the current database version.
