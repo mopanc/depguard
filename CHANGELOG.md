@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Dev dependencies:** cleared 1 critical, 4 high, 9 moderate and 1 low advisory in the build and test tooling (cross-spawn, brace-expansion, flatted, js-yaml, picomatch, minimatch, semver, typescript-eslint, esbuild through tsx 4.23.16). The published package has no runtime dependencies and was not affected.
+
 ## [1.19.0] - 2026-12-24
 
 ### Added
