@@ -310,6 +310,8 @@ Suitable for **EU Cyber Resilience Act**, **US Executive Order 14028 / OMB M-22-
 
 - **Known-malicious packages, bundled.** `exposure` and `guard` match against a local copy of the GitHub Advisory Database's npm malware advisories plus hijacked-package advisories (CWE-506), refreshed daily, so the check itself makes no network calls. Advisories about packages that were only exposed through a malicious dependency are excluded, and a reviewed exception list overrides the data.
 
+- **Signed daily updates, so a pinned version does not fall behind.** The package ships the database as it was on release day. The CLI, the MCP server and the Claude Code hook also fetch the daily update: a small file with only what changed since your release (usually a few KB), from the `advisory-update` branch of this repository. It is used only if its Ed25519 signature matches a public key compiled into depguard, and its hash is checked again every time it is read. If anything fails (no network, a bad signature, a wrong hash) depguard uses the bundled copy and carries on. It checks at most every 6 hours and waits at most 3 seconds; after a failure it waits an hour before trying again. The request carries no project data: it is the same file for everyone. Cached in `~/.depguard/advisory-update/` (`DEPGUARD_UPDATE_DIR` to move it). Turn it off with `DEPGUARD_OFFLINE=1`. The library API stays offline unless you call `initAdvisoryUpdates()`.
+
 - **Two advisory databases, deduplicated.** Each advisory is filtered to the installed version range (no noise from advisories that don't actually affect you) and tagged with its `source` field.
 
   | Source | What it catches |
@@ -317,7 +319,7 @@ Suitable for **EU Cyber Resilience Act**, **US Executive Order 14028 / OMB M-22-
   | npm Registry | `npm audit` advisories |
   | GitHub Advisory DB | GHSAs, often not in npm |
 
-- **Everything stays local.** No telemetry, no usage reporting, nothing sent anywhere. Audit results are cached in memory (5 min TTL) and on disk under `~/.depguard/cache/` (24h TTL); the cache is cleaned on startup.
+- **Everything stays local.** No telemetry, no usage reporting, nothing about your projects sent anywhere. Audit results are cached in memory (5 min TTL) and on disk under `~/.depguard/cache/` (24h TTL); the cache is cleaned on startup.
 
 - **The website counts visits, the tool does not.** depguard.dev uses Cloudflare Web Analytics to count page views: no cookies, no personal data, no cross-site tracking. The CLI, the MCP server and the npm package send nothing.
 

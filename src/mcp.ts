@@ -28,6 +28,7 @@ import { scoreFromReport } from './scorer.js'
 import { calculateSavings } from './tokens.js'
 import { printStatsBanner, recordCall, setVersion } from './stats.js'
 import { DEPGUARD_VERSION } from './version.js'
+import { initAdvisoryUpdates } from './advisory-db.js'
 
 const SERVER_INFO = {
   name: 'depguard',
@@ -508,6 +509,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
 
       const args = params.arguments ?? {}
       const toolName = resolveToolName(params.name)
+      void initAdvisoryUpdates()
 
       try {
         switch (toolName) {
@@ -724,6 +726,9 @@ async function main() {
 
   // Clean up expired cache files on startup
   cleanupDiskCache()
+
+  // Signed daily advisory update, checked in the background; tools/call re-checks every 6 hours.
+  void initAdvisoryUpdates()
 
   const { createInterface } = await import('node:readline')
 

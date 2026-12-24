@@ -59,6 +59,7 @@ claude mcp add --scope user depguard -- npx -y depguard-cli --mcp      # securit
 
 ## Can I trust the results?
 
+- **Current without upgrading.** The database ships in the package and a signed daily update (a few KB, Ed25519-verified) keeps a pinned version current. If it cannot be fetched or verified, the bundled copy is used. `DEPGUARD_OFFLINE=1` turns it off.
 - **No false alarms by design.** Only exact versions listed in an advisory are called malicious. Clean versions of a package that was once compromised are never flagged, and every database update is tested against known-clean versions.
 - **Local.** The malware database ships with the package. No account, no telemetry.
 - **Read-only.** depguard never changes your projects. The only changes it makes are the ones you say yes to, and each one says how to undo it.

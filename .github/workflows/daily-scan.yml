@@ -65,3 +65,18 @@ jobs:
           git add src/data/advisory-db.json docs/data/daily-scan.json .github/state/daily-scan-state.json
           git diff --staged --quiet || git commit -m "data: daily security scan $(date -u +%Y-%m-%d)"
           git push
+
+      # Installed copies of depguard fetch this (src/advisory-update.ts). It runs after the
+      # precision gate, so it never carries data the gate rejected. The branch holds one
+      # commit, replaced every day, so the repository does not grow.
+      - name: Publish signed advisory update
+        env:
+          ADVISORY_SIGNING_KEY: ${{ secrets.ADVISORY_SIGNING_KEY }}
+        run: |
+          out="$RUNNER_TEMP/advisory-update"
+          node scripts/build-advisory-update.mjs --out "$out"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/advisory-update.index"
+          git --work-tree="$out" add -A
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -m "advisory update $(date -u +%Y-%m-%dT%H:%MZ)")
+          git push --force origin "$commit:refs/heads/advisory-update"
