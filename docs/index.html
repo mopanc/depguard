@@ -394,7 +394,7 @@
       <h2>What to do after an EXPOSED</h2>
       <p class="intro">depguard prints these steps for your case, in order. The short version:</p>
       <ol class="doc-steps">
-        <li><h3>Assume the machine is compromised</h3><p>If the version was installed or downloaded, it may have run. Do the credential steps from a different, clean device where you can.</p></li>
+        <li><h3>Assume the machine is compromised</h3><p>If the version was installed or downloaded, it may have run. <b>Disconnect it from the network before you revoke anything,</b> and do the next steps from a different, clean device: some npm worms leave a process running that erases the home folder when a stolen token is revoked.</p></li>
         <li><h3>Rotate every credential it could reach</h3><p>npm tokens (<code>npm token list</code>, then revoke), GitHub tokens and SSH keys, cloud credentials and the secrets in <code>.env</code> files.</p></li>
         <li><h3>Check your accounts</h3><p>Repositories, workflows, deploy keys or OAuth apps on GitHub you did not create, and recent npm publishes of packages you maintain.</p></li>
         <li><h3>Clean each affected project</h3><p>Move to a version outside the malicious range, delete <code>node_modules</code>, reinstall with <code>npm ci --ignore-scripts</code>, then clear the cache: <code>npm cache clean --force</code>.</p></li>
