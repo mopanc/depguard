@@ -711,6 +711,8 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
               roots: paths,
               includeGlobal: args.includeGlobal !== false,
               includeCache: args.includeCache !== false,
+              // The answer goes to an AI model: kinds and counts, not variable names.
+              secretNames: false,
               ...(typeof args.maxDepth === 'number' ? { maxDepth: args.maxDepth } : {}),
             })
             return success(req.id, toolResult('depguard_exposure', result))
