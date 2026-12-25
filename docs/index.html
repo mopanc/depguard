@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>depguard: was your machine hit by an npm supply-chain attack?</title>
-  <meta name="description" content="Check every project, global install and the npm cache on your machine for known-malicious npm package versions in seconds: npx depguard-cli@latest exposure. 100,000+ malicious packages including hijacked releases like debug@4.4.2. Also a pre-install guard, a pre-open repo audit against fake-interview malware, and an MCP server for Claude, Cursor and Windsurf. Free, open source, zero dependencies.">
+  <meta name="description" content="Check every project, global install and the npm cache on your machine for known-malicious npm package versions in seconds: npx depguard-cli@latest exposure. 112,000+ known-malicious packages including hijacked releases like debug@4.4.2. Also a pre-install guard, a pre-open repo audit against fake-interview malware, and an MCP server for Claude, Cursor and Windsurf. Free, open source, zero dependencies.">
   <meta name="keywords" content="npm malware scanner, npm supply chain attack, was I affected, compromised npm package, Shai-Hulud, npm worm, hijacked npm package, check installed packages for malware, lockfile scanner, npm cache, incident response, fake interview malware, VS Code tasks.json malware, MCP server, npm security, AI coding agent, Claude MCP, Cursor MCP, SBOM, CycloneDX, depguard">
   <meta name="author" content="Jorge Morais">
   <meta name="google-site-verification" content="H3bPC41rp0o2b0hXZs4fkiIfxHB9lZcO4-b75oXR6Dk">
@@ -19,7 +19,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="depguard: was your machine hit by an npm supply-chain attack?">
-  <meta property="og:description" content="Run npx depguard-cli@latest exposure to check every lock file, global install and the npm cache on your machine against 100,000+ known-malicious npm packages. Exact version matches, every location, what to rotate.">
+  <meta property="og:description" content="Run npx depguard-cli@latest exposure to check every lock file, global install and the npm cache on your machine against 112,000+ known-malicious npm packages. Exact version matches, every location, what to rotate.">
   <meta property="og:url" content="https://depguard.dev/">
   <meta property="og:site_name" content="depguard">
   <meta property="og:image" content="https://depguard.dev/og-image.png">
@@ -32,7 +32,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="depguard: was your machine hit by an npm supply-chain attack?">
-  <meta name="twitter:description" content="Run npx depguard-cli@latest exposure to check every lock file, global install and the npm cache on your machine against 100,000+ known-malicious npm packages. Exact version matches, every location, what to rotate.">
+  <meta name="twitter:description" content="Run npx depguard-cli@latest exposure to check every lock file, global install and the npm cache on your machine against 112,000+ known-malicious npm packages. Exact version matches, every location, what to rotate.">
   <meta name="twitter:image" content="https://depguard.dev/og-image.png">
   <meta name="twitter:image:alt" content="depguard: was your machine hit by an npm supply-chain attack? npx depguard-cli@latest exposure">
 
@@ -51,7 +51,7 @@
     "applicationCategory": "DeveloperApplication",
     "applicationSubCategory": "Security Tool",
     "operatingSystem": "Cross-platform (Node.js 18+)",
-    "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. CLI and MCP server with 16 tools. Zero dependencies.",
+    "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. Also audits the MCP servers your AI tools start and checks every install in Claude Code (plugin or hook), with signed daily database updates. CLI and MCP server with 16 tools. Zero dependencies, no telemetry.",
     "url": "https://depguard.dev",
     "downloadUrl": "https://www.npmjs.com/package/depguard-cli",
     "softwareVersion": "1.21.0",
@@ -76,9 +76,12 @@
     "featureList": [
       "Exposure scan: checks every lock file, global install and the npm download cache for known-malicious npm package versions, with locations, install evidence and remediation steps",
       "Workspace auto-exec surface audit: pre-open repo scan that detects files which execute automatically on IDE open (VS Code tasks runOn:folderOpen, devcontainer lifecycle commands, .envrc, JetBrains run configs, Makefile default target, .gitattributes filter drivers, committed git hooks). Defense against fake-interview / take-home-test malware campaigns.",
-      "Known-malicious packages database: 100,000+ npm packages from GitHub malware advisories plus hijacked releases of legitimate packages such as debug, color, eslint-config-prettier, ua-parser-js and event-stream",
+      "Known-malicious packages database: 112,000+ npm packages from GitHub malware advisories plus hijacked releases of legitimate packages such as debug, color, eslint-config-prettier, ua-parser-js and event-stream, with signed daily updates (Ed25519, SHA-256 pinned deltas)",
+      "MCP server audit: checks the MCP servers configured for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI for malware, the wrong package, unpinned versions, plain-text keys and plain HTTP",
+      "Early-warning release signals: compares a new release with the package's own history (provenance, install script, publisher, injected code) and reports facts, never a verdict",
+      "Claude Code plugin and install hook: every npm, pnpm, yarn and bun install is checked before it runs",
       "AI Code Review: detects console.logs, empty catch blocks, broken imports, orphan files, abandoned TODOs left by AI agents",
-      "Local usage statistics: tracks calls, tokens saved, threats blocked (data never leaves the machine)",
+      "Local usage statistics: tracks calls, estimated tokens saved and threats blocked (data never leaves the machine, no telemetry)",
       "Comment-aware code analysis: strips comments before scanning, eliminates false positives from documentation URLs",
       "Lock file parsing for npm, pnpm, Yarn and Bun, including nested and duplicated copies",
       "Pre-install guardian: verify, audit, allow/warn/block before every npm install (AI-initiated or user-requested)",
@@ -108,7 +111,7 @@
       {"@type": "Question", "name": "Was I affected by the debug and color npm compromise of September 2025?",
        "acceptedAnswer": {"@type": "Answer", "text": "Only if a project, a global install or your npm cache contains one of the hijacked versions, such as debug 4.4.2 or color 5.0.1. npx depguard-cli@latest exposure checks all three in one run. Other versions of those packages are not affected."}},
       {"@type": "Question", "name": "Does depguard send my code or dependency list anywhere?",
-       "acceptedAnswer": {"@type": "Answer", "text": "No. The exposure scan runs locally against a bundled database of known-malicious packages. Nothing about your projects leaves your machine."}},
+       "acceptedAnswer": {"@type": "Answer", "text": "No. The exposure scan runs locally against the database that ships with the package, plus a signed daily update that is the same file for everyone and carries nothing about your projects (DEPGUARD_OFFLINE=1 turns it off). Nothing about your projects leaves your machine."}},
       {"@type": "Question", "name": "Will depguard flag clean versions of a package that was once compromised?",
        "acceptedAnswer": {"@type": "Answer", "text": "No. It only matches the exact versions listed in an advisory. Every database update is tested against known-clean versions and the most popular npm packages before it ships."}},
       {"@type": "Question", "name": "How is depguard different from npm audit?",
@@ -182,19 +185,19 @@
         <div class="place">
           <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><rect class="w" x="40" y="14" width="56" height="70" rx="4"/><path class="o" d="M30 10 H86 V82 L79 77 L72 82 L65 77 L58 82 L51 77 L44 82 L37 77 L30 82 Z"/><path class="o" d="M40 26 H76 M40 36 H70 M40 46 H74"/><path class="kl" d="M40 58 H64"/><circle class="k" cx="96" cy="66" r="15"/><path class="ko" d="M89 66 L94 71 L103 61"/></svg>
           <h3>Was my machine hit?</h3>
-          <p>Every lock file under your home folder, global installs and the npm download cache, matched by exact version against 100,000+ known-malicious npm versions.</p>
+          <p>Every lock file under your home folder, global installs and the npm download cache, matched by exact version against 112,000+ known-malicious npm packages.</p>
           <div class="path">depguard-cli exposure</div>
         </div>
         <div class="place">
           <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><circle class="w" cx="72" cy="52" r="32"/><circle class="o" cx="64" cy="48" r="32"/><path class="o" d="M32 48 H96 M64 16 C50 30 50 66 64 80 M64 16 C78 30 78 66 64 80"/><rect class="k" x="86" y="60" width="34" height="24" rx="5"/><path class="ko" d="M93 69 L98 73 L93 77 M102 77 H110"/></svg>
           <h3>Are my AI tools safe?</h3>
-          <p>The MCP servers of Claude Code, Cursor, VS Code, Windsurf and Gemini CLI: malware, the wrong package, unpinned versions, keys in plain text. Each with the exact fix.</p>
+          <p>The MCP servers of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI: malware, the wrong package, unpinned versions, keys in plain text. Each with the exact fix.</p>
           <div class="path">depguard-cli mcp</div>
         </div>
         <div class="place">
           <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><rect class="w" x="30" y="38" width="76" height="50" rx="6"/><path class="o" d="M22 30 H98 V44 H22 Z"/><path class="o" d="M26 44 V82 H94 V44"/><path class="o" d="M50 58 H70"/><rect class="k" x="44" y="12" width="30" height="22" rx="3"/><path class="ko" d="M51 20 H67 M51 26 H61"/></svg>
           <h3>What about the next install?</h3>
-          <p>In Claude Code, every install is checked before it runs. Malware is blocked, risky packages ask you first, everything else stays silent.</p>
+          <p>In Claude Code, every install is checked before it runs. Malware is blocked, risky packages ask you first, everything else stays silent. Install the hook alone, or the Claude Code plugin for the hook and the MCP tools together.</p>
           <div class="path">depguard-cli hook install</div>
         </div>
       </div>
@@ -222,7 +225,7 @@
       <div class="faq">
         <details open>
           <summary>How do I check if my machine was affected by an npm supply-chain attack?</summary>
-          <p>Run <code>npx depguard-cli@latest exposure</code>. It reads every lock file under your home directory, your global installs and the npm download cache, and reports any exact version known to be malicious, where it is, and what to rotate. On a typical developer laptop it takes about 15 seconds.</p>
+          <p>Run <code>npx depguard-cli@latest exposure</code>. It reads every lock file under your home directory, your global installs and the npm download cache, and reports any exact version known to be malicious, where it is, and what to rotate. It runs locally, in a single pass.</p>
         </details>
         <details>
           <summary>Was I affected by the debug and color compromise of September 2025?</summary>
@@ -230,7 +233,7 @@
         </details>
         <details>
           <summary>Does depguard send my dependency list anywhere?</summary>
-          <p>No. The scan runs against a database bundled with the package. Nothing about your projects leaves your machine.</p>
+          <p>No. The scan runs locally against the database that ships with the package, plus a signed daily update that is the same file for everyone and carries nothing about your projects (<code>DEPGUARD_OFFLINE=1</code> turns it off). Nothing about your projects leaves your machine.</p>
         </details>
         <details>
           <summary>Will it flag clean versions of a package that was once compromised?</summary>
@@ -245,7 +248,7 @@
     </section>
 
     <div class="closing">
-      <h2>Fifteen seconds to know for sure</h2>
+      <h2>One command to know for sure</h2>
       <p class="intro">Run it now, and again the next time an npm attack makes the news.</p>
       <div class="actions">
         <div class="run">
@@ -286,7 +289,11 @@
       <div class="term setup-term">
         <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>setup: choose your agent</span></div>
         <div class="term-body">
-<pre><span class="t-comment">// Claude Code: check every install, no context cost</span>
+<pre><span class="t-comment">// Claude Code plugin: the install hook and the MCP tools, one step</span>
+<span class="t-prompt">&gt;</span> <span class="t-cmd">/plugin install depguard --marketplace mopanc/depguard#plugin</span>
+
+<span class="t-comment">// Or set them up separately (not both):</span>
+<span class="t-comment">// Claude Code: check every install, no context cost</span>
 <span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install</span>
 
 <span class="t-comment">// Claude Code: security tools for the agent</span>
@@ -831,7 +838,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <div id="ranking-threats" class="ranking-threats" hidden>
       <h2 class="ranking-threats-title">Critical threats</h2>
-      <p class="ranking-threats-desc">Packages flagged as compromised or with critically low security scores. These should not be installed in any project.</p>
+      <p class="ranking-threats-desc">Packages with an official malware advisory, or with critically low security scores. Review before installing.</p>
       <div id="ranking-threats-list" class="ranking-threats-grid"></div>
     </div>
 
@@ -891,7 +898,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <div class="page-head">
       <div class="label">Early warning</div>
-      <h1 class="rise">Hijacked releases stopped at install, before the advisory</h1>
+      <h1 class="rise">Unusual releases flagged at install, before the advisory</h1>
       <p class="lede rise rise-2">A hijacked release of a popular package usually stays online for hours before an advisory exists. depguard does not wait for one. When a package is about to be installed, it compares that release with the package's previous ten and asks you first if it changed the way hijacked releases change.</p>
     </div>
 
@@ -1012,17 +1019,17 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <div class="places">
         <div class="place">
           <h3>A minha máquina foi atingida?</h3>
-          <p>Todos os lock files da tua pasta pessoal, as instalações globais e a cache do npm, comparados versão a versão com mais de 100 000 versões npm maliciosas conhecidas.</p>
+          <p>Todos os lock files da tua pasta pessoal, as instalações globais e a cache do npm, comparados versão a versão com mais de 112 000 pacotes npm maliciosos conhecidos.</p>
           <div class="path">depguard-cli exposure</div>
         </div>
         <div class="place">
           <h3>As minhas ferramentas de IA são seguras?</h3>
-          <p>Os servidores MCP do Claude Code, Cursor, VS Code, Windsurf e Gemini CLI: malware, o pacote errado, versões não fixas, chaves escritas em texto. Cada um com a correção exata.</p>
+          <p>Os servidores MCP do Claude Code, Claude Desktop, Cursor, VS Code, Windsurf e Gemini CLI: malware, o pacote errado, versões não fixas, chaves escritas em texto. Cada um com a correção exata.</p>
           <div class="path">depguard-cli mcp</div>
         </div>
         <div class="place">
           <h3>E a próxima instalação?</h3>
-          <p>No Claude Code, cada instalação é verificada antes de correr. Malware é bloqueado, pacotes de risco perguntam-te primeiro, o resto passa em silêncio.</p>
+          <p>No Claude Code, cada instalação é verificada antes de correr. Malware é bloqueado, pacotes de risco perguntam-te primeiro, o resto passa em silêncio. Instala só o hook, ou o plugin do Claude Code, que traz o hook e as ferramentas MCP juntos.</p>
           <div class="path">depguard-cli hook install</div>
         </div>
       </div>
@@ -1050,11 +1057,15 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <div class="faq">
         <details open>
           <summary>Como sei se a minha máquina foi afetada por um ataque à cadeia de fornecimento do npm?</summary>
-          <p>Corre <code>npx depguard-cli@latest exposure</code>. Lê todos os lock files da tua pasta pessoal, as instalações globais e a cache de downloads do npm, e indica qualquer versão exata conhecida como maliciosa, onde está e que credenciais trocar. Num portátil normal demora cerca de 15 segundos.</p>
+          <p>Corre <code>npx depguard-cli@latest exposure</code>. Lê todos os lock files da tua pasta pessoal, as instalações globais e a cache de downloads do npm, e indica qualquer versão exata conhecida como maliciosa, onde está e que credenciais trocar. Corre localmente, numa só passagem.</p>
+        </details>
+        <details>
+          <summary>Fui afetado pelo ataque ao debug e ao color de setembro de 2025?</summary>
+          <p>Só se um projeto, uma instalação global ou a cache do npm tiver uma das versões sequestradas, como o debug 4.4.2 ou o color 5.0.1. O comando acima verifica os três de uma vez. As outras versões desses pacotes não foram afetadas.</p>
         </details>
         <details>
           <summary>O depguard envia a minha lista de dependências para algum lado?</summary>
-          <p>Não. A análise usa uma base de dados que vem com o pacote. Nada sobre os teus projetos sai da tua máquina.</p>
+          <p>Não. A análise corre localmente contra a base de dados que vem com o pacote e uma atualização diária assinada, igual para todos e sem nada sobre os teus projetos (<code>DEPGUARD_OFFLINE=1</code> desliga-a). Nada sobre os teus projetos sai da tua máquina.</p>
         </details>
         <details>
           <summary>Vai assinalar versões limpas de um pacote que já foi comprometido?</summary>
@@ -1069,7 +1080,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
     </section>
 
     <div class="closing">
-      <h2>Quinze segundos para teres a certeza</h2>
+      <h2>Um comando para teres a certeza</h2>
       <p class="intro">Corre-o agora, e outra vez da próxima vez que um ataque ao npm for notícia.</p>
       <div class="actions">
         <div class="run">
@@ -1085,7 +1096,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <div class="page-head">
       <div class="label">Alerta precoce</div>
-      <h1 class="rise">Versões sequestradas travadas na instalação, antes do aviso oficial</h1>
+      <h1 class="rise">Versões invulgares assinaladas na instalação, antes do aviso oficial</h1>
       <p class="lede rise rise-2">Uma versão sequestrada de um pacote popular costuma ficar horas no ar antes de existir um aviso oficial. O depguard não espera por ele. Quando um pacote vai ser instalado, compara essa versão com as dez anteriores do mesmo pacote e pergunta-te primeiro se mudou da forma como as versões sequestradas mudam.</p>
     </div>
 

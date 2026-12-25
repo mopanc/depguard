@@ -6,7 +6,9 @@
 
 ## What is depguard?
 
-depguard is an MCP server that provides real-time npm security auditing. It gives you 12 tools to check vulnerabilities, supply chain attacks, license compliance, maintenance health, package quality, and to generate CycloneDX 1.6 SBOMs — before installing any dependency.
+depguard is an MCP server for npm security. It answers whether a machine was hit by known npm malware (112,000+ known-malicious packages, updated daily), checks the MCP servers your AI tools start, and checks packages before they are installed: vulnerabilities, supply-chain signals, license compliance, maintenance health and quality. It also generates CycloneDX 1.6 SBOMs.
+
+It has 16 tools. Six are listed by default to keep the context small: `depguard_guard`, `depguard_should_use`, `depguard_audit_project`, `depguard_audit_workspace`, `depguard_exposure` and `depguard_mcp_audit`. The other ten are callable by name, or listed when the server starts with `--mcp --all-tools`.
 
 ## When to use depguard
 
@@ -22,6 +24,23 @@ depguard is an MCP server that provides real-time npm security auditing. It give
 - The user asks about security or vulnerabilities in their project
 
 ## Available MCP Tools
+
+### `depguard_guard`: before any install.
+
+Call this before `npm`, `yarn`, `pnpm` or `bun` installs or adds a package, whether the user asked for it or you chose it. It checks that the package exists, lookalike names, known malware, vulnerabilities and unusual recent releases.
+
+**Input:** `{ "name": "lodash@4.17.21" }`
+**Returns:** `allow`, `warn` or `block`. On `warn` or `block`, tell the user before installing.
+
+### `depguard_exposure`: was this machine hit?
+
+Call this when the user asks whether they were affected by an npm attack. It matches every lock file, global install and the npm cache against the known-malicious database, by exact version, and says where each match is and what to rotate.
+
+**Input:** `{}` (all fields optional; `paths` defaults to the home folder)
+
+### `depguard_mcp_audit`: are the MCP servers safe?
+
+Call this when the user adds an MCP server or asks whether their AI tools are safe. It reads the MCP configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI and reports malware, the wrong package, unpinned versions, plain-text keys and plain HTTP, each with the exact fix.
 
 ### 1. `depguard_should_use` — Primary tool. Start here.
 
@@ -103,6 +122,8 @@ Call this when the user asks for an SBOM, a Software Bill of Materials, a Cyclon
 
 | Situation | Tool to use |
 |-----------|-------------|
+| "Was I hit by this npm attack?" | `depguard_exposure` |
+| "Are my MCP servers safe?" | `depguard_mcp_audit` |
 | "I need X functionality" | `depguard_should_use` |
 | "Install package Y" | `depguard_guard` |
 | "I just cloned a repo, safe to open?" | `depguard_audit_workspace` |
@@ -167,7 +188,9 @@ User names a specific package
 
 Every depguard response includes a short `tokenSavings` field. Mention it when relevant:
 - `saved`: tokens saved compared with equivalent manual research
-- `percentSaved`: percentage saved (typically 95-99%)
+- `percentSaved`: percentage saved
+
+Both are estimates, not measurements.
 
 ## Best Practices
 
@@ -180,9 +203,20 @@ Every depguard response includes a short `tokenSavings` field. Mention it when r
 
 ## Setup
 
+In Claude Code (2.1.275 or later), the plugin installs the install hook and the MCP tools in one step:
+
+```
+/plugin install depguard --marketplace mopanc/depguard#plugin
+```
+
+Or set them up separately (use the plugin or these commands, not both):
+
 ```bash
-# Claude Code
-claude mcp add depguard -- npx -y depguard-cli --mcp
+# Claude Code: check every install before it runs, no context cost
+npx depguard-cli@latest hook install
+
+# Claude Code: the MCP tools
+claude mcp add --scope user depguard -- npx -y depguard-cli --mcp
 
 # Any MCP client (Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code)
 # Add to your MCP config:

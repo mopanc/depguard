@@ -10,11 +10,12 @@ npx depguard-cli@latest exposure
 
 ```
 depguard exposure scan
-  Scanned:     143 lock files, 816 global packages, 167 cached tarballs (14530 distinct versions)
+  Scanned:     143 lock files, 816 global packages, 167 cached tarballs (14,530 distinct versions)
   Under:       /Users/you
-  Advisory DB: 2026-10-15 (34952 known-malicious packages)
+  Advisory DB: 2026-12-25 (112,285 known-malicious packages)
 
-  OK  No known-malicious package versions found.
+  CLEAN  This machine is not affected by any known npm malware.
+         None of the 14,530 package versions found matches a known-malicious one.
 ```
 
 When something is found, every location is listed with the evidence and the steps to take:
@@ -51,6 +52,12 @@ depguard exposes 16 [MCP](https://modelcontextprotocol.io/) tools over stdio. Ad
 **Light on context.** A tool list is sent to the model in every session, used or not. depguard lists the 6 security tools by default (about 1,100 tokens); the other 10 stay callable and are named in the server instructions. Start it with `--mcp --all-tools` to list all 16.
 
 **Even lighter: the Claude Code hook.** `npx depguard-cli@latest hook install` checks every `npm`, `pnpm`, `yarn` and `bun` install (and `npx -y`) before Claude Code runs it, with no context cost at all. It stays silent unless a version is known to be malicious (the install is blocked) or a package is risky: not on the registry, a lookalike name, critical or high vulnerabilities, a suspicious install script, an unusual recent release (you are asked). Low scores and deprecation never interrupt. Any error lets the command run. `hook uninstall` removes it; `--project` writes to `.claude/settings.json` in the current folder instead of your user settings. Without the hook, the MCP server in Claude Code mentions it once per session, in the first `depguard_guard` answer, and tells the model not to install it without asking you.
+
+**Setup, Claude Code plugin** (Claude Code 2.1.275 or later): the install hook and the MCP tools in one step, pinned to the same version and updated with the plugin. Use the plugin or the manual commands below, not both.
+
+```
+/plugin install depguard --marketplace mopanc/depguard#plugin
+```
 
 **Setup, Claude Code one-liner:**
 
@@ -102,7 +109,7 @@ Every MCP response includes a short `tokenSavings` field with the LLM tokens sav
 
 The step-by-step estimate stays out of the response (it was longer than most answers) and is kept in the local stats instead.
 
-Automatic, no configuration. Lets teams quantify the LLM cost reduction of routing dependency questions through depguard instead of free-text web research.
+Automatic, no configuration. It is an estimate, not a measurement: it gives teams a rough idea of the LLM cost of routing dependency questions through depguard instead of free-text web research.
 
 ## CLI
 

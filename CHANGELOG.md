@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **One set of facts everywhere.** The site, README, `llms.txt`, `AGENT-SKILL.md`, `REFERENCE.md`, the npm description, the MCP Registry description and the `depguard_exposure` tool description now say the same thing: 112,000+ known-malicious npm packages (was 100,000+, or 35k in an old example), 16 tools with 6 listed, the Claude Code plugin as the first setup option, the MCP server audit and the signed daily updates. The privacy answer now mentions the signed daily update. Unmeasured claims were removed ("about 15 seconds", "typically 95-99%" token savings, "stopped at install"), and a low score is no longer described as "should not be installed". `AGENT-SKILL.md` documents `guard`, `exposure` and `mcp_audit`, which were missing. Portuguese home page: the September 2025 debug/color question was added.
+
 ## [1.21.0] - 2026-12-24
 
 ### Added
