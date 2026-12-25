@@ -275,7 +275,7 @@ h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; }
 .rank-head div { display: flex; flex-direction: column; }
 .rank-head b { font-family: var(--serif); font-weight: 500; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .rank-head span { font-size: .8rem; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: .06em; }
-.rank-head .ok b { color: var(--accent); } .rank-head .warn b { color: var(--warn); } .rank-head .bad b { color: var(--alarm); }
+.rank-head .ok b { color: var(--clean); } .rank-head .warn b { color: var(--warn); } .rank-head .bad b { color: var(--alarm); }
 .rank-head .date b { font-family: var(--sans); font-size: 1.05rem; line-height: 1.9; }
 .rank-table, .table-wrap { margin-top: 16px; overflow-x: auto; }
 .rank-table table, .table-wrap table { width: 100%; border-collapse: collapse; min-width: 560px; font-variant-numeric: tabular-nums; }
@@ -511,7 +511,8 @@ h3 { font-weight: 600; letter-spacing: -0.01em; }
 a:focus:not(:focus-visible), button:focus:not(:focus-visible) { outline: none; }
 nav.top a.btn { background: var(--accent); color: var(--accent-ink); }
 .copy { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.copy:hover, nav.top a.btn:hover { background: var(--accent-deep); }
+.ask button { background: var(--accent); color: var(--accent-ink); }
+.copy:hover, nav.top a.btn:hover, .ask button:hover { background: var(--accent-deep); }
 .run { padding: 6px 6px 6px 16px; }
 .place { border: 1px solid var(--line); background: var(--paper); }
 .place .mark { width: 34px; height: 4px; border-radius: 2px; background: var(--accent); }

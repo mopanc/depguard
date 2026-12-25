@@ -1741,7 +1741,7 @@ function renderRankingRows(pageItems) {
     return;
   }
   body.innerHTML = pageItems.map(p => {
-    const scoreColor = p.score >= 60 ? 'var(--accent)' : p.score >= 40 ? 'var(--orange)' : 'var(--red)';
+    const scoreColor = p.score >= 60 ? 'var(--green)' : p.score >= 40 ? 'var(--orange)' : 'var(--red)';
     const barPct = Math.min(p.score, 100);
 
     // Trend indicator: rank change
@@ -1766,7 +1766,7 @@ function renderRankingRows(pageItems) {
 
     // Vulns
     const totalVulns = p.vulns.critical + p.vulns.high + p.vulns.moderate + p.vulns.low;
-    let vulnStr = '<span style="color:var(--accent)">0</span>';
+    let vulnStr = '<span style="color:var(--green)">0</span>';
     if (totalVulns > 0) {
       const parts = [];
       if (p.vulns.critical) parts.push(`<span style="color:var(--red)">${p.vulns.critical}C</span>`);
@@ -1964,13 +1964,13 @@ function renderPkgModal(name, d) {
   const body = document.getElementById('pkg-modal-body');
 
   const score = d.score ?? 0;
-  const scoreColor = score >= 60 ? 'var(--accent)' : score >= 40 ? 'var(--orange)' : 'var(--red)';
+  const scoreColor = score >= 60 ? 'var(--green)' : score >= 40 ? 'var(--orange)' : 'var(--red)';
   const barPct = Math.min(score, 100);
 
   // Vulnerabilities detail
   const v = d.vulns || {};
   const totalVulns = (v.critical||0) + (v.high||0) + (v.moderate||0) + (v.low||0);
-  let vulnHtml = '<span style="color:var(--accent)">No known vulnerabilities</span>';
+  let vulnHtml = '<span style="color:var(--green)">No known vulnerabilities</span>';
   if (totalVulns > 0) {
     const parts = [];
     if (v.critical) parts.push(`<span class="modal-vuln-badge" style="background:var(--red);color:var(--paper)">${v.critical} Critical</span>`);
@@ -1981,19 +1981,19 @@ function renderPkgModal(name, d) {
   }
 
   // License
-  const licCompat = d.licenseCompatible === true ? '<span style="color:var(--accent)">Compatible with MIT</span>'
+  const licCompat = d.licenseCompatible === true ? '<span style="color:var(--green)">Compatible with MIT</span>'
     : d.licenseCompatible === false ? '<span style="color:var(--orange)">Incompatible with MIT</span>'
     : '<span style="color:var(--muted)">Unknown compatibility</span>';
 
   // Maintenance
   const maint = d.deprecated ? '<span style="color:var(--orange)">Deprecated</span>'
-    : d.lastPublish ? (daysSince(d.lastPublish) < 365 ? '<span style="color:var(--accent)">Active</span>' : '<span style="color:var(--orange)">Stale</span>')
+    : d.lastPublish ? (daysSince(d.lastPublish) < 365 ? '<span style="color:var(--green)">Active</span>' : '<span style="color:var(--orange)">Stale</span>')
     : '<span style="color:var(--muted)">Unknown</span>';
 
   // Scripts
   const scripts = d.scripts?.hasInstallScripts
     ? `<span style="color:var(--orange)">${d.scripts.risks?.length || 0} risk(s) detected</span>`
-    : '<span style="color:var(--accent)">No install scripts</span>';
+    : '<span style="color:var(--green)">No install scripts</span>';
 
   // Code analysis
   const code = d.codeAnalysis
