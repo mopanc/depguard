@@ -366,7 +366,7 @@
     <section id="ci" style="padding-top:72px">
       <div class="label">In CI</div>
       <h2>Run it on every push</h2>
-      <p class="intro">Fail the build when a lock file holds a known-malicious version, and send dependency findings to the GitHub Security tab. Pin the version in CI, so a new release never changes a build by surprise.</p>
+      <p class="intro">The <a href="https://github.com/marketplace/actions/depguard-npm-malware-and-install-safety" rel="noopener">depguard GitHub Action</a> fails the build when a lock file holds a known-malicious version, shows the install settings to fix in the job summary, and can send dependency findings to the GitHub Security tab. No token or account.</p>
       <div class="term setup-term">
         <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>.github/workflows/depguard.yml</span></div>
         <div class="term-body">
@@ -374,22 +374,19 @@
 <span class="t-key">on</span>: [push, pull_request]
 <span class="t-key">permissions</span>:
   <span class="t-key">contents</span>: read
-  <span class="t-key">security-events</span>: write
+  <span class="t-key">security-events</span>: write   <span class="t-comment"># only for sarif: true</span>
 <span class="t-key">jobs</span>:
   <span class="t-key">depguard</span>:
     <span class="t-key">runs-on</span>: ubuntu-latest
     <span class="t-key">steps</span>:
       - <span class="t-key">uses</span>: actions/checkout@v4
-      - <span class="t-key">uses</span>: actions/setup-node@v4
-        <span class="t-key">with</span>: { <span class="t-key">node-version</span>: 22 }
-      <span class="t-comment"># Fails the job (exit 2) if a lock file holds a known-malicious version</span>
-      - <span class="t-key">run</span>: <span class="t-str">npx -y depguard-cli@1.22.0 exposure . --skip-global --skip-cache</span>
-      <span class="t-comment"># Findings to the Security tab, without failing the job</span>
-      - <span class="t-key">run</span>: <span class="t-str">mkdir -p sarif &amp;&amp; npx -y depguard-cli@1.22.0 audit-project package.json --format sarif -o sarif/project.sarif || true</span>
-      - <span class="t-key">uses</span>: github/codeql-action/upload-sarif@v3
-        <span class="t-key">with</span>: { <span class="t-key">sarif_file</span>: sarif }</pre>
+      - <span class="t-key">uses</span>: mopanc/depguard-action@v1
+        <span class="t-key">with</span>:
+          <span class="t-key">sarif</span>: true          <span class="t-comment"># findings to the Security tab</span>
+          <span class="t-key">fail-on-check</span>: true  <span class="t-comment"># also fail on install settings to fix</span></pre>
         </div>
       </div>
+      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.22.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.22.0 check</code> exits with 1 when an install setting needs fixing.</p>
     </section>
 
     <section id="hit" style="padding-top:72px">
