@@ -7,19 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-- **`depguard check` on a folder that is not a JavaScript project** (no `package.json` and no lock file) no longer reports npm settings as gaps: it says there is nothing to check.
+## [1.22.0] - 2026-12-25
 
 ### Added
 - **`depguard check`:** is this project set up to resist a supply-chain attack? It reads the project's files and reports, as facts with a one-line fix each: whether the lock file is committed, whether npm, pnpm, yarn or bun waits before installing brand-new releases, whether dependencies can run install scripts, whether CI installs with `npm ci`, and whether Claude Code checks installs. No network, nothing changed; exit code 1 when there is something to fix.
 - **The hook's questions now carry what you need to decide.** A lookalike name comes with the package's downloads and first publish date and the package you probably meant; vulnerabilities with the worst advisory, its fixed version and link; a suspicious install script with what it does; each with what to do. A package with more than 50,000 weekly downloads and over a year on npm is no longer asked about as a typosquat (for example `tsc`, one letter from `tsx`).
-- **Wait for new releases.** `guard`, the Claude Code hook and the MCP tool now hold back a release published less than 24 hours ago, the window in which most hijacked releases (chalk/debug, nx, Shai-Hulud) were caught and pulled. It is reported as a fact with the newest older stable version to pin, never as suspicious. The hook asks before installing; `--block` refuses. A release that fixes critical or high vulnerabilities of the previous version is exempt. Set the wait with `--min-age 3d` or `DEPGUARD_MIN_AGE` (`0` turns it off), and exempt your own packages with `DEPGUARD_MIN_AGE_EXCLUDE`. On 70 popular packages, 24 hours held back about 1 install in 25.
-
-### Docs
-- **The site's Docs page now covers using depguard, not only connecting it:** start in three steps, the commands with their exit codes, a ready GitHub Actions workflow, what to do after an EXPOSED, how to update and remove each setup, every network request depguard makes, and common problems. The privacy answer on the home page is now exact: the exposure scan sends nothing about your projects, while package checks ask npm and GitHub about the package names being checked, as `npm audit` does.
+- **Wait for new releases.** `guard`, the Claude Code hook and the MCP tool now hold back a release published less than 24 hours ago, the window in which most hijacked releases (chalk/debug, nx, Shai-Hulud) were caught and pulled. It is reported as a fact with the newest older stable version to pin, never as suspicious. The hook asks before installing; `--block` refuses. A release that fixes critical or high vulnerabilities of the previous version is exempt. Set the wait with `--min-age 3d` or `DEPGUARD_MIN_AGE` (`0` turns it off), and exempt your own packages with `DEPGUARD_MIN_AGE_EXCLUDE`. Over 30 days on the 173 popular packages depguard watches, a 24-hour wait applied to about 1 install in 23.
 
 ### Changed
 - **New look for depguard.dev.** European blue (#003399) on white, IBM Plex Sans instead of the serif headlines, and a new logo: a verified list, a lock file seen from above with its last entry checked. The home page opens on the real result (CLEAN, or EXPOSED with the toggle), followed by a numbers band and a "Made in Portugal, built for European rules" section (local scans, CRA-ready SBOM, verifiable releases, open source). The footer keeps the colours of Portugal and now says "Made in Portugal, in the European Union". New favicon and social image. Fonts are still served by the site itself (116 KB, no request to Google).
+
+### Fixed
+- **`depguard check` on a folder that is not a JavaScript project** (no `package.json` and no lock file) no longer reports npm settings as gaps: it says there is nothing to check.
+
+### Docs
+- **The site's Docs page now covers using depguard, not only connecting it:** start in three steps, the commands with their exit codes, a ready GitHub Actions workflow, what to do after an EXPOSED, how to update and remove each setup, every network request depguard makes, and common problems. The privacy answer on the home page is now exact: the exposure scan sends nothing about your projects, while package checks ask npm and GitHub about the package names being checked, as `npm audit` does.
 
 ## [1.21.1] - 2026-12-25
 

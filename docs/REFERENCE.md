@@ -196,7 +196,7 @@ Most hijacked npm releases (chalk/debug, nx, Shai-Hulud) were caught and pulled 
 
 The wait covers the packages an install command names. For the whole tree, turn on your package manager's own setting as well: `min-release-age` in `.npmrc` (npm 11.10 or later, in days), `minimumReleaseAge` (pnpm 10.16 or later, in minutes) or `npmMinimalAgeGate` (yarn 4.10 or later).
 
-Why 24 hours: on 70 popular packages on 25 December 2026, a 24-hour wait held back 3 latest releases (about 1 install in 25) and a 72-hour wait held back 10 (about 1 in 7).
+Why 24 hours: over the 30 days to 25 December 2026, on the 173 popular packages depguard watches, the latest release was inside a 24-hour wait 4.3% of the time (about 1 install in 23), and inside a 72-hour wait 10.5% of the time (about 1 in 10). A wait that asks too often gets turned off. Packages that publish almost daily are held most often (`@aws-sdk/client-s3`, `rollup`): exempt them with `DEPGUARD_MIN_AGE_EXCLUDE` if you trust them.
 
 Pre-install guardian in action:
 
