@@ -33,6 +33,7 @@ These apply to every item below. An item that cannot meet them does not ship.
 | 1.21 | Claude Code plugin | Shipped 2026-12-24 |
 | 1.22 | Post-quantum cryptography inventory (CBOM) | Next |
 | 1.23 | Incident response and the CRA pack | Planned |
+| 1.24 | depguard.dev in the languages of the EU | Planned |
 
 Version numbers moved: 1.19 to 1.21 shipped the install hook, signed updates and the plugin, which were not in the first plan, so the CBOM moved from 1.19 to 1.22 and incident response from 1.20 to 1.23.
 
@@ -143,6 +144,18 @@ Quantum computers that break today's public-key cryptography do not exist yet. T
 ### Cyber Resilience Act pack
 The CRA's vulnerability reporting obligations apply since 11 September 2026; most other requirements, including SBOMs, from 11 December 2027.
 - [ ] One command that produces the SBOM, the VEX statements and a vulnerability summary as a single bundle ready to hand over.
+
+## 1.24: depguard.dev in the languages of the EU
+
+Made in Portugal, built for European rules: the pages a new user reads should be in their language. The home page (with the FAQ), Docs, Early warning and Contact, in the 24 official languages of the EU. The changelog, articles and ranking stay in English, because they change every week.
+
+- [ ] **One source per language.** Today English and Portuguese sit side by side in one file, which does not scale to 24. Translated pages move to `site/i18n/<lang>/` (one HTML fragment per page plus `strings.json` for the menu, footer, titles, descriptions and the few strings set from JavaScript). A build script generates `docs/<lang>/index.html` and the redirects; `npm run check` fails if the generated files are out of date.
+- [ ] **No half-translated pages.** A test compares each translation with English: same sections, same anchors, same commands and links. A section added in English fails CI until every language has it.
+- [ ] **Links that stay in the reader's language.** Links to a translated page go to `/<lang>/...`; links to English-only pages go to English. `hreflang` on every page and the sitemap list each language version.
+- [ ] **A language menu** in the header, opening the same page in the chosen language.
+- [ ] **One glossary of security terms** per language (malware, lock file, advisory, exposure), so a term is never translated two ways.
+- [ ] **Honest about translation.** Pages translated with AI help say so and link to an issue for corrections. Portuguese is reviewed by the author.
+- [ ] First step: the new structure with English and Portuguese only, looking exactly as today. Then the other 22 languages.
 
 ---
 
