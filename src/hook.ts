@@ -8,7 +8,8 @@
  * - deny: the exact version is listed as malicious in an advisory (the only certainty);
  * - ask:  the package is not on the public registry (hallucinated name or a private
  *         package), a possible typosquat, critical or high vulnerabilities, suspicious install
- *         scripts, or an unusual recent release. The user decides;
+ *         scripts, an unusual recent release, or a release younger than the wait for new
+ *         releases (default 24 hours, DEPGUARD_MIN_AGE). The user decides;
  * - silent otherwise, and on any error or timeout (fail open: never break a workflow).
  *
  * Low quality scores and deprecation are not reasons to interrupt: they are not security.
@@ -20,6 +21,7 @@ import { dirname, join } from 'node:path'
 import { guard } from './guard.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
+import { formatAge, formatWait } from './release-age.js'
 import type { FetchFn, GuardResult } from './types.js'
 
 export interface InstallTarget { spec: string; name: string; version: string | null }
@@ -118,6 +120,10 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     if (r.auditSummary?.scriptAnalysisSuspicious) why.push('suspicious install script')
     if (r.releaseSignals?.level === 'review') {
       why.push(`unusual recent release, not confirmed as malicious (${r.releaseSignals.signals.map(s => s.fact).join('; ')})${r.releaseSignals.previous ? `; previous version ${r.releaseSignals.previous}` : ''}`)
+    }
+    const age = r.releaseAge
+    if (age?.tooNew && !age.fixesVulnerabilities) {
+      why.push(`${age.version} was published ${formatAge(age.ageHours)} ago, inside depguard's ${formatWait(age.minAgeHours)} wait for new releases (most hijacked releases are caught within hours)${age.previous ? `; pin ${target.name}@${age.previous} instead` : ''}`)
     }
     if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
   }

@@ -263,6 +263,55 @@ describe('verify with name@version', () => {
   })
 })
 
+describe('guard: release cooldown', () => {
+  const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString()
+  function cooldownPkg(latestAt: string) {
+    return {
+      ...FIXTURE_PKG,
+      'dist-tags': { latest: '2.5.0' },
+      time: { created: hoursAgo(9000), modified: latestAt, '2.4.0': hoursAgo(2000), '2.5.0': latestAt },
+      versions: {
+        '2.4.0': { name: 'test-lib', version: '2.4.0', license: 'MIT' },
+        '2.5.0': { name: 'test-lib', version: '2.5.0', license: 'MIT' },
+      },
+    }
+  }
+
+  it('warns on a release inside the wait, as a fact, with the version to pin', async () => {
+    const result = await guard('test-lib', { fetcher: createMockFetch({ 'registry.npmjs.org/test-lib': cooldownPkg(hoursAgo(3)) }) })
+    assert.equal(result.decision, 'warn')
+    assert.equal(result.releaseAge?.tooNew, true)
+    assert.equal(result.releaseAge?.previous, '2.4.0')
+    assert.ok(result.reasons.some(r => r.startsWith('Published 3 hours ago, inside the 24-hour wait') && r.includes('Pin test-lib@2.4.0')))
+    assert.ok(!result.reasons.some(r => r.endsWith('safe to install')))
+    assert.ok(!result.reasons.some(r => /malicious|suspicious/i.test(r)))
+  })
+
+  it('is silent once the release is older than the wait', async () => {
+    const result = await guard('test-lib', { fetcher: createMockFetch({ 'registry.npmjs.org/test-lib': cooldownPkg(hoursAgo(30)) }) })
+    assert.equal(result.decision, 'allow')
+    assert.equal(result.releaseAge?.tooNew, false)
+  })
+
+  it('minAgeHours 0 turns it off, and --block refuses a release inside the wait', async () => {
+    const fetcher = createMockFetch({ 'registry.npmjs.org/test-lib': cooldownPkg(hoursAgo(3)) })
+    assert.equal((await guard('test-lib', { fetcher, minAgeHours: 0 })).decision, 'allow')
+    clearCache()
+    assert.equal((await guard('test-lib', { fetcher, block: true })).decision, 'block')
+  })
+
+  it('packages in DEPGUARD_MIN_AGE_EXCLUDE are not held back', async () => {
+    process.env.DEPGUARD_MIN_AGE_EXCLUDE = 'test-lib'
+    try {
+      const result = await guard('test-lib', { fetcher: createMockFetch({ 'registry.npmjs.org/test-lib': cooldownPkg(hoursAgo(3)) }) })
+      assert.equal(result.decision, 'allow')
+      assert.equal(result.releaseAge, null)
+    } finally {
+      delete process.env.DEPGUARD_MIN_AGE_EXCLUDE
+    }
+  })
+})
+
 describe('guard: release signals', () => {
   const now = Date.now()
   const daysAgo = (d: number) => new Date(now - d * 86_400_000).toISOString()

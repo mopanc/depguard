@@ -13,6 +13,8 @@ import { audit } from './audit.js'
 import { score } from './scorer.js'
 import { getCompromisedIncidents } from './advisory-db.js'
 import { releaseSignals } from './release-signals.js'
+import { releaseAge, resolveMinAgeHours, isExcludedFromMinAge, formatAge, formatWait } from './release-age.js'
+import type { ReleaseAge } from './release-age.js'
 
 /** Release signals are checked only for releases this recent: older ones are covered by advisories. */
 const RECENT_RELEASE_DAYS = 30
@@ -170,6 +172,7 @@ export async function guard(
   const threshold = options.threshold ?? 60
   const targetLicense = options.targetLicense ?? 'MIT'
   const blockMode = options.block ?? false
+  const minAgeHours = resolveMinAgeHours(options.minAgeHours)
   const fetcher = options.fetcher ?? globalThis.fetch
 
   const reasons: string[] = []
@@ -351,9 +354,39 @@ export async function guard(
     }
   }
 
+  // Step 5: release cooldown. A policy, not a verdict: a release younger than the wait is
+  // reported as a fact with the version to pin instead. A release that fixes critical or
+  // high vulnerabilities of that version is the safer choice, so the wait does not apply.
+  let releaseAgeResult: ReleaseAge | null = null
+  if (targetVersion && minAgeHours > 0 && !isExcludedFromMinAge(name)) {
+    const pkg = await fetchPackage(name, fetcher)
+    releaseAgeResult = pkg ? releaseAge(pkg, targetVersion, minAgeHours) : null
+    if (releaseAgeResult?.tooNew) {
+      const age = formatAge(releaseAgeResult.ageHours)
+      const wait = formatWait(minAgeHours)
+      const prev = releaseAgeResult.previous
+      if (prev && auditSummary) {
+        const prevAudit = await audit(name, targetLicense, fetcher, prev).catch(() => null)
+        const fixed = prevAudit
+          ? (prevAudit.vulnerabilities.critical + prevAudit.vulnerabilities.high) - (auditSummary.critical + auditSummary.high)
+          : 0
+        if (fixed > 0) releaseAgeResult.fixesVulnerabilities = fixed
+      }
+      if (releaseAgeResult.fixesVulnerabilities) {
+        reasons.push(`Published ${age} ago, inside the ${wait} wait for new releases, but it fixes ${releaseAgeResult.fixesVulnerabilities} critical or high vulnerabilit${releaseAgeResult.fixesVulnerabilities === 1 ? 'y' : 'ies'} of ${prev}: installing it is the safer choice`)
+      } else {
+        const idx = reasons.findIndex(r => r.endsWith('safe to install'))
+        if (idx !== -1) reasons.splice(idx, 1)
+        reasons.push(`Published ${age} ago, inside the ${wait} wait for new releases (most hijacked releases are caught within hours). ${prev ? `Pin ${name}@${prev}, or wait` : 'Wait, or review the changes first'}`)
+        if (decision === 'allow') decision = 'warn'
+      }
+    }
+  }
+
   // Escalate warn to block if --block mode is active. A warning that comes only from
   // release signals is never escalated: only an advisory may block on those grounds.
-  if (blockMode && decision === 'warn' && !warnedBySignalsOnly) {
+  // The cooldown is a policy the user chose, so --block applies to it.
+  if (blockMode && decision === 'warn' && (!warnedBySignalsOnly || releaseAgeResult?.tooNew && !releaseAgeResult.fixesVulnerabilities)) {
     decision = 'block'
   }
 
@@ -367,5 +400,6 @@ export async function guard(
     reasons,
     auditSummary,
     releaseSignals: releaseSignalsResult,
+    releaseAge: releaseAgeResult,
   }
 }

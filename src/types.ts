@@ -328,6 +328,12 @@ export interface GuardResult {
    * history. Facts, not verdicts: `review` turns allow into warn, `notice` changes nothing.
    */
   releaseSignals?: import('./release-signals.js').ReleaseSignals | null
+  /**
+   * How old the release is. `tooNew` when it was published inside the wait for new releases
+   * (default 24 hours): a policy, not a verdict. Turns allow into warn unless the release
+   * fixes critical or high vulnerabilities of the previous version.
+   */
+  releaseAge?: import('./release-age.js').ReleaseAge | null
 }
 
 /** Options for guard */
@@ -335,6 +341,8 @@ export interface GuardOptions {
   threshold?: number
   targetLicense?: string
   block?: boolean
+  /** Wait for new releases, in hours (0 turns it off). Default: DEPGUARD_MIN_AGE, then 24. */
+  minAgeHours?: number
   fetcher?: FetchFn
 }
 
