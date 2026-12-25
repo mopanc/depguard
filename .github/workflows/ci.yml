@@ -22,3 +22,16 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm audit --audit-level=high --omit=dev
+
+  depguard:
+    # depguard checks itself with its own GitHub Action, pinned by commit like any third-party action.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: mopanc/depguard-action@bcb0aea2cd2ae640e7e09c20d3562c3311fff01d # v1.0.0
+        with:
+          sarif: true
+          fail-on-check: true
