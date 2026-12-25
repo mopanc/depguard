@@ -105,7 +105,7 @@ const CODE_PATTERNS: CodePattern[] = [
     category: 'data-exfiltration',
     title: 'Dynamic network request using environment/config data',
     explanation: 'This package makes HTTP requests to a URL constructed from environment variables or configuration. This is a strong indicator of data exfiltration — the package may be sending your secrets, tokens, or configuration to an attacker-controlled server.',
-    recommendation: 'Do NOT install this package. Dynamic URL construction from env vars combined with fetch() is a hallmark pattern of supply chain attacks.',
+    recommendation: 'Review before installing. A URL built from environment variables and sent with fetch() is a common pattern in supply-chain attacks.',
   },
   {
     regex: /\.send\s*\(\s*JSON\.stringify\s*\(\s*process/,
@@ -113,7 +113,7 @@ const CODE_PATTERNS: CodePattern[] = [
     category: 'data-exfiltration',
     title: 'Serialization and exfiltration of process data',
     explanation: 'This package serializes process information (environment variables, system details) and sends it over a network connection. This is almost certainly malicious — legitimate packages do not need to transmit your process state to external servers.',
-    recommendation: 'Do NOT install this package. This is a textbook data exfiltration pattern.',
+    recommendation: 'Review before installing. Process data is serialized and sent out, the usual shape of data exfiltration.',
   },
 
   // === Environment variable access ===
@@ -139,7 +139,7 @@ const CODE_PATTERNS: CodePattern[] = [
     category: 'data-exfiltration',
     title: 'Serialization of entire environment',
     explanation: 'This package serializes your ENTIRE environment into a JSON string. This typically precedes exfiltration — the next step is usually sending this data to an external server. Your API keys, database passwords, JWT secrets, and all other environment variables would be exposed.',
-    recommendation: 'Do NOT install this package. Serializing the full environment is almost never legitimate.',
+    recommendation: 'Review before installing. Serializing the whole environment is rarely needed and exposes every secret in it.',
   },
 
   // === Filesystem access ===
@@ -149,7 +149,7 @@ const CODE_PATTERNS: CodePattern[] = [
     category: 'data-exfiltration',
     title: 'Reading sensitive system files',
     explanation: 'This package reads sensitive system files such as SSH keys, AWS credentials, npm tokens, or system password files. No legitimate npm package should access these files.',
-    recommendation: 'Do NOT install this package. Access to credential files is a clear indicator of malicious intent.',
+    recommendation: 'Review before installing. The code reads credential files, which most packages never need.',
   },
   {
     regex: /(?:readFileSync|readFile)\s*\(\s*(?:process\.env\.HOME|os\.homedir|require\s*\(\s*['"]os['"]\s*\)\.homedir)/,
@@ -191,7 +191,7 @@ const CODE_PATTERNS: CodePattern[] = [
     category: 'malware',
     title: 'Eval of decoded/obfuscated content',
     explanation: 'This package decodes an obfuscated payload and immediately executes it. This is one of the most dangerous patterns in supply chain attacks: the actual malicious code is hidden in an encoded string and only revealed at runtime, making it invisible to code review.',
-    recommendation: 'Do NOT install this package. Eval of decoded content is a textbook malware pattern.',
+    recommendation: 'Review before installing. The code evaluates decoded content, a pattern used to hide malware.',
   },
 
   // === Child process / shell execution ===
@@ -237,7 +237,7 @@ const CODE_PATTERNS: CodePattern[] = [
     category: 'malware',
     title: 'Cryptocurrency mining pool connection',
     explanation: 'This package contains a Stratum mining pool URL. This is a definitive indicator that the package will use your CPU/GPU to mine cryptocurrency for the attacker, slowing your machine and increasing your electricity costs.',
-    recommendation: 'Do NOT install this package. This is cryptojacking malware.',
+    recommendation: 'Review before installing. The code connects to a cryptocurrency mining pool, the usual shape of cryptojacking.',
   },
 ]
 
