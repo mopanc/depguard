@@ -14,9 +14,9 @@
 import type { NpmPackageData } from './types.js'
 
 /**
- * Default wait, in hours. 24 hours covers the window in which known hijacks were pulled,
- * and on a sample of 70 popular packages it held back about 1 install in 25 (72 hours:
- * about 1 in 7). It matches pnpm 11's default.
+ * Default wait, in hours. 24 hours covers the window in which known hijacks were pulled.
+ * Over 30 days on the 173 popular packages depguard watches, the latest release was inside a
+ * 24-hour wait 4.3% of the time (about 1 install in 23; 72 hours: about 1 in 10).
  */
 export const DEFAULT_MIN_AGE_HOURS = 24
 

@@ -53,7 +53,7 @@
     "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. Also audits the MCP servers your AI tools start and checks every install in Claude Code (plugin or hook), with signed daily database updates. CLI and MCP server with 16 tools. Zero dependencies, no telemetry.",
     "url": "https://depguard.dev",
     "downloadUrl": "https://www.npmjs.com/package/depguard-cli",
-    "softwareVersion": "1.21.1",
+    "softwareVersion": "1.22.0",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "programmingLanguage": "TypeScript",
     "runtimePlatform": "Node.js",
@@ -383,9 +383,9 @@
       - <span class="t-key">uses</span>: actions/setup-node@v4
         <span class="t-key">with</span>: { <span class="t-key">node-version</span>: 22 }
       <span class="t-comment"># Fails the job (exit 2) if a lock file holds a known-malicious version</span>
-      - <span class="t-key">run</span>: <span class="t-str">npx -y depguard-cli@1.21.1 exposure . --skip-global --skip-cache</span>
+      - <span class="t-key">run</span>: <span class="t-str">npx -y depguard-cli@1.22.0 exposure . --skip-global --skip-cache</span>
       <span class="t-comment"># Findings to the Security tab, without failing the job</span>
-      - <span class="t-key">run</span>: <span class="t-str">mkdir -p sarif &amp;&amp; npx -y depguard-cli@1.21.1 audit-project package.json --format sarif -o sarif/project.sarif || true</span>
+      - <span class="t-key">run</span>: <span class="t-str">mkdir -p sarif &amp;&amp; npx -y depguard-cli@1.22.0 audit-project package.json --format sarif -o sarif/project.sarif || true</span>
       - <span class="t-key">uses</span>: github/codeql-action/upload-sarif@v3
         <span class="t-key">with</span>: { <span class="t-key">sarif_file</span>: sarif }</pre>
         </div>
@@ -713,6 +713,18 @@
     </div>
 
     <div class="releases">
+      <article class="release" id="v1-22-0">
+        <div class="ver"><b>v1.22.0</b><span>25 December 2026</span></div>
+        <div>
+          <h2>Wait a day for new releases</h2>
+          <p>Most hijacked npm releases were caught and pulled within hours. <code>guard</code>, the Claude Code hook and the MCP tool now hold back a release published less than 24 hours ago, as a fact with the version to pin instead. A release that fixes critical or high vulnerabilities is exempt. Change the wait with <code>--min-age</code> or <code>DEPGUARD_MIN_AGE</code>.</p>
+          <ul>
+            <li><b><code>depguard check</code>:</b> is this project set up to resist an attack? Lock file committed, a wait for new releases in npm, pnpm, yarn or bun, install scripts, <code>npm ci</code> in CI and the Claude Code hook, each gap with its one-line fix.</li>
+            <li><b>Questions you can decide on:</b> the hook now says what it found and what to do: the package's downloads and age next to a lookalike name, the worst vulnerability with its fixed version, what a suspicious install script does. Established packages such as <code>tsc</code> are no longer asked about as typosquats.</li>
+            <li><b>A new look and a fuller Docs page</b> on depguard.dev: commands, CI, what to do if you were hit, and every request depguard makes.</li>
+          </ul>
+        </div>
+      </article>
       <article class="release" id="v1-21-1">
         <div class="ver"><b>v1.21.1</b><span>25 December 2026</span></div>
         <div>
