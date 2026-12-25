@@ -9,8 +9,8 @@
   <meta name="author" content="Jorge Morais">
   <meta name="google-site-verification" content="H3bPC41rp0o2b0hXZs4fkiIfxHB9lZcO4-b75oXR6Dk">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
-  <meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1a1916" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1a2e" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://depguard.dev/">
   <link rel="alternate" hreflang="en" href="https://depguard.dev/">
   <link rel="alternate" hreflang="pt-PT" href="https://depguard.dev/pt">
@@ -37,7 +37,7 @@
   <meta name="twitter:image:alt" content="depguard: was your machine hit by an npm supply-chain attack? npx depguard-cli@latest exposure">
 
   <!-- Favicon: the receipt mark -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23f4f1e8'/%3E%3Cg transform='translate(8 12) scale(.84)' fill='none' stroke-width='9.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 10 H76 V82 L67.3 75 L58.7 82 L50 75 L41.3 82 L32.7 75 L24 82 Z' stroke='%231a1915'/%3E%3Cpath d='M37 44 L47 54 L64 35' stroke='%230d6b58'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23003399' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='52' height='52' rx='13'/%3E%3Cpath d='M20 24 H44'/%3E%3Cpath d='M20 39 L26.5 45.5 L38 34'/%3E%3C/g%3E%3C/svg%3E">
 
   <link rel="stylesheet" href="/fonts/fonts.css">
 
@@ -128,7 +128,7 @@
 
   <header class="top">
     <a class="brand" href="/" data-nav aria-label="depguard home">
-      <svg viewBox="0 0 100 100" aria-hidden="true"><path class="mark-o" d="M24 10 H76 V82 L67.3 75 L58.7 82 L50 75 L41.3 82 L32.7 75 L24 82 Z"/><path class="mark-a" d="M37 44 L47 54 L64 35"/></svg>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect class="mk" x="8" y="8" width="48" height="48" rx="11"/><path class="mk" d="M19 23 H45 M19 32 H37"/><path class="mk" d="M19 41.5 L23.5 46 L31 38.5"/></svg>
       depguard
     </a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
@@ -149,53 +149,62 @@
      ================================================================ -->
 <div data-page="home">
 
-    <div class="hero">
-      <h1 class="rise">Is your machine <em>safe?</em></h1>
-      <p class="lede rise rise-2">One command checks every project on your machine for known npm malware, checks the MCP servers your AI tools start, and offers to guard every install from now on.</p>
-      <div class="actions rise rise-3">
-        <div class="run">
-          <code><b>$</b> npx depguard-cli@latest</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli@latest">Copy</button>
+    <div class="hero verdict-hero">
+      <div>
+        <h1>Was your machine hit by npm malware?</h1>
+        <p class="lede">One command checks every project, global install and the npm cache against 112,000+ known-malicious npm packages, and the MCP servers your AI tools start. You get a plain answer, where each match is, and what to rotate.</p>
+        <div class="actions">
+          <div class="run">
+            <code><b>$</b> npx depguard-cli@latest</code>
+            <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copy command">Copy command</button>
+          </div>
         </div>
-        <a class="ghost" href="/#how" data-nav>How it works</a>
+        <ul class="trust"><li>Free and open source</li><li>Zero dependencies</li><li>Nothing leaves your machine</li></ul>
       </div>
-      <p class="note">Free and open source. Nothing about your projects leaves your machine, and nothing changes without a yes.</p>
+      <div class="report" aria-label="Example result">
+        <div class="report-head"><code>npx depguard-cli@latest</code>
+          <div class="toggle" role="group" aria-label="Example result">
+            <button type="button" data-show="clean" aria-pressed="true">Clean machine</button>
+            <button type="button" data-show="hit" aria-pressed="false">If you were hit</button>
+          </div>
+        </div>
+        <div data-result="clean">
+          <div class="verdict"><div class="word">CLEAN</div><p>This machine is not affected by any known npm malware. None of the 15,628 package versions found matches a known-malicious one.</p></div>
+          <div class="rrow"><span class="k">Lock files</span><span class="v">143 under /Users/you</span><span class="pill ok">Checked</span></div>
+          <div class="rrow"><span class="k">Global</span><span class="v">816 packages</span><span class="pill ok">Checked</span></div>
+          <div class="rrow"><span class="k">npm cache</span><span class="v">167 tarballs</span><span class="pill ok">Checked</span></div>
+          <div class="rrow"><span class="k">MCP servers</span><span class="v">3 configured</span><span class="pill rev">1 to pin</span></div>
+        </div>
+        <div data-result="hit" hidden>
+          <div class="verdict bad"><div class="word">EXPOSED</div><p>1 known-malicious version found: debug@4.4.2, published after an npm account takeover (CVE-2025-59144).</p></div>
+          <div class="rrow"><span class="k">Lock file</span><span class="v"><code>~/work/api/package-lock.json</code></span><span class="pill bad">Installed</span></div>
+          <div class="rrow"><span class="k">npm cache</span><span class="v">downloaded 2025-09-08</span><span class="pill bad">Found</span></div>
+          <div class="rrow"><span class="k">Next step</span><span class="v">Rotate npm and GitHub tokens, SSH keys and cloud credentials</span><span class="pill rev">To do</span></div>
+          <div class="rrow"><span class="k">MCP servers</span><span class="v">3 checked</span><span class="pill ok">Checked</span></div>
+        </div>
+      </div>
     </div>
 
-    <div class="showcase">
-      <div class="side">
-        <div class="label">What you see</div>
-        <h2>What the output looks like</h2>
-        <p>Either nothing known is on your machine, or exactly which version is where, whether it was installed, and what to do next.</p>
-        <div class="toggle" role="group" aria-label="Example result">
-          <button type="button" id="show-clean" aria-pressed="true">Clean machine</button>
-          <button type="button" id="show-hit" aria-pressed="false">If you were hit</button>
-        </div>
-      </div>
-      <div class="term" aria-label="Example output of depguard exposure">
-        <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-        <pre class="out" id="out"></pre>
-      </div>
-    </div>
+    <div class="eu-band" role="region" aria-label="depguard in numbers"><div class="in"><div><b>112,000+</b><span>known-malicious npm packages</span></div><div><b>Daily</b><span>signed database updates</span></div><div><b>0</b><span>runtime dependencies</span></div><div><b>0</b><span>telemetry, accounts or API keys</span></div></div></div>
 
     <section id="how">
       <div class="label">What it checks</div>
       <h2>Three questions, one command</h2>
       <div class="places">
         <div class="place">
-          <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><rect class="w" x="40" y="14" width="56" height="70" rx="4"/><path class="o" d="M30 10 H86 V82 L79 77 L72 82 L65 77 L58 82 L51 77 L44 82 L37 77 L30 82 Z"/><path class="o" d="M40 26 H76 M40 36 H70 M40 46 H74"/><path class="kl" d="M40 58 H64"/><circle class="k" cx="96" cy="66" r="15"/><path class="ko" d="M89 66 L94 71 L103 61"/></svg>
+          <div class="mark clean"></div>
           <h3>Was my machine hit?</h3>
           <p>Every lock file under your home folder, global installs and the npm download cache, matched by exact version against 112,000+ known-malicious npm packages.</p>
           <div class="path">depguard-cli exposure</div>
         </div>
         <div class="place">
-          <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><circle class="w" cx="72" cy="52" r="32"/><circle class="o" cx="64" cy="48" r="32"/><path class="o" d="M32 48 H96 M64 16 C50 30 50 66 64 80 M64 16 C78 30 78 66 64 80"/><rect class="k" x="86" y="60" width="34" height="24" rx="5"/><path class="ko" d="M93 69 L98 73 L93 77 M102 77 H110"/></svg>
+          <div class="mark"></div>
           <h3>Are my AI tools safe?</h3>
           <p>The MCP servers of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI: malware, the wrong package, unpinned versions, keys in plain text. Each with the exact fix.</p>
           <div class="path">depguard-cli mcp</div>
         </div>
         <div class="place">
-          <svg class="illo" viewBox="0 0 130 100" aria-hidden="true"><rect class="w" x="30" y="38" width="76" height="50" rx="6"/><path class="o" d="M22 30 H98 V44 H22 Z"/><path class="o" d="M26 44 V82 H94 V44"/><path class="o" d="M50 58 H70"/><rect class="k" x="44" y="12" width="30" height="22" rx="3"/><path class="ko" d="M51 20 H67 M51 26 H61"/></svg>
+          <div class="mark warn"></div>
           <h3>What about the next install?</h3>
           <p>In Claude Code, every install is checked before it runs. Malware is blocked, risky packages ask you first, everything else stays silent. Install the hook alone, or the Claude Code plugin for the hook and the MCP tools together.</p>
           <div class="path">depguard-cli hook install</div>
@@ -215,8 +224,13 @@
 
     <section>
       <div class="label">Early warning</div>
-      <h2>Stopping hijacked releases before the advisory</h2>
+      <h2>Flagging unusual releases before the advisory</h2>
       <p class="intro">Before an install, depguard compares the release with the package's previous ten and asks you if it changed the way hijacked releases change. The most-used packages and MCP servers are checked every six hours. <a href="/early-warning" data-nav>How it works</a>.</p>
+    </section>
+
+    <section class="eu-made">
+      <div><h2>Made in Portugal, built for European rules</h2><p class="intro">depguard is developed in Portugal, in the European Union. It follows the rules European teams already work under: your data stays with you, and it produces the reports the Cyber Resilience Act asks for.</p></div>
+      <div class="facts"><div><h3>Your data stays with you</h3><p>Scans run on your machine. No telemetry, no cookies, no account: nothing personal is collected.</p></div><div><h3>Ready for the CRA</h3><p>CycloneDX 1.6 SBOM with VEX for the Cyber Resilience Act. Its vulnerability reporting obligations apply since September 2026.</p></div><div><h3>Verifiable releases</h3><p>Published from GitHub Actions with npm provenance. Daily database updates are signed with Ed25519.</p></div><div><h3>Open source</h3><p>Apache-2.0 and zero runtime dependencies. Every rule depguard applies can be read in the repository.</p></div></div>
     </section>
 
     <section id="faq">
@@ -1010,34 +1024,62 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
 <div data-page="pt-home" lang="pt-PT" hidden>
 
-    <div class="hero">
-      <h1 class="rise">A tua máquina está <em>segura?</em></h1>
-      <p class="lede rise rise-2">Um comando verifica todos os projetos da tua máquina à procura de malware npm conhecido, verifica os servidores MCP que as tuas ferramentas de IA arrancam, e oferece-se para vigiar cada instalação daqui para a frente.</p>
-      <div class="actions rise rise-3">
-        <div class="run">
-          <code><b>$</b> npx depguard-cli@latest</code>
-          <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copiar" data-done="Copiado">Copiar</button>
+    <div class="hero verdict-hero">
+      <div>
+        <h1>A tua máquina foi atingida por malware npm?</h1>
+        <p class="lede">Um comando verifica todos os projetos, as instalações globais e a cache do npm contra mais de 112 000 pacotes npm maliciosos conhecidos, e os servidores MCP que as tuas ferramentas de IA arrancam. Recebes uma resposta clara, onde está cada caso e que credenciais trocar.</p>
+        <div class="actions">
+          <div class="run">
+            <code><b>$</b> npx depguard-cli@latest</code>
+            <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copiar comando" data-done="Copiado">Copiar comando</button>
+          </div>
         </div>
-        <a class="ghost" href="/pt#onde" data-nav>Como funciona</a>
+        <ul class="trust"><li>Gratuito e open source</li><li>Zero dependências</li><li>Nada sai da tua máquina</li></ul>
       </div>
-      <p class="note">Gratuito e open source. Nada sobre os teus projetos sai da tua máquina, e nada muda sem um sim.</p>
+      <div class="report" aria-label="Exemplo de resultado">
+        <div class="report-head"><code>npx depguard-cli@latest</code>
+          <div class="toggle" role="group" aria-label="Exemplo de resultado">
+            <button type="button" data-show="clean" aria-pressed="true">Máquina limpa</button>
+            <button type="button" data-show="hit" aria-pressed="false">Se foste atingido</button>
+          </div>
+        </div>
+        <div data-result="clean">
+          <div class="verdict"><div class="word">CLEAN</div><p>Esta máquina não foi afetada por nenhum malware npm conhecido. Nenhuma das 15 628 versões encontradas corresponde a uma maliciosa.</p></div>
+          <div class="rrow"><span class="k">Lock files</span><span class="v">143 em /Users/tu</span><span class="pill ok">Verificado</span></div>
+          <div class="rrow"><span class="k">Globais</span><span class="v">816 pacotes</span><span class="pill ok">Verificado</span></div>
+          <div class="rrow"><span class="k">Cache do npm</span><span class="v">167 tarballs</span><span class="pill ok">Verificado</span></div>
+          <div class="rrow"><span class="k">Servidores MCP</span><span class="v">3 configurados</span><span class="pill rev">1 a fixar</span></div>
+        </div>
+        <div data-result="hit" hidden>
+          <div class="verdict bad"><div class="word">EXPOSED</div><p>1 versão maliciosa conhecida: debug@4.4.2, publicada depois do roubo da conta npm (CVE-2025-59144).</p></div>
+          <div class="rrow"><span class="k">Lock file</span><span class="v"><code>~/work/api/package-lock.json</code></span><span class="pill bad">Instalado</span></div>
+          <div class="rrow"><span class="k">Cache do npm</span><span class="v">descarregado a 2025-09-08</span><span class="pill bad">Encontrado</span></div>
+          <div class="rrow"><span class="k">A seguir</span><span class="v">Trocar tokens do npm e do GitHub, chaves SSH e credenciais da cloud</span><span class="pill rev">Fazer</span></div>
+          <div class="rrow"><span class="k">Servidores MCP</span><span class="v">3 verificados</span><span class="pill ok">Verificado</span></div>
+        </div>
+      </div>
     </div>
+
+    <div class="eu-band" role="region" aria-label="O depguard em números"><div class="in"><div><b>112 000+</b><span>pacotes npm maliciosos conhecidos</span></div><div><b>Diária</b><span>atualização assinada da base</span></div><div><b>0</b><span>dependências em runtime</span></div><div><b>0</b><span>telemetria, contas ou chaves de API</span></div></div></div>
 
     <section id="onde">
       <div class="label">O que verifica</div>
       <h2>Três perguntas, um comando</h2>
       <div class="places">
         <div class="place">
+          <div class="mark clean"></div>
           <h3>A minha máquina foi atingida?</h3>
           <p>Todos os lock files da tua pasta pessoal, as instalações globais e a cache do npm, comparados versão a versão com mais de 112 000 pacotes npm maliciosos conhecidos.</p>
           <div class="path">depguard-cli exposure</div>
         </div>
         <div class="place">
+          <div class="mark"></div>
           <h3>As minhas ferramentas de IA são seguras?</h3>
           <p>Os servidores MCP do Claude Code, Claude Desktop, Cursor, VS Code, Windsurf e Gemini CLI: malware, o pacote errado, versões não fixas, chaves escritas em texto. Cada um com a correção exata.</p>
           <div class="path">depguard-cli mcp</div>
         </div>
         <div class="place">
+          <div class="mark warn"></div>
           <h3>E a próxima instalação?</h3>
           <p>No Claude Code, cada instalação é verificada antes de correr. Malware é bloqueado, pacotes de risco perguntam-te primeiro, o resto passa em silêncio. Instala só o hook, ou o plugin do Claude Code, que traz o hook e as ferramentas MCP juntos.</p>
           <div class="path">depguard-cli hook install</div>
@@ -1057,8 +1099,13 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <section>
       <div class="label">Alerta precoce</div>
-      <h2>Travar versões sequestradas antes do aviso oficial</h2>
+      <h2>Assinalar versões invulgares antes do aviso oficial</h2>
       <p class="intro">Antes de instalar, o depguard compara a versão com as dez anteriores do mesmo pacote e pergunta-te se mudou como mudam as versões sequestradas. Os pacotes mais usados e os servidores MCP são verificados de seis em seis horas. <a href="/pt/early-warning" data-nav>Ver como funciona</a>.</p>
+    </section>
+
+    <section class="eu-made">
+      <div><h2>Feito em Portugal, para as regras europeias</h2><p class="intro">O depguard é desenvolvido em Portugal, na União Europeia. Segue as regras com que as equipas europeias já trabalham: os teus dados ficam contigo, e produz os relatórios que o Regulamento de Ciber-Resiliência (CRA) pede.</p></div>
+      <div class="facts"><div><h3>Os teus dados ficam contigo</h3><p>As análises correm na tua máquina. Sem telemetria, sem cookies, sem conta: não é recolhido nada pessoal.</p></div><div><h3>Pronto para o CRA</h3><p>SBOM CycloneDX 1.6 com VEX para o Regulamento de Ciber-Resiliência. As obrigações de reporte de vulnerabilidades aplicam-se desde setembro de 2026.</p></div><div><h3>Versões verificáveis</h3><p>Publicado a partir do GitHub Actions com provenance do npm. As atualizações diárias da base são assinadas com Ed25519.</p></div><div><h3>Open source</h3><p>Apache-2.0 e zero dependências em runtime. Todas as regras que o depguard aplica podem ser lidas no repositório.</p></div></div>
     </section>
 
     <section>
@@ -1212,7 +1259,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
   <footer>
     <div>
       <span data-lang-en>depguard is free and open source (Apache-2.0), made by <a href="https://www.jorgemopanc.com" rel="noopener">Jorge Morais</a>. Anonymous visit counts, no cookies.</span><span data-lang-pt hidden lang="pt-PT">O depguard é gratuito e open source (Apache-2.0), feito por <a href="https://www.jorgemopanc.com" rel="noopener">Jorge Morais</a>. Contagem anónima de visitas, sem cookies.</span><br>
-      <span class="made"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="12" height="20" fill="#046a38"/><rect x="12" width="18" height="20" fill="#da291c"/><circle cx="12" cy="10" r="4" fill="#ffd400"/></svg>Made in Portugal</span>
+      <span class="made"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="12" height="20" fill="#046a38"/><rect x="12" width="18" height="20" fill="#da291c"/><circle cx="12" cy="10" r="4" fill="#ffd400"/></svg><span data-lang-en>Made in Portugal, in the European Union</span><span data-lang-pt hidden lang="pt-PT">Feito em Portugal, na União Europeia</span></span>
     </div>
     <nav aria-label="Footer">
       <a href="https://github.com/mopanc/depguard" rel="noopener">GitHub</a>
@@ -1409,60 +1456,14 @@ document.querySelectorAll('.copy[data-copy]').forEach(btn => {
   });
 });
 
-// ============ EXPOSURE EXAMPLE ============
-(function () {
-  const out = document.getElementById('out');
-  const clean = [
-    ['cmd', 'npx depguard-cli@latest'],
-    ['', ''],
-    ['ok', '  Malware      CLEAN  15,628 versions checked'],
-    ['ok', '  MCP servers  CLEAN  3 checked, nothing to fix'],
-    ['', ''],
-    ['hi', '  Protect your AI agent (nothing changes without a yes):'],
-    ['', '  Check every package Claude Code installs,'],
-    ['', '  before it installs it? [Y/n]'],
-  ];
-  const hit = [
-    ['cmd', 'npx depguard-cli@latest exposure'],
-    ['', ''],
-    ['hi', 'depguard exposure scan'],
-    ['', '  Scanned:     143 lock files, 816 global packages, 276 cached tarballs'],
-    ['', ''],
-    ['bad', '  EXPOSED  1 known-malicious package version found'],
-    ['', ''],
-    ['hi', '  debug@4.4.2'],
-    ['', '    CVE-2025-59144  contains malware after npm account takeover'],
-    ['', '    - lock file   ~/work/api/package-lock.json'],
-    ['', '                  node_modules/express/node_modules/debug'],
-    ['bad', '                  [installed on disk]'],
-    ['', '    - npm cache   tarball downloaded on 2025-09-08'],
-    ['', ''],
-    ['hi', '  What to do now:'],
-    ['', '    1. Treat the machine as compromised...'],
-    ['', '    2. Rotate npm and GitHub tokens, SSH keys, cloud credentials...'],
-  ];
-  function render(lines, animate) {
-    out.textContent = '';
-    out.classList.toggle('typing', !!animate);
-    lines.forEach((l, i) => {
-      const span = document.createElement('span');
-      span.className = 'line' + (l[0] ? ' ' + l[0] : '');
-      span.textContent = l[1] || ' ';
-      if (animate) span.style.animationDelay = (i * 45) + 'ms';
-      out.appendChild(span);
-    });
-  }
-  const cleanBtn = document.getElementById('show-clean');
-  const hitBtn = document.getElementById('show-hit');
-  function select(which) {
-    cleanBtn.setAttribute('aria-pressed', String(which === 'clean'));
-    hitBtn.setAttribute('aria-pressed', String(which === 'hit'));
-    render(which === 'clean' ? clean : hit, true);
-  }
-  cleanBtn.addEventListener('click', () => select('clean'));
-  hitBtn.addEventListener('click', () => select('hit'));
-  render(clean, false);
-})();
+// ============ EXAMPLE RESULT (clean / exposed) ============
+document.querySelectorAll('.report').forEach(report => {
+  const buttons = report.querySelectorAll('[data-show]');
+  buttons.forEach(btn => btn.addEventListener('click', () => {
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    report.querySelectorAll('[data-result]').forEach(r => { r.hidden = r.dataset.result !== btn.dataset.show; });
+  }));
+});
 
 // ============ LIVE AUDIT TESTER ============
 const API_URL = '/api/audit';
