@@ -4,6 +4,8 @@ Where depguard is going in 2027, and the rules it follows to get there.
 
 depguard answers two questions for developers and their AI agents: **"is this package safe to install?"** and **"was this machine hit?"**. The next step is to answer them earlier than anyone else, and to cover the new attack surface that AI agents bring with them (MCP servers, agent configs), without ever accusing an innocent package.
 
+**Focus for 2027: supply-chain attacks in the age of AI agents, done well.** Agents install packages faster than anyone can review them, and most npm hijacks are live for only a few hours. So the next versions do three things: hold back releases that are too new to trust (1.22), show what a compromised dependency could have reached in your project (1.23), and prove in public what depguard catches and what it misses (1.24). Everything else waits until these are done properly.
+
 What already shipped is in [CHANGELOG.md](CHANGELOG.md).
 
 ---
@@ -31,11 +33,12 @@ These apply to every item below. An item that cannot meet them does not ship.
 | 1.19 | One command, Claude Code install hook, smaller MCP footprint | Shipped 2026-12-24 |
 | 1.20 | Signed daily updates of the advisory database | Shipped 2026-12-24 |
 | 1.21 | Claude Code plugin | Shipped 2026-12-24 |
-| 1.22 | Post-quantum cryptography inventory (CBOM) | Next |
-| 1.23 | Incident response and the CRA pack | Planned |
-| 1.24 | depguard.dev in the languages of the EU | Planned |
+| 1.22 | Release cooldown and the GitHub Action | Next |
+| 1.23 | Blast radius: what a dependency could reach, and what to do after an incident | Planned |
+| 1.24 | Proof in public: replays, incident pages, confirmed cases | Planned |
+| Later | Post-quantum inventory (CBOM), CRA pack, the site in EU languages, injection paths in your own code | Later |
 
-Version numbers moved: 1.19 to 1.21 shipped the install hook, signed updates and the plugin, which were not in the first plan, so the CBOM moved from 1.19 to 1.22 and incident response from 1.20 to 1.23.
+Version numbers moved twice. 1.19 to 1.21 shipped the install hook, signed updates and the plugin, which were not in the first plan. Then, on 25 December 2026, the plan was refocused on supply-chain attacks: the CBOM, the CRA pack and the translated site moved to Later.
 
 ---
 
@@ -124,38 +127,74 @@ AI agents now install and run third-party MCP servers with access to email, file
 
 ---
 
-## 1.22: Post-quantum cryptography inventory (CBOM, next)
+## 1.22: Hold back releases that are too new (next)
 
-Quantum computers that break today's public-key cryptography do not exist yet. The near-term risk is "harvest now, decrypt later": encrypted data captured today and decrypted once they do. The EU roadmap asks Member States to start migrating by the end of 2026, critical infrastructure by 2030 and everything by 2035. Every migration starts with the same question: **where do we use quantum-vulnerable cryptography?**
+The hijacks of chalk/debug, Shai-Hulud and nx were caught and pulled from npm within hours. Almost everyone who was hit installed a malicious version in that window. A short wait before installing a brand-new release stops most of these attacks, including ones nobody knows about yet. npm, pnpm and yarn now offer such a wait, but it is off by default, and AI agents run `npm install pkg@latest` without it.
 
-- [ ] Detect RSA, ECDSA, ECDH, DH and DSA usage in project code (`node:crypto`, WebCrypto) and in dependencies (`node-forge`, `jsrsasign`, `elliptic`, `jose`/`jsonwebtoken` with RS*/ES* algorithms, TLS and SSH libraries).
-- [ ] Emit a CycloneDX 1.6 CBOM (cryptographic assets) alongside the existing SBOM.
-- [ ] For each finding: where it is, what it protects if that can be told, and the NIST post-quantum replacement (ML-KEM for key exchange, ML-DSA for signatures) with the Node.js support status.
-- [ ] Positioning: an **inventory**, never "quantum-proof". depguard shows where the exposure is; it does not remove it.
+### Release cooldown in `guard` and the install hook
+- [ ] A release younger than the cooldown is reported as a fact ("published 3 hours ago"), with the previous version to pin instead. Default 72 hours, set with `--min-age` or `DEPGUARD_MIN_AGE`.
+- [ ] The hook asks before installing it; `--block` turns that into a refusal. A release that is both new and carries hijack signals is always asked about.
+- [ ] Exceptions for packages you publish yourself, and for security fixes: when the new release fixes an advisory that affects the version you have, depguard says so instead of asking you to wait.
+- [ ] A precision test: the most popular packages at their current version must not be held back once they are older than the cooldown.
+
+### Is the project protected?
+- [ ] `depguard check` (new) reads the project and says, as facts: whether npm, pnpm or yarn has a release cooldown configured, whether install scripts are allowed, whether the lock file is committed, and whether CI installs with `npm ci`. Each item with the one line that turns it on.
+
+### GitHub Action
+- [ ] `mopanc/depguard-action` on the GitHub Marketplace: `exposure` fails the job on a known-malicious version, the cooldown check flags lock file changes that bring in releases younger than the cooldown, and findings go to the Security tab as SARIF. Pinned by version, no secrets needed.
 
 ---
 
-## 1.23: After an incident, and the CRA
+## 1.23: What could a compromised dependency reach?
 
-### Incident response for `exposure`
-- [ ] When a machine or project is affected: the credentials the malware could reach (npm, GitHub, cloud CLIs, SSH, `.env` files in scanned projects) and the order to rotate them.
-- [ ] Known indicators that worms leave on disk (for example Shai-Hulud's workflow files and data dumps) checked against the advisory, never guessed.
+After an incident, the hard question is not "was the package installed?" but "what could it touch?". In a project that handles money or personal data, that decides which credentials to rotate and whether data may have left.
+
+### Capabilities per dependency
+- [ ] For each installed package, what its code can do: network, file system, child processes, environment variables, dynamic code (`eval`, `new Function`). Found by reading the code, deterministically, never guessed by a model.
+- [ ] Changes between versions: a package that never used the network and now does is a fact worth showing (it joins the hijack signals).
+
+### Where it runs in your project
+- [ ] Where each dependency is imported, and whether it loads in the same process and code path as your secrets: database credentials, payment keys, `.env` files, cloud SDKs.
+- [ ] A short report per project: the dependencies that can reach both your secrets and the network, which is the path an attacker needs.
+
+### After an incident
+- [ ] When `exposure` finds a malicious version: when it was installed, what it could reach in that project, and the credentials to rotate in order (npm, GitHub, cloud CLIs, SSH, the `.env` files it could read).
+- [ ] Known indicators that worms leave on disk (for example Shai-Hulud's workflow files and data dumps), checked against the advisory, never guessed.
+
+---
+
+## 1.24: Proof in public
+
+Trust in a security tool comes from showing what it catches and what it misses.
+
+- [ ] **Replays of past attacks**, published per incident: what the cooldown, the hijack signals and the advisory check would each have done, with times. Misses are published too.
+- [ ] **Incident pages** on depguard.dev, published within hours of a confirmed attack: the affected versions, the one command to check, and what to rotate.
+- [ ] **Confirmed cases** on the early warning page, once an official advisory confirms a release that depguard flagged first, with both times and that day's sealed hash.
+- [ ] **Public numbers** with no telemetry: npm downloads, repositories using the GitHub Action, checks run on depguard.dev.
+
+---
+
+## Later
+
+Kept, not dropped. Each one starts once 1.22 to 1.24 are done.
+
+### Post-quantum cryptography inventory (CBOM)
+Quantum computers that break today's public-key cryptography do not exist yet. The near-term risk is "harvest now, decrypt later". The EU roadmap asks Member States to start migrating by the end of 2026, critical infrastructure by 2030 and everything by 2035.
+- [ ] Detect RSA, ECDSA, ECDH, DH and DSA usage in project code and dependencies, emit a CycloneDX 1.6 CBOM, and give the NIST replacement (ML-KEM, ML-DSA) with its Node.js support status. An inventory, never "quantum-proof".
 
 ### Cyber Resilience Act pack
 The CRA's vulnerability reporting obligations apply since 11 September 2026; most other requirements, including SBOMs, from 11 December 2027.
 - [ ] One command that produces the SBOM, the VEX statements and a vulnerability summary as a single bundle ready to hand over.
 
-## 1.24: depguard.dev in the languages of the EU
+### depguard.dev in the languages of the EU
+The home page (with the FAQ), Docs, Early warning and Contact in the 24 official languages of the EU. The changelog, articles and ranking stay in English.
+- [ ] One source per language in `site/i18n/<lang>/`, with a build script that generates `docs/<lang>/index.html`; `npm run check` fails if the generated files are out of date.
+- [ ] A test that compares each translation with English (same sections, anchors, commands and links), so no page is ever half-translated.
+- [ ] Links that stay in the reader's language, `hreflang` and the sitemap, a language menu, and one glossary of security terms per language.
+- [ ] Pages translated with AI help say so and link to an issue for corrections. First step: English and Portuguese on the new structure, looking exactly as today.
 
-Made in Portugal, built for European rules: the pages a new user reads should be in their language. The home page (with the FAQ), Docs, Early warning and Contact, in the 24 official languages of the EU. The changelog, articles and ranking stay in English, because they change every week.
-
-- [ ] **One source per language.** Today English and Portuguese sit side by side in one file, which does not scale to 24. Translated pages move to `site/i18n/<lang>/` (one HTML fragment per page plus `strings.json` for the menu, footer, titles, descriptions and the few strings set from JavaScript). A build script generates `docs/<lang>/index.html` and the redirects; `npm run check` fails if the generated files are out of date.
-- [ ] **No half-translated pages.** A test compares each translation with English: same sections, same anchors, same commands and links. A section added in English fails CI until every language has it.
-- [ ] **Links that stay in the reader's language.** Links to a translated page go to `/<lang>/...`; links to English-only pages go to English. `hreflang` on every page and the sitemap list each language version.
-- [ ] **A language menu** in the header, opening the same page in the chosen language.
-- [ ] **One glossary of security terms** per language (malware, lock file, advisory, exposure), so a term is never translated two ways.
-- [ ] **Honest about translation.** Pages translated with AI help say so and link to an issue for corrections. Portuguese is reviewed by the author.
-- [ ] First step: the new structure with English and Portuguese only, looking exactly as today. Then the other 22 languages.
+### Injection paths in your own code
+- [ ] Specific, checkable paths from a request input to a dangerous sink (SQL query, `child_process`, `eval`), always shown in full so the developer can confirm. Starts only after 1.23, which builds the code reading it needs.
 
 ---
 
@@ -166,7 +205,7 @@ Made in Portugal, built for European rules: the pages a new user reads should be
 - [ ] Plugin commands such as `/depguard:was-i-hit`
 - [ ] Smithery and mcp.so listings
 - [ ] **Remote MCP at depguard.dev/mcp** with the registry-only tools (`guard`, `audit`, `should_use`), so it works in claude.ai and other web clients without installing anything.
-- [ ] Incident pages on depguard.dev, one per confirmed incident, with the affected versions and the `exposure` command to check.
+- [ ] Incident pages on depguard.dev (see 1.24).
 
 ---
 
