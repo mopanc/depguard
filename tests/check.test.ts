@@ -117,6 +117,16 @@ describe('depguard check', () => {
     } finally { b.done() }
   })
 
+  it('a folder that is not a JavaScript project reports nothing to fix', () => {
+    const p = project({ 'Cargo.toml': '[package]\nname = "x"\n', '.github/workflows/ci.yml': 'jobs: {}\n' })
+    try {
+      const r = checkProject(p.dir, { home: p.home })
+      assert.equal(r.items.length, 0)
+      assert.equal(r.summary.fix, 0)
+      assert.match(r.note ?? '', /No package\.json or lock file/)
+    } finally { p.done() }
+  })
+
   it('min-release-age=0 counts as off', () => {
     const p = project({ 'package-lock.json': '{}', '.npmrc': 'min-release-age=0\n' })
     try {

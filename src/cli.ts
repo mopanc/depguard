@@ -172,6 +172,11 @@ function severityTag(s: AutoExecSeverity): string {
 function printCheck(r: CheckReport): void {
   console.log('')
   console.log(`depguard check: ${r.path}`)
+  if (r.note) {
+    console.log(`  ${r.note}`)
+    console.log('')
+    return
+  }
   console.log(`  Package manager: ${r.packageManager} (${r.detectedFrom})`)
   console.log('')
   const tag = { ok: 'OK  ', fix: 'FIX ', info: 'INFO' } as const
