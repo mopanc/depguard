@@ -132,7 +132,7 @@ AI agents now install and run third-party MCP servers with access to email, file
 The hijacks of chalk/debug, Shai-Hulud and nx were caught and pulled from npm within hours. Almost everyone who was hit installed a malicious version in that window. A short wait before installing a brand-new release stops most of these attacks, including ones nobody knows about yet. npm, pnpm and yarn now offer such a wait, but it is off by default, and AI agents run `npm install pkg@latest` without it.
 
 ### Release cooldown in `guard` and the install hook
-- [ ] A release younger than the cooldown is reported as a fact ("published 3 hours ago"), with the previous version to pin instead. Default 72 hours, set with `--min-age` or `DEPGUARD_MIN_AGE`.
+- [ ] A release younger than the cooldown is reported as a fact ("published 3 hours ago"), with the previous version to pin instead. Default 24 hours (on 70 popular packages it held back about 1 install in 25; 72 hours, about 1 in 7), set with `--min-age` or `DEPGUARD_MIN_AGE`.
 - [ ] The hook asks before installing it; `--block` turns that into a refusal. A release that is both new and carries hijack signals is always asked about.
 - [ ] Exceptions for packages you publish yourself, and for security fixes: when the new release fixes an advisory that affects the version you have, depguard says so instead of asking you to wait.
 - [ ] A precision test: the most popular packages at their current version must not be held back once they are older than the cooldown.
