@@ -47,7 +47,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'malware',
     description: 'Downloads and executes remote code (curl | sh)',
     explanation: 'The install script downloads a remote script and pipes it directly to a shell interpreter. This means arbitrary code from an external server runs on your machine during npm install — the attacker controls what executes.',
-    recommendation: 'Do NOT install this package. curl|sh in install scripts is a critical supply chain attack vector.',
+    recommendation: 'Review before installing. The install script pipes a download into a shell (curl|sh), a common supply-chain attack vector.',
   },
   {
     regex: /wget\s.*\|.*(?:sh|bash|zsh)/i,
@@ -55,7 +55,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'malware',
     description: 'Downloads and executes remote code (wget | sh)',
     explanation: 'The install script uses wget to download a remote script and pipes it to a shell interpreter. Same risk as curl|sh — arbitrary remote code execution during npm install.',
-    recommendation: 'Do NOT install this package. Remote code execution in install scripts is a top supply chain attack vector.',
+    recommendation: 'Review before installing. The install script runs remote code, a common supply-chain attack vector.',
   },
   {
     regex: /curl\s.*-o\s.*&&.*(?:sh|bash|chmod)/i,
@@ -63,7 +63,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'malware',
     description: 'Downloads file and executes it',
     explanation: 'The install script downloads a file, saves it locally, then executes it. This two-step approach achieves the same result as curl|sh but may persist the malicious script on disk.',
-    recommendation: 'Do NOT install this package. Downloading and executing files during install is malicious behavior.',
+    recommendation: 'Review before installing. The install script downloads and runs a file, which supply-chain attacks commonly do.',
   },
   // Typosquatting shell — ssh instead of sh
   {
@@ -80,7 +80,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'supply-chain',
     description: 'References /bin/ssh instead of /bin/sh (likely malicious)',
     explanation: 'The install script calls /bin/ssh instead of /bin/sh. This is almost certainly not a typo — it is a deliberate attempt to connect to a remote server via SSH during package installation.',
-    recommendation: 'Do NOT install this package. /bin/ssh in install scripts indicates malicious intent.',
+    recommendation: 'Review before installing. The install script calls /bin/ssh, which an install step rarely needs.',
   },
   // Environment variable access (credential theft)
   {
@@ -97,7 +97,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'data-exfiltration',
     description: 'Accesses sensitive environment variables',
     explanation: 'The install script explicitly references sensitive environment variable names (tokens, API keys, passwords, private keys). This is a strong indicator of credential theft — the script may be reading and exfiltrating your secrets.',
-    recommendation: 'Do NOT install this package. Direct access to secret-named env vars in install scripts is a clear indicator of credential theft.',
+    recommendation: 'Review before installing. The install script reads environment variables named like secrets, a pattern seen in credential theft.',
   },
   // Encoded payloads
   {
@@ -114,7 +114,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'malware',
     description: 'Evaluates decoded/obfuscated code',
     explanation: 'The install script decodes obfuscated content and immediately evaluates it. This is a textbook malware pattern — the actual malicious code is hidden in an encoded string and only revealed at runtime, making it invisible to code review and security audits.',
-    recommendation: 'Do NOT install this package. Eval of decoded content in install scripts is definitive malware behavior.',
+    recommendation: 'Review before installing. The install script evaluates decoded content, a pattern used to hide malware.',
   },
   {
     regex: /\\x[0-9a-f]{2}(?:\\x[0-9a-f]{2}){5,}/i,
@@ -148,7 +148,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'data-exfiltration',
     description: 'Accesses system credential files',
     explanation: 'The install script reads system files like /etc/passwd or /etc/shadow. These files contain user account information and password hashes. No npm package should ever need to access these files.',
-    recommendation: 'Do NOT install this package. Accessing system credential files is definitive malicious behavior.',
+    recommendation: 'Review before installing. The install script reads system credential files, which an install step rarely needs.',
   },
   {
     regex: /~\/\.ssh|~\/\.aws|~\/\.npmrc|~\/\.env/,
@@ -156,7 +156,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'data-exfiltration',
     description: 'Accesses sensitive config files (SSH keys, AWS creds, npm tokens)',
     explanation: 'The install script accesses sensitive dotfiles in your home directory: SSH private keys (~/.ssh), AWS credentials (~/.aws), npm authentication tokens (~/.npmrc), or environment files (~/.env). This is credential theft.',
-    recommendation: 'Do NOT install this package. Access to credential files during install is a clear supply chain attack.',
+    recommendation: 'Review before installing. The install script reads credential files, a pattern seen in supply-chain attacks.',
   },
   {
     regex: /~\/\.gnupg|~\/\.config\/gh/,
@@ -164,7 +164,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'data-exfiltration',
     description: 'Accesses GPG or GitHub CLI credentials',
     explanation: 'The install script reads GPG keys (~/.gnupg) or GitHub CLI credentials (~/.config/gh). These can be used to sign commits as you, push to your repositories, or impersonate your identity.',
-    recommendation: 'Do NOT install this package. Accessing cryptographic keys and auth credentials is malicious.',
+    recommendation: 'Review before installing. The install script reads cryptographic keys or auth credentials, which an install step rarely needs.',
   },
   // Code execution
   {
@@ -198,7 +198,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'malware',
     description: 'Uses /dev/tcp (reverse shell pattern)',
     explanation: 'The install script uses /dev/tcp, which is a bash-specific feature for establishing TCP connections. This is the classic reverse shell technique — it gives an attacker interactive remote access to your machine.',
-    recommendation: 'Do NOT install this package. /dev/tcp in install scripts is definitive reverse shell behavior.',
+    recommendation: 'Review before installing. The install script opens a /dev/tcp connection, the usual shape of a reverse shell.',
   },
   {
     regex: /nc\s+-[a-z]*e\s/i,
@@ -206,7 +206,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     category: 'malware',
     description: 'Uses netcat with execute flag (reverse shell)',
     explanation: 'The install script uses netcat (nc) with the -e flag, which pipes a shell to a network connection. This creates a reverse shell that gives an attacker remote interactive access to your machine.',
-    recommendation: 'Do NOT install this package. Netcat reverse shells in install scripts are definitive malware.',
+    recommendation: 'Review before installing. The install script uses netcat in the shape of a reverse shell.',
   },
 ]
 
