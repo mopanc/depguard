@@ -14,6 +14,8 @@ import { review } from './review.js'
 import { generateSBOM } from './sbom.js'
 import { remediate } from './remediate.js'
 import { auditWorkspace } from './workspace-audit.js'
+import { checkProject } from './check.js'
+import type { CheckReport } from './check.js'
 import { scanExposure } from './exposure.js'
 import type { ExposureReport, ExposureLocation } from './exposure.js'
 import { auditMcpServers, tildify } from './mcp-audit.js'
@@ -77,6 +79,7 @@ Main commands:
   mcp                          Are the MCP servers your AI tools start safe?
   guard <package[@version]>    Check a package before installing it
   audit-workspace [path]       Check a cloned repo before opening it in an IDE
+  check [path]                 Is this project set up to resist a supply-chain attack?
 
 More commands: depguard-cli help all
 Docs: https://depguard.dev/docs
@@ -92,6 +95,8 @@ Check
   mcp [project paths...]       MCP servers of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini
                                --offline (config checks only)
   audit-workspace [path]       Files that run when a repo is opened (fake-interview malware)
+  check [path]                 Project install settings: lock file, wait for new releases,
+                               install scripts, CI install, AI agent hook
 
 Protect
   guard <package[@version]>    allow / warn / block before installing   --threshold <n>  --block
@@ -162,6 +167,24 @@ function printFormatted(obj: Record<string, unknown>, indent = 0): void {
 
 function severityTag(s: AutoExecSeverity): string {
   return s === 'HIGH' ? '[HIGH]' : s === 'WARN' ? '[WARN]' : '[INFO]'
+}
+
+function printCheck(r: CheckReport): void {
+  console.log('')
+  console.log(`depguard check: ${r.path}`)
+  console.log(`  Package manager: ${r.packageManager} (${r.detectedFrom})`)
+  console.log('')
+  const tag = { ok: 'OK  ', fix: 'FIX ', info: 'INFO' } as const
+  for (const item of r.items) {
+    console.log(`  ${tag[item.status]}  ${item.title}`)
+    console.log(`        ${item.fact}`)
+    if (item.fix) console.log(`        Fix: ${item.fix}`)
+  }
+  console.log('')
+  console.log(r.summary.fix === 0
+    ? `  Nothing to fix: ${r.summary.ok} of ${r.items.length} in place.`
+    : `  ${r.summary.fix} to fix, ${r.summary.ok} in place. Each fix is one line, and depguard changed nothing.`)
+  console.log('')
 }
 
 function printWorkspaceAudit(result: WorkspaceAuditResult): void {
@@ -602,6 +625,15 @@ async function main() {
       // Exit code matches severity so CI fails on high/critical findings.
       if (report.summary.critical > 0 || report.summary.high > 0) process.exit(2)
       if (report.summary.moderate > 0 || report.summary.low > 0) process.exit(1)
+      break
+    }
+
+    case 'check': {
+      const report = checkProject(positionals[1] ?? process.cwd())
+      recordCall('depguard_check', {})
+      if (json) output(report, true)
+      else printCheck(report)
+      if (report.summary.fix > 0) process.exit(1)
       break
     }
 

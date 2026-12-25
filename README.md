@@ -32,6 +32,7 @@ Free, open source, zero dependencies. Nothing about your projects leaves your ma
 | You added an MCP server | `npx depguard-cli@latest mcp` |
 | Before installing a package | `npx depguard-cli@latest guard <package>` |
 | Before opening a repo someone sent you | `npx depguard-cli@latest audit-workspace <folder>` |
+| Is this project set up to resist an attack? | `npx depguard-cli@latest check` |
 
 `depguard-cli help all` lists everything else: package audits, SBOM, unused dependencies and more.
 

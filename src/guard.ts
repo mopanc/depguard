@@ -20,6 +20,13 @@ import type { ReleaseAge } from './release-age.js'
 const RECENT_RELEASE_DAYS = 30
 
 /**
+ * A package with this many weekly downloads and more than a year on npm is not reported as a
+ * typosquat: lookalike packages do not keep that kind of use. Short names such as `tsc` sit
+ * one letter away from several popular packages, and asking about them helps nobody.
+ */
+const ESTABLISHED_WEEKLY_DOWNLOADS = 50_000
+
+/**
  * Top ~100 popular npm packages for typosquatting detection.
  * Curated from npm weekly download rankings.
  */
@@ -162,6 +169,22 @@ export async function verify(
 }
 
 /**
+ * The fixed version of an advisory, as a range people can act on. The npm bulk endpoint often
+ * omits `patched_versions` and gives only the vulnerable range ("<4.17.21"): an upper bound means
+ * the versions above it are fixed, which is what `npm audit fix` relies on too. Null when unknown.
+ */
+export function fixedVersion(patched: string | null | undefined, vulnerable: string | null | undefined): string | null {
+  const p = patched?.trim()
+  if (p && p !== '<0.0.0') return p
+  const clauses = (vulnerable ?? '').split('||').map(c => c.trim())
+  const last = clauses[clauses.length - 1] ?? ''
+  const lt = /<\s*v?(\d+\.\d+\.\d+[^\s,]*)\s*$/.exec(last)
+  if (lt && !/<=/.test(last)) return `>=${lt[1]}`
+  const le = /<=\s*v?(\d+\.\d+\.\d+[^\s,]*)\s*$/.exec(last)
+  return le ? `>${le[1]}` : null
+}
+
+/**
  * Pre-install guardian: verify existence, check typosquatting, run audit,
  * and return allow/warn/block decision.
  */
@@ -278,11 +301,8 @@ export async function guard(
     }
   }
 
-  // Step 3: Typosquatting warning (package exists but name is suspiciously similar)
-  if (verifyResult.possibleTyposquat) {
-    reasons.push(`Possible typosquat of: ${verifyResult.similarTo.join(', ')}`)
-    decision = 'warn'
-  }
+  // Step 3: Typosquatting is decided after the audit, once downloads and age are known:
+  // an established package is not a typosquat, whatever its name looks like.
 
   // Step 3: Quick audit + score
   let scoreResult: number | null = null
@@ -303,6 +323,25 @@ export async function guard(
       hasInstallScripts: auditReport.hasInstallScripts,
       scriptAnalysisSuspicious: auditReport.scriptAnalysis.suspicious,
       license: auditReport.license,
+      weeklyDownloads: auditReport.weeklyDownloads,
+    }
+    const rank = (sev: string) => sev === 'critical' ? 2 : sev === 'high' ? 1 : 0
+    const top = [...auditReport.vulnerabilities.advisories].filter(a => rank(a.severity) > 0).sort((a, b) => rank(b.severity) - rank(a.severity))[0]
+    if (top) auditSummary.topVulnerability = { title: top.title, severity: top.severity, url: top.url, patched: fixedVersion(top.patched_versions, top.vulnerable_versions) }
+    const sevRank = (sev: string) => sev === 'critical' ? 3 : sev === 'high' ? 2 : 1
+    const risk = auditReport.scriptAnalysis.suspicious ? [...auditReport.scriptAnalysis.risks].sort((a, b) => sevRank(b.severity) - sevRank(a.severity))[0] : undefined
+    if (risk) auditSummary.scriptRisk = { script: risk.script, description: risk.description }
+
+    if (verifyResult.possibleTyposquat) {
+      const created = Date.parse((await fetchPackage(name, fetcher))?.time?.created ?? '')
+      const established = auditReport.weeklyDownloads >= ESTABLISHED_WEEKLY_DOWNLOADS && !Number.isNaN(created) && Date.now() - created > 365 * 86_400_000
+      if (established) {
+        verifyResult.possibleTyposquat = false
+        verifyResult.similarTo = []
+      } else {
+        reasons.push(`Possible typosquat of: ${verifyResult.similarTo.join(', ')}`)
+        decision = 'warn'
+      }
     }
 
     // Decision logic based on audit results
@@ -334,6 +373,10 @@ export async function guard(
       reasons.push(`Score ${scoreResult}/100 — safe to install`)
     }
   } catch {
+    if (verifyResult.possibleTyposquat) {
+      reasons.push(`Possible typosquat of: ${verifyResult.similarTo.join(', ')}`)
+      decision = 'warn'
+    }
     reasons.push('Could not complete audit — proceeding with caution')
     if (decision === 'allow') decision = 'warn'
   }
@@ -401,5 +444,7 @@ export async function guard(
     auditSummary,
     releaseSignals: releaseSignalsResult,
     releaseAge: releaseAgeResult,
+    version: targetVersion,
+    firstPublished: (await fetchPackage(name, fetcher))?.time?.created ?? null,
   }
 }

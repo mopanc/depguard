@@ -63,11 +63,21 @@ describe('verdictFor', () => {
     assert.equal(verdictFor([{ target: t('a'), result: { ...base, auditSummary: { ...audit, critical: 1 } }, missing: false }]).decision, 'ask')
   })
 
+  it('every question carries the facts to decide and what to do', () => {
+    const squat = verdictFor([{ target: t('expresss'), result: { ...base, possibleTyposquat: true, similarTo: ['express'], firstPublished: '2026-12-20T00:00:00Z', auditSummary: { ...audit, weeklyDownloads: 12 } }, missing: false }])
+    assert.match(squat.reason, /name close to express \(expresss: 12 downloads last week, first published 2026-12-20\)\. If you meant express, install that instead/)
+    const vuln = verdictFor([{ target: { spec: 'lib', name: 'lib', version: null }, result: { ...base, version: '1.0.0', auditSummary: { ...audit, high: 1, topVulnerability: { title: 'Prototype Pollution', severity: 'high', url: 'https://github.com/advisories/GHSA-x', patched: '>=1.0.1' } } }, missing: false }])
+    assert.match(vuln.reason, /lib@1\.0\.0 has 1 high severity vulnerability, the worst: "Prototype Pollution" \(high, fixed in >=1\.0\.1, https:\/\/github\.com\/advisories\/GHSA-x\)\. Install a fixed version/)
+    const script = verdictFor([{ target: t('x'), result: { ...base, auditSummary: { ...audit, scriptAnalysisSuspicious: true, scriptRisk: { script: 'postinstall', description: 'Downloads and executes remote code (curl | sh)' } } }, missing: false }])
+    assert.match(script.reason, /its postinstall script: Downloads and executes remote code \(curl \| sh\)\. Read the script before allowing it/)
+    assert.match(script.reason, /Nothing is confirmed malicious; you decide\.$/)
+  })
+
   it('asks about a release inside the wait, and not when it fixes vulnerabilities', () => {
     const releaseAge = { version: '2.0.1', publishedAt: '', ageHours: 3, minAgeHours: 24, tooNew: true, previous: '2.0.0' }
     const v = verdictFor([{ target: { spec: 'lib', name: 'lib', version: null }, result: { ...base, decision: 'warn', releaseAge }, missing: false }])
     assert.equal(v.decision, 'ask')
-    assert.match(v.reason, /2\.0\.1 was published 3 hours ago, inside depguard's 24-hour wait .*pin lib@2\.0\.0 instead/)
+    assert.match(v.reason, /2\.0\.1 was published 3 hours ago, inside depguard's 24-hour wait .*Safer: pin lib@2\.0\.0/)
     const fix = verdictFor([{ target: t('lib'), result: { ...base, releaseAge: { ...releaseAge, fixesVulnerabilities: 2 } }, missing: false }])
     assert.equal(fix.decision, null)
   })

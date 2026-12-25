@@ -322,7 +322,17 @@ export interface GuardResult {
     hasInstallScripts: boolean
     scriptAnalysisSuspicious: boolean
     license: string | null
+    /** Downloads in the last week, so a person can tell an established package from a new one. */
+    weeklyDownloads?: number
+    /** The most severe critical or high advisory for this version, to decide without looking it up. */
+    topVulnerability?: { title: string; severity: string; url: string; patched: string | null }
+    /** The most severe suspicious install script finding. */
+    scriptRisk?: { script: string; description: string }
   } | null
+  /** The version that was checked (what the install would get). */
+  version?: string | null
+  /** When the package was first published on npm. */
+  firstPublished?: string | null
   /**
    * How a recent release (published in the last 30 days) differs from the package's own
    * history. Facts, not verdicts: `review` turns allow into warn, `notice` changes nothing.

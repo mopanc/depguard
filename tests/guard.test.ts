@@ -1,6 +1,6 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { levenshtein, findSimilarPackages, verify, guard, parsePackageSpec } from '../src/guard.js'
+import { levenshtein, findSimilarPackages, verify, guard, parsePackageSpec, fixedVersion } from '../src/guard.js'
 import { clearCache, disableDiskCache } from '../src/registry.js'
 import type { FetchFn } from '../src/types.js'
 
@@ -260,6 +260,37 @@ describe('verify with name@version', () => {
   it('looks up the package name, not the whole spec', async () => {
     const result = await verify('test-lib@2.5.0', { fetcher: createMockFetch() })
     assert.strictEqual(result.exists, true)
+  })
+})
+
+describe('fixedVersion', () => {
+  it('uses the patched range, or the upper bound of the vulnerable range, and never invents one', () => {
+    assert.equal(fixedVersion('>=4.17.21', '<4.17.21'), '>=4.17.21')
+    assert.equal(fixedVersion(null, '<4.17.21'), '>=4.17.21')
+    assert.equal(fixedVersion(null, '>=4.0.0 <4.17.21'), '>=4.17.21')
+    assert.equal(fixedVersion(null, '<=2.0.0'), '>2.0.0')
+    assert.equal(fixedVersion('<0.0.0', '>=1.0.0'), null)
+    assert.equal(fixedVersion(null, '*'), null)
+    assert.equal(fixedVersion(null, '>=1.0.0'), null)
+  })
+})
+
+describe('guard: established packages are not typosquats', () => {
+  const old = '2015-01-01T00:00:00.000Z'
+  const pkg = (name: string) => ({ ...FIXTURE_PKG, name, time: { ...FIXTURE_PKG.time, created: old }, versions: { '2.5.0': { ...FIXTURE_PKG.versions['2.5.0'], name } } })
+  it('a lookalike name with heavy use and years on npm is not asked about', async () => {
+    const fetcher = createMockFetch({ 'registry.npmjs.org/tsc': pkg('tsc'), 'api.npmjs.org/downloads': { downloads: 775901, package: 'tsc' } })
+    const result = await guard('tsc', { fetcher })
+    assert.equal(result.possibleTyposquat, false)
+    assert.ok(!result.reasons.some(r => r.includes('typosquat')))
+    assert.equal(result.firstPublished, old)
+  })
+  it('a lookalike name with little use is still reported', async () => {
+    const fetcher = createMockFetch({ 'registry.npmjs.org/expresss': pkg('expresss'), 'api.npmjs.org/downloads': { downloads: 40, package: 'expresss' } })
+    const result = await guard('expresss', { fetcher })
+    assert.equal(result.possibleTyposquat, true)
+    assert.equal(result.decision, 'warn')
+    assert.equal(result.auditSummary?.weeklyDownloads, 40)
   })
 })
 
