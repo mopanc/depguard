@@ -1,6 +1,6 @@
 # depguard
 
-**Is this machine safe from npm malware, and is your AI agent?** One command checks every project, global install and the npm cache against 100,000+ known-malicious npm versions, checks the MCP servers your AI tools start, and offers to guard every future install.
+**Is this machine safe from npm malware, and is your AI agent?** One command checks every project, global install and the npm cache against 112,000+ known-malicious npm packages, checks the MCP servers your AI tools start, and offers to guard every future install.
 
 [![npm](https://img.shields.io/npm/v/depguard-cli)](https://www.npmjs.com/package/depguard-cli) [![license](https://img.shields.io/npm/l/depguard-cli)](LICENSE)
 
