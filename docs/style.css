@@ -47,22 +47,8 @@
   --bg: var(--paper);
   --border: var(--line);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #0f1a2e; --paper-2: #16233b; --paper-3: #1d2c47; --ink: #e7edf7; --muted: #9aa8bf; --line: #263552;
-    --accent: #8fb0ff; --accent-deep: #b4cbff; --accent-ink: #0b1526; --wash: #1b2b4d;
-    --clean: #4fd39a; --clean-bg: #12302a; --clean-line: #1d4a3c; --alarm: #ff8a7a; --alarm-bg: #3a1c1f;
-    --warn: #f2b544; --warn-bg: #36290f; --warn-line: #f2b544;
-    --yellow: #e2c75a; --term-bg: #0a1322; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #0f1a2e; --paper-2: #16233b; --paper-3: #1d2c47; --ink: #e7edf7; --muted: #9aa8bf; --line: #263552;
-  --accent: #8fb0ff; --accent-deep: #b4cbff; --accent-ink: #0b1526; --wash: #1b2b4d;
-  --clean: #4fd39a; --clean-bg: #12302a; --clean-line: #1d4a3c; --alarm: #ff8a7a; --alarm-bg: #3a1c1f;
-  --warn: #f2b544; --warn-bg: #36290f; --warn-line: #f2b544;
-  --yellow: #e2c75a; --term-bg: #0a1322; color-scheme: dark;
-}
+/* Always light: the approved identity is white. Terminals stay dark. */
+:root { color-scheme: light; }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
