@@ -21,80 +21,109 @@ These apply to every item below. An item that cannot meet them does not ship.
 
 ---
 
-## 1.16: A sturdier MCP server (in review, [#79](https://github.com/mopanc/depguard/pull/79))
+## Status at a glance
+
+| Version | Theme | Status |
+|---|---|---|
+| 1.16 | A sturdier MCP server | Shipped 2026-12-22 |
+| 1.17 | Early warning: hijack signals, private watch, sealed log | Shipped 2026-12-22 |
+| 1.18 | MCP server audit (`depguard mcp`) | Shipped 2026-12-22, two checks open |
+| 1.19 | One command, Claude Code install hook, smaller MCP footprint | Shipped 2026-12-24 |
+| 1.20 | Signed daily updates of the advisory database | Shipped 2026-12-24 |
+| 1.21 | Claude Code plugin | Shipped 2026-12-24 |
+| 1.22 | Post-quantum cryptography inventory (CBOM) | Next |
+| 1.23 | Incident response and the CRA pack | Planned |
+
+Version numbers moved: 1.19 to 1.21 shipped the install hook, signed updates and the plugin, which were not in the first plan, so the CBOM moved from 1.19 to 1.22 and incident response from 1.20 to 1.23.
+
+---
+
+## 1.16: A sturdier MCP server (shipped)
 
 - [x] Answers `ping`; long scans no longer block other calls; cancelled requests get no late reply
 - [x] Protocol version negotiation (`2025-06-18`, `2025-03-26`, `2024-11-05`)
 - [x] Usage guidance in the server `instructions`, no more "MANDATORY" in tool descriptions
 - [x] Tool titles and read-only annotations
 - [x] Compact responses (about 60% fewer tokens)
-- [ ] Release, then move the MCP Registry entry to 1.16.0
+- [x] Released and published to the MCP Registry
 
 ---
 
-## 1.17: Early warning (catch hijacks before the advisory)
+## 1.17: Early warning (shipped)
 
 Today depguard knows a release is malicious once an advisory exists. Most hijacks of popular packages (chalk/debug, Shai-Hulud, nx) were live for hours before that. 1.17 looks for the signs a hijack leaves behind, on the day of publication.
 
-### Hijack signals in `guard` and `audit`
+### Hijack signals in `guard`
 Each one compares a new release with the package's own history, so a package is only measured against itself.
-- [ ] **Provenance regression:** the release lacks the npm provenance (Sigstore) attestation that earlier releases had, or it was built from a different repository or workflow.
-- [ ] **New install script:** `preinstall`, `install` or `postinstall` appears for the first time.
-- [ ] **New publisher:** the release was published by an account that never published this package before.
-- [ ] **Dormant resurrection:** first release after a long silence, combined with one of the signals above.
-- [ ] **New network or obfuscated code** in the tarball compared with the previous version (reusing the 1.6 code analysis on the diff, not the whole package).
+- [x] **Provenance regression:** the release lacks the npm provenance attestation that earlier releases had. Moving to trusted publishing is not a signal.
+- [x] **New install script:** `preinstall`, `install` or `postinstall` appears for the first time.
+- [x] **New publisher:** the release was published by an account that never published this package before.
+- [x] **Dormant resurrection:** first release after more than a year, counted only together with another signal.
+- [x] **New code:** a critical pattern absent from the previous version, or an obfuscated line injected into a readable file (tarball diff).
+- [ ] The same signals in `audit` and `audit-project`. Today they run in `guard`, the install hook and `depguard mcp`.
 
-Output: a `signals` list with plain-language facts and a combined level (`none` / `notice` / `review`). `guard` may return `warn` on strong combinations; it never returns `block` without an advisory.
+Output: a `signals` list with plain-language facts and a combined level (`none` / `notice` / `review`). `guard` returns `warn` on `review`; it never returns `block` without an advisory.
 
-### Daily watch
-- [ ] Runs every day over new releases of the most-downloaded npm packages and of every npm-based server in the official MCP Registry.
-- [ ] **Runs in a private repository.** Signal lists never appear in public logs.
+### Watch
+- [x] Runs every six hours over new releases of popular npm packages and of the npm-based servers in the official MCP Registry.
+- [x] **Runs in a private repository.** Signal lists never appear in public logs.
+- [x] Each release in `review` opens a private issue with the facts, the diff and a ready report for npm security and the maintainer.
 
-### Sealed log (proof without accusation)
-- [ ] Each day's signal list is hashed (SHA-256) and only the hash is committed to the public repository. Nobody can read the names, but anyone can later verify what depguard had recorded and when.
-- [ ] Strong signals are reported privately to npm security and to the maintainer, following coordinated disclosure.
-- [ ] Signals that turn out to be benign are never published.
+### Sealed log
+- [x] Each run's signal list is hashed (SHA-256) and only the hash is committed to the public repository.
+- [x] Signals that turn out to be benign are never published.
+- [ ] First end-to-end private report to npm security and a maintainer (no release has reached `review` yet).
 
-### "Caught early" page on depguard.dev
-- [ ] Lists only cases **confirmed by an official advisory**, each with: package and versions, time of depguard's first signal, time of the public advisory, the lead time, and the sealed hash of that day so anyone can check it.
-- [ ] Starts empty and says so. It is never filled with old incidents presented as catches.
+### Early warning page on depguard.dev
+- [x] [/early-warning](https://depguard.dev/early-warning), in English and Portuguese: the install-time check, the exact rules, the watch numbers, the measured precision and the sealed log.
+- [ ] Confirmed cases: shown only once an official advisory confirms one, with depguard's first signal time, the advisory time and that day's sealed hash. The section is hidden while there are none.
 
-### Before any of this is public: backtest
-- [ ] Replay the signals over past hijacks (chalk/debug, Shai-Hulud, nx, ua-parser-js, event-stream) to measure how many would have been caught and how early.
-- [ ] Run the same signals over a large sample of ordinary releases to measure the false-signal rate.
-- [ ] Publish both numbers on the site, whatever they are.
+### Measurement
+- [x] False-signal rate on real releases: 1,078 releases from 8 to 22 December 2026, 948 code-diffed, 0 rated `review`, 3 notices. Published on the site.
+- [x] Replay over reconstructed past hijacks (the malicious tarballs are no longer on npm), which led to the code-diff signal.
+- [ ] Publish the replay results per incident on the site.
 
 ---
 
-## 1.18: MCP server audit (`depguard mcp`)
+## 1.18: MCP server audit (`depguard mcp`, shipped)
 
-AI agents now install and run third-party MCP servers with access to email, files, cloud keys and source code. These servers have already been weaponised: in 2025 a malicious MCP server on npm copied users' emails. 1.18 audits the MCP servers configured on the machine.
+AI agents now install and run third-party MCP servers with access to email, files, cloud keys and source code. 1.18 audits the MCP servers configured on the machine.
 
 ### What it reads
-- [ ] Claude Code (`~/.claude.json`, project `.mcp.json`), Claude Desktop, Cursor, VS Code, Windsurf, and `.mcp.json` / `.cursor/mcp.json` files inside projects.
+- [x] Claude Code (`~/.claude.json`, project `.mcp.json`), Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI.
 
 ### What it checks, per server
-- [ ] **Known-malicious package or version** (advisory database). The only check that may say "malicious".
-- [ ] **Unpinned version:** `npx -y package` without a version runs whatever is latest, so a safe server today can be replaced tomorrow.
-- [ ] **Package signals** from 1.17: provenance, install scripts, package age, a name close to a well-known server.
-- [ ] **Secrets in plain text** in the config (API keys and tokens in `env` or `args`).
-- [ ] **Remote servers over plain HTTP.**
+- [x] **Known-malicious package or version** (advisory database). The only check that may say "malicious".
+- [x] **Package that does not exist** on npm, or that does not look like an MCP server and is not in the MCP Registry.
+- [x] **Unpinned version** (`npx -y`, `@latest`, ranges), with the exact version to pin.
+- [x] **Release signals** from 1.17 and **lookalike names** of well-known servers.
+- [x] **Secrets in plain text** in the config (masked in the report).
+- [x] **Remote servers over plain HTTP.**
 - [ ] **Hidden instructions** in tool descriptions (prompt-injection patterns), reported as INFO unless clearly hostile.
 
 ### What it tells the user
-For each finding, in plain language:
-- [ ] **What could happen:** data theft, key theft, a silent swap to a malicious version, an agent steered by hidden instructions.
-- [ ] **How to fix it:** the exact line to pin a version; moving a secret to an environment variable; which file and entry to delete to remove a server.
-- [ ] **If a server was malicious:** which credentials it could reach and in what order to rotate them (see 1.20).
+- [x] For each finding: the risk in plain language and the exact change to make.
+- [ ] If a server was malicious: which credentials it could reach and in what order to rotate them (see 1.23).
 
 ### Surfaces
-- [ ] `depguard-cli mcp` (CLI), `depguard_mcp_audit` (MCP tool), SARIF output for CI.
+- [x] `depguard-cli mcp` (CLI) and `depguard_mcp_audit` (MCP tool). Exit code 2 on a high finding.
+- [ ] SARIF output for CI.
 - [ ] Included in `audit-workspace` for `.mcp.json` files in cloned repos.
-- [ ] Claude Code Skills (`SKILL.md` plus bundled scripts) follow with the same model.
+- [ ] Claude Code Skills (`SKILL.md` plus bundled scripts) with the same model ([#65](https://github.com/mopanc/depguard/issues/65)).
 
 ---
 
-## 1.19: Post-quantum cryptography inventory (CBOM)
+## 1.19 to 1.21: Protection that does not depend on the agent (shipped)
+
+- [x] **One command:** `npx depguard-cli@latest` checks the machine and offers the setup (1.19).
+- [x] **Claude Code install hook:** every `npm`, `pnpm`, `yarn` and `bun` install and `npx -y` run is checked before it executes, at no context cost (1.19).
+- [x] **Smaller MCP footprint:** 6 security tools listed by default, about 1,100 tokens instead of 4,100; all 16 stay callable (1.19).
+- [x] **Signed daily updates of the advisory database:** a pinned install learns new advisories the next day; Ed25519 signature, SHA-256 pinned deltas, anti-replay, off with `DEPGUARD_OFFLINE=1` (1.20).
+- [x] **Claude Code plugin:** `/plugin install depguard --marketplace mopanc/depguard#plugin` installs the hook and the MCP tools together, pinned to the same version, and updates with each release (1.21).
+
+---
+
+## 1.22: Post-quantum cryptography inventory (CBOM, next)
 
 Quantum computers that break today's public-key cryptography do not exist yet. The near-term risk is "harvest now, decrypt later": encrypted data captured today and decrypted once they do. The EU roadmap asks Member States to start migrating by the end of 2026, critical infrastructure by 2030 and everything by 2035. Every migration starts with the same question: **where do we use quantum-vulnerable cryptography?**
 
@@ -105,7 +134,7 @@ Quantum computers that break today's public-key cryptography do not exist yet. T
 
 ---
 
-## 1.20: After an incident, and the CRA
+## 1.23: After an incident, and the CRA
 
 ### Incident response for `exposure`
 - [ ] When a machine or project is affected: the credentials the malware could reach (npm, GitHub, cloud CLIs, SSH, `.env` files in scanned projects) and the order to rotate them.
@@ -119,9 +148,10 @@ The CRA's vulnerability reporting obligations apply since 11 September 2026; mos
 
 ## Distribution and reach
 
-- [x] npm, official MCP Registry, Glama, awesome-mcp-servers
+- [x] npm (published from GitHub Actions with OIDC and provenance), official MCP Registry, Glama, awesome-mcp-servers
+- [x] **Claude Code plugin** with the install hook and the MCP tools (1.21)
+- [ ] Plugin commands such as `/depguard:was-i-hit`
 - [ ] Smithery and mcp.so listings
-- [ ] **Claude Code plugin:** a `PreToolUse` hook that runs `guard` before any `npm install` / `yarn add` / `pnpm add` / `bun add` the agent attempts, so protection does not depend on the agent remembering. Ships with prompts such as `/depguard:was-i-hit`.
 - [ ] **Remote MCP at depguard.dev/mcp** with the registry-only tools (`guard`, `audit`, `should_use`), so it works in claude.ai and other web clients without installing anything.
 - [ ] Incident pages on depguard.dev, one per confirmed incident, with the affected versions and the `exposure` command to check.
 
@@ -130,7 +160,8 @@ The CRA's vulnerability reporting obligations apply since 11 September 2026; mos
 ## Public statistics (no telemetry)
 
 Users' results stay on their machines. What the site can show comes from depguard's own infrastructure:
-- [ ] **Daily watch:** releases analysed, signals raised, signals later confirmed, median lead time.
+- [x] **Watch:** packages watched, releases checked and code diffs, on /early-warning.
+- [ ] Signals later confirmed and median lead time, once there is a confirmed case.
 - [ ] **Website checker:** packages checked per day on depguard.dev, counted server-side with no personal data.
 - [ ] **Reach:** npm downloads, GitHub stars, site visits (cookieless Cloudflare Web Analytics).
 
