@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Docs
+- **The site's Docs page now covers using depguard, not only connecting it:** start in three steps, the commands with their exit codes, a ready GitHub Actions workflow, what to do after an EXPOSED, how to update and remove each setup, every network request depguard makes, and common problems. The privacy answer on the home page is now exact: the exposure scan sends nothing about your projects, while package checks ask npm and GitHub about the package names being checked, as `npm audit` does.
+
 ### Changed
 - **New look for depguard.dev.** European blue (#003399) on white, IBM Plex Sans instead of the serif headlines, and a new logo: a verified list, a lock file seen from above with its last entry checked. The home page opens on the real result (CLEAN, or EXPOSED with the toggle), followed by a numbers band and a "Made in Portugal, built for European rules" section (local scans, CRA-ready SBOM, verifiable releases, open source). The footer keeps the colours of Portugal and now says "Made in Portugal, in the European Union". New favicon and social image. Fonts are still served by the site itself (116 KB, no request to Google).
 
