@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`depguard check`:** is this project set up to resist a supply-chain attack? It reads the project's files and reports, as facts with a one-line fix each: whether the lock file is committed, whether npm, pnpm, yarn or bun waits before installing brand-new releases, whether dependencies can run install scripts, whether CI installs with `npm ci`, and whether Claude Code checks installs. No network, nothing changed; exit code 1 when there is something to fix.
+- **The hook's questions now carry what you need to decide.** A lookalike name comes with the package's downloads and first publish date and the package you probably meant; vulnerabilities with the worst advisory, its fixed version and link; a suspicious install script with what it does; each with what to do. A package with more than 50,000 weekly downloads and over a year on npm is no longer asked about as a typosquat (for example `tsc`, one letter from `tsx`).
 - **Wait for new releases.** `guard`, the Claude Code hook and the MCP tool now hold back a release published less than 24 hours ago, the window in which most hijacked releases (chalk/debug, nx, Shai-Hulud) were caught and pulled. It is reported as a fact with the newest older stable version to pin, never as suspicious. The hook asks before installing; `--block` refuses. A release that fixes critical or high vulnerabilities of the previous version is exempt. Set the wait with `--min-age 3d` or `DEPGUARD_MIN_AGE` (`0` turns it off), and exempt your own packages with `DEPGUARD_MIN_AGE_EXCLUDE`. On 70 popular packages, 24 hours held back about 1 install in 25.
 
 ### Docs

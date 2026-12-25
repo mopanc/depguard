@@ -113,22 +113,39 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     const known = r.reasons.find(x => x.startsWith('KNOWN COMPROMISED'))
     if (known) { deny.push(`${target.spec}: ${known.replace('KNOWN COMPROMISED: ', 'known malicious version: ').replace(/\.+$/, '')}`); continue }
     const why: string[] = []
-    if (missing) why.push('not on the public npm registry (a hallucinated name, or a private package)')
-    if (r.possibleTyposquat && r.similarTo.length) why.push(`name close to ${r.similarTo.slice(0, 3).join(', ')}`)
-    if (r.auditSummary?.critical) why.push(`${r.auditSummary.critical} critical vulnerabilit${r.auditSummary.critical === 1 ? 'y' : 'ies'}`)
-    if (r.auditSummary?.high) why.push(`${r.auditSummary.high} high-severity vulnerabilit${r.auditSummary.high === 1 ? 'y' : 'ies'}`)
-    if (r.auditSummary?.scriptAnalysisSuspicious) why.push('suspicious install script')
+    const n = (x: number) => x.toLocaleString('en-US')
+    const ver = r.version ? `${target.name}@${r.version}` : target.spec
+    if (missing) why.push('not on the public npm registry. A private package of yours: allow it. Otherwise the name was probably made up: do not install it')
+    if (r.possibleTyposquat && r.similarTo.length) {
+      const facts = [
+        r.auditSummary?.weeklyDownloads !== undefined ? `${n(r.auditSummary.weeklyDownloads)} downloads last week` : null,
+        r.firstPublished ? `first published ${r.firstPublished.slice(0, 10)}` : null,
+      ].filter(Boolean).join(', ')
+      why.push(`name close to ${r.similarTo.slice(0, 3).join(', ')}${facts ? ` (${target.name}: ${facts})` : ''}. If you meant ${r.similarTo[0]}, install that instead`)
+    }
+    const crit = r.auditSummary?.critical ?? 0
+    const high = r.auditSummary?.high ?? 0
+    if (crit || high) {
+      const count = [crit ? `${crit} critical` : '', high ? `${high} high` : ''].filter(Boolean).join(' and ')
+      const top = r.auditSummary?.topVulnerability
+      const detail = top ? `, the worst: "${top.title}" (${top.severity}, ${top.patched ? `fixed in ${top.patched}` : 'no fixed version listed'}, ${top.url})` : ''
+      why.push(`${target.version && target.version === r.version ? 'this version' : ver} has ${count} severity vulnerabilit${crit + high === 1 ? 'y' : 'ies'}${detail}${top?.patched ? '. Install a fixed version' : ''}`)
+    }
+    if (r.auditSummary?.scriptAnalysisSuspicious) {
+      const risk = r.auditSummary.scriptRisk
+      why.push(risk ? `its ${risk.script} script: ${risk.description.replace(/\.$/, '')}. Read the script before allowing it` : 'suspicious install script. Read it before allowing it')
+    }
     if (r.releaseSignals?.level === 'review') {
-      why.push(`unusual recent release, not confirmed as malicious (${r.releaseSignals.signals.map(s => s.fact).join('; ')})${r.releaseSignals.previous ? `; previous version ${r.releaseSignals.previous}` : ''}`)
+      why.push(`unusual recent release, not confirmed as malicious (${r.releaseSignals.signals.map(s => s.fact).join('; ')})${r.releaseSignals.previous ? `. Safer: pin ${target.name}@${r.releaseSignals.previous}` : ''}`)
     }
     const age = r.releaseAge
     if (age?.tooNew && !age.fixesVulnerabilities) {
-      why.push(`${age.version} was published ${formatAge(age.ageHours)} ago, inside depguard's ${formatWait(age.minAgeHours)} wait for new releases (most hijacked releases are caught within hours)${age.previous ? `; pin ${target.name}@${age.previous} instead` : ''}`)
+      why.push(`${age.version} was published ${formatAge(age.ageHours)} ago, inside depguard's ${formatWait(age.minAgeHours)} wait for new releases (most hijacked releases are caught within hours)${age.previous ? `. Safer: pin ${target.name}@${age.previous}` : ''}`)
     }
     if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
   }
   if (deny.length) return { decision: 'deny', reason: `depguard: ${deny.join(' | ')}. Do not install it; pick another version or package.` }
-  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}` }
+  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. Nothing is confirmed malicious; you decide.` }
   return { decision: null, reason: '' }
 }
 

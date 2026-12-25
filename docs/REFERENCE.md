@@ -135,6 +135,20 @@ depguard-cli score <package> [--target-license MIT] [--json]
 depguard-cli stats [--json]
 ```
 
+### Is the project set up to resist an attack? (`check`)
+
+`depguard-cli check [path]` reads the project's own files and says, as facts, each with the one line that fixes it. No network, and nothing is changed.
+
+| Check | OK when |
+|---|---|
+| Lock file | it exists and is committed |
+| Wait for new releases | `min-release-age` (npm, `.npmrc`, days), `minimumReleaseAge` (pnpm, `pnpm-workspace.yaml`, minutes), `npmMinimalAgeGate` (yarn, `.yarnrc.yml`) or `minimumReleaseAge` (bun, `bunfig.toml`, seconds) is set |
+| Install scripts | npm `ignore-scripts=true`, pnpm 10 or later without `dangerouslyAllowAllBuilds`, yarn `enableScripts: false`, or bun (only `trustedDependencies` run scripts) |
+| CI install | GitHub Actions install with `npm ci` (or pnpm, Yarn 2+, which keep the lock file frozen in CI), never a bare `npm install` |
+| AI agent installs | the depguard hook or plugin is on in Claude Code |
+
+When something cannot be told from the files (which pnpm version runs, or whether a folder is a git repository), the item says so instead of guessing. Exit code 1 when there is something to fix; `--json` for the report.
+
 ### Checking your MCP servers
 
 MCP servers run with your access: files, tokens, email, source code. Most are npm packages started with `npx -y <package>`, which downloads whatever is newest every time the client starts, so a hijacked release reaches you on your next restart.
