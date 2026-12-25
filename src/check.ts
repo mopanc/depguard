@@ -41,6 +41,8 @@ export interface CheckReport {
   detectedFrom: string
   items: CheckItem[]
   summary: { ok: number; fix: number; info: number }
+  /** Set when there was nothing to check, for example a folder without package.json. */
+  note?: string
 }
 
 export interface CheckOptions {
@@ -279,6 +281,10 @@ export function checkProject(path = process.cwd(), options: CheckOptions = {}): 
   const home = options.home ?? homedir()
   const pkg = packageJson(dir)
   const { pm, from, lock } = detectManager(dir, pkg)
+  if (!pkg && !lock) {
+    // Not a JavaScript project: reporting npm settings as gaps here would be noise.
+    return { path: dir, packageManager: pm, detectedFrom: 'no package.json or lock file', items: [], summary: { ok: 0, fix: 0, info: 0 }, note: 'No package.json or lock file here, so there are no npm install settings to check. Point it at a JavaScript project folder.' }
+  }
   const items = [
     checkLockfile(dir, lock),
     checkCooldown(dir, home, pm),
