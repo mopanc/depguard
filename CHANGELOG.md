@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **New look for depguard.dev.** European blue (#003399) on white, IBM Plex Sans instead of the serif headlines, and a new logo: a verified list, a lock file seen from above with its last entry checked. The home page opens on the real result (CLEAN, or EXPOSED with the toggle), followed by a numbers band and a "Made in Portugal, built for European rules" section (local scans, CRA-ready SBOM, verifiable releases, open source). The footer keeps the colours of Portugal and now says "Made in Portugal, in the European Union". New favicon and social image. Fonts are still served by the site itself (116 KB, no request to Google).
+
 ## [1.21.1] - 2026-12-25
 
 ### Changed
