@@ -7,6 +7,7 @@ import { search } from './search.js'
 import { score } from './scorer.js'
 import { shouldUse } from './advisor.js'
 import { guard } from './guard.js'
+import { parseMinAge } from './release-age.js'
 import { sweep } from './sweep.js'
 import { auditTransitive } from './transitive.js'
 import { review } from './review.js'
@@ -38,6 +39,7 @@ const { values, positionals } = parseArgs({
     'mcp': { type: 'boolean', default: false },
     'all-tools': { type: 'boolean', default: false },
     'block': { type: 'boolean', default: false },
+    'min-age': { type: 'string' },
     'include-dev': { type: 'boolean', default: false },
     'full': { type: 'boolean', default: false },
     'include-vex': { type: 'boolean', default: false },
@@ -93,6 +95,7 @@ Check
 
 Protect
   guard <package[@version]>    allow / warn / block before installing   --threshold <n>  --block
+                               --min-age <24h|3d|0> wait for new releases (default 24h)
   hook install|uninstall       Claude Code checks every install before it runs   --project
   --mcp                        Start the MCP server (6 tools listed; --all-tools lists 16)
 
@@ -392,10 +395,16 @@ async function main() {
         console.error('Usage: depguard-cli guard <package[@version]>')
         process.exit(1)
       }
+      const minAge = values['min-age'] === undefined ? undefined : parseMinAge(values['min-age'])
+      if (minAge === null) {
+        console.error('--min-age takes hours or a duration: 24, 24h, 3d, 90m, or 0 to turn the wait off')
+        process.exit(1)
+      }
       const result = await guard(name, {
         threshold,
         targetLicense,
         block: values.block ?? false,
+        minAgeHours: minAge,
       })
       recordCall('depguard_guard', {
         packagesAudited: 1,

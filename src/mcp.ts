@@ -82,7 +82,7 @@ const DEV = { type: 'boolean', description: 'Include devDependencies' }
 const TOOLS = [
   {
     name: 'depguard_guard',
-    description: 'Call before npm/yarn/pnpm/bun install or add of any package, requested or chosen by you. Checks it exists, typosquats, malware, vulnerabilities, unusual recent release. Returns allow/warn/block; on warn or block, tell the user before installing.',
+    description: 'Call before npm/yarn/pnpm/bun install or add of any package, requested or chosen by you. Checks it exists, typosquats, malware, vulnerabilities, unusual or under-24h-old release. Returns allow/warn/block; on warn or block, tell the user before installing.',
     inputSchema: {
       type: 'object' as const,
       properties: {

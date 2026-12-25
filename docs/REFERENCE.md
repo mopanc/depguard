@@ -170,6 +170,20 @@ For a release published in the last 30 days, `guard` compares it with the packag
 
 These are facts, not verdicts, and they never block. One alone is common in honest releases and is only reported (`releaseSignals.level: "notice"`). A combination, or injected obfuscated code, turns `allow` into `warn` (`"review"`), and `--block` does not escalate it: only an advisory blocks. The same rules run in depguard's release watch ([depguard.dev/early-warning](https://depguard.dev/early-warning)); on 1,078 real releases they raised 3 notices and no reviews.
 
+### Wait for new releases in `guard`
+
+Most hijacked npm releases (chalk/debug, nx, Shai-Hulud) were caught and pulled within hours. So `guard`, the Claude Code hook and the MCP tool hold back a release published less than **24 hours** ago: it is reported as a fact ("Published 3 hours ago, inside the 24-hour wait for new releases"), together with the newest older stable version to pin instead. This is a policy, not a verdict, and it says nothing about the package.
+
+- `allow` becomes `warn`; the hook asks before installing. `--block` turns it into a refusal.
+- A release that fixes critical or high vulnerabilities of the previous version is the safer choice, so the wait does not apply and `guard` says why.
+- `--min-age 3d` (or `72h`, `90m`), or `DEPGUARD_MIN_AGE`, sets the wait; `0` turns it off.
+- `DEPGUARD_MIN_AGE_EXCLUDE=my-lib,@my-org/*` exempts the packages you publish yourself.
+- The result carries `releaseAge` (`publishedAt`, `ageHours`, `tooNew`, `previous`, `fixesVulnerabilities`).
+
+The wait covers the packages an install command names. For the whole tree, turn on your package manager's own setting as well: `min-release-age` in `.npmrc` (npm 11.10 or later, in days), `minimumReleaseAge` (pnpm 10.16 or later, in minutes) or `npmMinimalAgeGate` (yarn 4.10 or later).
+
+Why 24 hours: on 70 popular packages on 25 December 2026, a 24-hour wait held back 3 latest releases (about 1 install in 25) and a 72-hour wait held back 10 (about 1 in 7).
+
 Pre-install guardian in action:
 
 ```bash

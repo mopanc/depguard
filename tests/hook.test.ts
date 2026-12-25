@@ -62,6 +62,15 @@ describe('verdictFor', () => {
     assert.equal(verdictFor([{ target: t('a'), result: { ...base, possibleTyposquat: true, similarTo: ['lodash'] }, missing: false }]).decision, 'ask')
     assert.equal(verdictFor([{ target: t('a'), result: { ...base, auditSummary: { ...audit, critical: 1 } }, missing: false }]).decision, 'ask')
   })
+
+  it('asks about a release inside the wait, and not when it fixes vulnerabilities', () => {
+    const releaseAge = { version: '2.0.1', publishedAt: '', ageHours: 3, minAgeHours: 24, tooNew: true, previous: '2.0.0' }
+    const v = verdictFor([{ target: { spec: 'lib', name: 'lib', version: null }, result: { ...base, decision: 'warn', releaseAge }, missing: false }])
+    assert.equal(v.decision, 'ask')
+    assert.match(v.reason, /2\.0\.1 was published 3 hours ago, inside depguard's 24-hour wait .*pin lib@2\.0\.0 instead/)
+    const fix = verdictFor([{ target: t('lib'), result: { ...base, releaseAge: { ...releaseAge, fixesVulnerabilities: 2 } }, missing: false }])
+    assert.equal(fix.decision, null)
+  })
 })
 
 describe('runHook', () => {

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Wait for new releases.** `guard`, the Claude Code hook and the MCP tool now hold back a release published less than 24 hours ago, the window in which most hijacked releases (chalk/debug, nx, Shai-Hulud) were caught and pulled. It is reported as a fact with the newest older stable version to pin, never as suspicious. The hook asks before installing; `--block` refuses. A release that fixes critical or high vulnerabilities of the previous version is exempt. Set the wait with `--min-age 3d` or `DEPGUARD_MIN_AGE` (`0` turns it off), and exempt your own packages with `DEPGUARD_MIN_AGE_EXCLUDE`. On 70 popular packages, 24 hours held back about 1 install in 25.
+
 ### Docs
 - **The site's Docs page now covers using depguard, not only connecting it:** start in three steps, the commands with their exit codes, a ready GitHub Actions workflow, what to do after an EXPOSED, how to update and remove each setup, every network request depguard makes, and common problems. The privacy answer on the home page is now exact: the exposure scan sends nothing about your projects, while package checks ask npm and GitHub about the package names being checked, as `npm audit` does.
 
