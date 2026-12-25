@@ -110,7 +110,7 @@
       {"@type": "Question", "name": "Was I affected by the debug and color npm compromise of September 2025?",
        "acceptedAnswer": {"@type": "Answer", "text": "Only if a project, a global install or your npm cache contains one of the hijacked versions, such as debug 4.4.2 or color 5.0.1. npx depguard-cli@latest exposure checks all three in one run. Other versions of those packages are not affected."}},
       {"@type": "Question", "name": "Does depguard send my code or dependency list anywhere?",
-       "acceptedAnswer": {"@type": "Answer", "text": "No. The exposure scan runs locally against the database that ships with the package, plus a signed daily update that is the same file for everyone and carries nothing about your projects (DEPGUARD_OFFLINE=1 turns it off). Nothing about your projects leaves your machine."}},
+       "acceptedAnswer": {"@type": "Answer", "text": "Never your code. The exposure scan sends nothing about your projects: it runs locally against the database that ships with the package, plus a signed daily update that is the same file for everyone (DEPGUARD_OFFLINE=1 turns it off). Package checks such as guard and audit ask the public npm registry and GitHub about the package names being checked, as npm audit does. Every request is listed at depguard.dev/docs#privacy."}},
       {"@type": "Question", "name": "Will depguard flag clean versions of a package that was once compromised?",
        "acceptedAnswer": {"@type": "Answer", "text": "No. It only matches the exact versions listed in an advisory. Every database update is tested against known-clean versions and the most popular npm packages before it ships."}},
       {"@type": "Question", "name": "How is depguard different from npm audit?",
@@ -158,7 +158,7 @@
             <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copy command">Copy command</button>
           </div>
         </div>
-        <ul class="trust"><li>Free and open source</li><li>Zero dependencies</li><li>Nothing leaves your machine</li></ul>
+        <ul class="trust"><li>Free and open source</li><li>Zero dependencies</li><li>Your code never leaves your machine</li></ul>
       </div>
       <div class="report" aria-label="Example result">
         <div class="report-head"><code>npx depguard-cli@latest</code>
@@ -246,7 +246,7 @@
         </details>
         <details>
           <summary>Does depguard send my dependency list anywhere?</summary>
-          <p>No. The scan runs locally against the database that ships with the package, plus a signed daily update that is the same file for everyone and carries nothing about your projects (<code>DEPGUARD_OFFLINE=1</code> turns it off). Nothing about your projects leaves your machine.</p>
+          <p>Never your code. The <code>exposure</code> scan sends nothing about your projects: it runs locally against the database that ships with the package, plus a signed daily update that is the same file for everyone (<code>DEPGUARD_OFFLINE=1</code> turns it off). Package checks such as <code>guard</code> and <code>audit</code> ask the public npm registry and GitHub about the package names being checked, as <code>npm audit</code> does. <a href="/docs#privacy" data-nav>Every request depguard makes</a>.</p>
         </details>
         <details>
           <summary>Will it flag clean versions of a package that was once compromised?</summary>
@@ -281,12 +281,45 @@
 
     <div class="page-head">
       <div class="label">Docs</div>
-      <h1 class="rise">Set up depguard in one command</h1>
-      <p class="lede rise rise-2">Run <code>npx depguard-cli@latest</code>: it checks your machine and offers to set up Claude Code for you. Everything below is for doing it by hand, or for other agents.</p>
+      <h1 class="rise">Set up and use depguard</h1>
+      <p class="lede rise rise-2">Everything you need to run depguard, read its answer, protect your AI agent and keep it up to date. If you only read one thing: run <code>npx depguard-cli@latest</code>.</p>
+      <nav class="doc-nav" aria-label="On this page">
+        <a href="#start">Start in three steps</a><a href="#commands">Commands</a><a href="#setup">In your AI agent</a><a href="#ci">In CI</a><a href="#hit">If you were hit</a><a href="#manage">Update and remove</a><a href="#privacy">What leaves your machine</a><a href="#trouble">Common problems</a><a href="#tools">MCP tools</a><a href="#scoring">Scoring</a>
+      </nav>
     </div>
 
-    <section id="setup" style="padding-top:64px">
+    <section id="start" style="padding-top:64px">
       <div class="label">Getting started</div>
+      <h2>Start in three steps</h2>
+      <ol class="doc-steps">
+        <li><h3>Run one command</h3><p>In any terminal, with Node.js 18 or later: <code>npx depguard-cli@latest</code>. It reads the lock files under your home folder, your global installs, the npm cache and the MCP servers your AI tools start. Nothing is installed.</p></li>
+        <li><h3>Read the answer</h3><p><b>CLEAN</b> means no known-malicious version was found. <b>EXPOSED</b> lists each malicious version, where it is, whether it ran, and what to do (see <a href="#hit">If you were hit</a>). <b>NOTHING TO CHECK</b> means no lock files or caches were found where it looked.</p></li>
+        <li><h3>Protect your agent</h3><p>In Claude Code, it then offers to check every install before it runs. Say yes, or install the plugin (<a href="#setup">In your AI agent</a>). Nothing changes without a yes, and every change can be undone.</p></li>
+      </ol>
+    </section>
+
+    <section id="commands" style="padding-top:72px">
+      <div class="label">Commands</div>
+      <h2>The commands you will use</h2>
+      <p class="intro">Prefix each one with <code>npx depguard-cli@latest</code>. Add <code>--json</code> for machine-readable output. <code>depguard-cli help all</code> lists every command.</p>
+      <div class="table-wrap wide">
+        <table aria-label="Commands">
+          <thead><tr><th scope="col">When</th><th scope="col">Command</th><th scope="col">What you get</th><th scope="col">Exit code</th></tr></thead>
+          <tbody>
+            <tr><td>An npm attack is in the news</td><td><code>exposure [paths]</code></td><td>Known-malicious versions in lock files, global installs and the npm cache. <code>--skip-global</code>, <code>--skip-cache</code>, <code>--max-depth 8</code></td><td>0 clean, 2 exposed</td></tr>
+            <tr><td>You added an MCP server</td><td><code>mcp</code></td><td>Malware, the wrong package, unpinned versions, plain-text keys and plain HTTP in your MCP configs, each with the fix. <code>--offline</code> checks the configs only</td><td>2 on a high finding</td></tr>
+            <tr><td>Before installing a package</td><td><code>guard &lt;package&gt;</code></td><td>allow, warn or block, with the reasons. <code>--block</code> turns a warning into a block</td><td>1 on block</td></tr>
+            <tr><td>Before opening a repo someone sent you</td><td><code>audit-workspace &lt;folder&gt;</code></td><td>Files that run on their own when the folder is opened in an editor (tasks, devcontainers, git hooks)</td><td>1 warning, 2 high</td></tr>
+            <tr><td>Checking a project's dependencies</td><td><code>audit-project package.json</code></td><td>Vulnerabilities, malware and licenses of every dependency, transitives included. <code>--include-dev</code></td><td>1 moderate or low, 2 critical or high</td></tr>
+            <tr><td>A customer asks for an SBOM</td><td><code>sbom package.json</code></td><td>CycloneDX 1.6. <code>--include-vex</code> adds vulnerabilities, <code>-o sbom.json</code> writes a file</td><td>0</td></tr>
+            <tr><td>Claude Code, without the plugin</td><td><code>hook install</code></td><td>Every install Claude Code runs is checked first. <code>hook uninstall</code> removes it; <code>--project</code> for one folder only</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="setup" style="padding-top:72px">
+      <div class="label">In your AI agent</div>
       <h2>Add depguard to your AI agent</h2>
       <p class="intro">Pick your agent and paste one line. Most clients use the same JSON block.</p>
       <div class="integrations">
@@ -329,9 +362,98 @@
       </div>
     </section>
 
+    <section id="ci" style="padding-top:72px">
+      <div class="label">In CI</div>
+      <h2>Run it on every push</h2>
+      <p class="intro">Fail the build when a lock file holds a known-malicious version, and send dependency findings to the GitHub Security tab. Pin the version in CI, so a new release never changes a build by surprise.</p>
+      <div class="term setup-term">
+        <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>.github/workflows/depguard.yml</span></div>
+        <div class="term-body">
+<pre><span class="t-key">name</span>: depguard
+<span class="t-key">on</span>: [push, pull_request]
+<span class="t-key">permissions</span>:
+  <span class="t-key">contents</span>: read
+  <span class="t-key">security-events</span>: write
+<span class="t-key">jobs</span>:
+  <span class="t-key">depguard</span>:
+    <span class="t-key">runs-on</span>: ubuntu-latest
+    <span class="t-key">steps</span>:
+      - <span class="t-key">uses</span>: actions/checkout@v4
+      - <span class="t-key">uses</span>: actions/setup-node@v4
+        <span class="t-key">with</span>: { <span class="t-key">node-version</span>: 22 }
+      <span class="t-comment"># Fails the job (exit 2) if a lock file holds a known-malicious version</span>
+      - <span class="t-key">run</span>: <span class="t-str">npx -y depguard-cli@1.21.1 exposure . --skip-global --skip-cache</span>
+      <span class="t-comment"># Findings to the Security tab, without failing the job</span>
+      - <span class="t-key">run</span>: <span class="t-str">mkdir -p sarif &amp;&amp; npx -y depguard-cli@1.21.1 audit-project package.json --format sarif -o sarif/project.sarif || true</span>
+      - <span class="t-key">uses</span>: github/codeql-action/upload-sarif@v3
+        <span class="t-key">with</span>: { <span class="t-key">sarif_file</span>: sarif }</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="hit" style="padding-top:72px">
+      <div class="label">If you were hit</div>
+      <h2>What to do after an EXPOSED</h2>
+      <p class="intro">depguard prints these steps for your case, in order. The short version:</p>
+      <ol class="doc-steps">
+        <li><h3>Assume the machine is compromised</h3><p>If the version was installed or downloaded, it may have run. Do the credential steps from a different, clean device where you can.</p></li>
+        <li><h3>Rotate every credential it could reach</h3><p>npm tokens (<code>npm token list</code>, then revoke), GitHub tokens and SSH keys, cloud credentials and the secrets in <code>.env</code> files.</p></li>
+        <li><h3>Check your accounts</h3><p>Repositories, workflows, deploy keys or OAuth apps on GitHub you did not create, and recent npm publishes of packages you maintain.</p></li>
+        <li><h3>Clean each affected project</h3><p>Move to a version outside the malicious range, delete <code>node_modules</code>, reinstall with <code>npm ci --ignore-scripts</code>, then clear the cache: <code>npm cache clean --force</code>.</p></li>
+        <li><h3>Check CI and other machines</h3><p>Anything that installed from the same lock files is in the same situation: rotate its secrets too.</p></li>
+      </ol>
+    </section>
+
+    <section id="manage" style="padding-top:72px">
+      <div class="label">Update and remove</div>
+      <h2>Keep it current, or take it out</h2>
+      <div class="table-wrap wide">
+        <table aria-label="Update and remove">
+          <thead><tr><th scope="col">How you use it</th><th scope="col">Update</th><th scope="col">Remove</th></tr></thead>
+          <tbody>
+            <tr><td>Claude Code plugin</td><td>Turn on auto-update once: <code>/plugin</code>, Marketplaces, depguard. Or <code>claude plugin update depguard@depguard</code></td><td><code>claude plugin uninstall depguard@depguard</code></td></tr>
+            <tr><td>Claude Code hook</td><td>Runs the latest release on its own</td><td><code>npx depguard-cli@latest hook uninstall</code> (your settings were backed up)</td></tr>
+            <tr><td>MCP server in Claude Code</td><td><code>npx -y depguard-cli</code> fetches the latest release</td><td><code>claude mcp remove depguard -s user</code></td></tr>
+            <tr><td>MCP server in other agents</td><td>Same as above</td><td>Delete the <code>depguard</code> entry from the MCP config file</td></tr>
+            <tr><td>Command line</td><td><code>@latest</code> always runs the newest release</td><td>Nothing to remove. A global install: <code>npm uninstall -g depguard-cli</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="intro">Local data lives in <code>~/.depguard/</code> (caches, the signed update, usage counts). Deleting the folder is safe.</p>
+    </section>
+
+    <section id="privacy" style="padding-top:72px">
+      <div class="label">What leaves your machine</div>
+      <h2>Every request depguard makes</h2>
+      <p class="intro">Never your code, file paths, file contents or environment. No telemetry: usage counts stay in <code>~/.depguard/</code>.</p>
+      <div class="table-wrap wide">
+        <table aria-label="Network requests">
+          <thead><tr><th scope="col">Command</th><th scope="col">What is sent</th><th scope="col">To</th></tr></thead>
+          <tbody>
+            <tr><td><code>exposure</code></td><td>Nothing about your projects. It downloads the signed daily update, the same file for everyone (<code>DEPGUARD_OFFLINE=1</code> turns it off)</td><td>raw.githubusercontent.com</td></tr>
+            <tr><td><code>guard</code>, <code>audit</code>, <code>audit-project</code>, <code>should-use</code></td><td>The names and versions of the packages being checked, as <code>npm audit</code> does</td><td>registry.npmjs.org, api.npmjs.org, api.github.com</td></tr>
+            <tr><td><code>mcp</code></td><td>The names of the npm packages your MCP servers run. Nothing with <code>--offline</code></td><td>registry.npmjs.org, registry.modelcontextprotocol.io</td></tr>
+            <tr><td><code>audit-workspace</code>, <code>sweep</code>, <code>review</code></td><td>Nothing: they read files on your machine only</td><td>None</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="trouble" style="padding-top:72px">
+      <div class="label">Common problems</div>
+      <h2>If something looks wrong</h2>
+      <div class="faq">
+        <details><summary>"Unknown command: exposure"</summary><p>An older depguard-cli is installed globally and <code>npx depguard-cli</code> runs it. Use <code>npx depguard-cli@latest</code>, or remove the old copy with <code>npm uninstall -g depguard-cli</code>.</p></details>
+        <details><summary>The hook asked me about a package</summary><p>It found a fact worth a look: a lookalike name, a package that is not on npm, critical vulnerabilities, a suspicious install script or an unusual new release. The reason is in the question. Only versions confirmed malicious by an advisory are refused outright.</p></details>
+        <details><summary>No network, or a strict proxy</summary><p><code>exposure</code> works offline with the database that ships with the package; set <code>DEPGUARD_OFFLINE=1</code> to skip the daily update. <code>guard</code> without a network says nothing was checked instead of guessing.</p></details>
+        <details><summary>"NOTHING TO CHECK"</summary><p>No lock files, global packages or npm cache were found under the paths you gave. Run it without arguments to scan your whole home folder.</p></details>
+        <details><summary>I have both the plugin and the hook</summary><p>Use one. If you use the plugin, remove the manual setup: <code>npx depguard-cli@latest hook uninstall</code> and <code>claude mcp remove depguard -s user</code>.</p></details>
+      </div>
+    </section>
+
     <section id="tools">
       <div class="label">MCP tools</div>
-      <h2>16 tools your AI agent calls automatically</h2>
+      <h2>16 tools for your AI agent</h2>
       <p class="intro">Organised by workflow: after an incident, before opening a repo, before installing, after coding, project health, quick lookups and compliance. Only the 6 security tools are listed by default, about 1,100 tokens of context; the rest stay callable. In Claude Code, <code>npx depguard-cli@latest hook install</code> checks every install with no context cost at all.</p>
       <div class="tools">
         <article class="tool new">
@@ -1033,7 +1155,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
             <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copiar comando" data-done="Copiado">Copiar comando</button>
           </div>
         </div>
-        <ul class="trust"><li>Gratuito e open source</li><li>Zero dependências</li><li>Nada sai da tua máquina</li></ul>
+        <ul class="trust"><li>Gratuito e open source</li><li>Zero dependências</li><li>O teu código nunca sai da tua máquina</li></ul>
       </div>
       <div class="report" aria-label="Exemplo de resultado">
         <div class="report-head"><code>npx depguard-cli@latest</code>
@@ -1121,7 +1243,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
         </details>
         <details>
           <summary>O depguard envia a minha lista de dependências para algum lado?</summary>
-          <p>Não. A análise corre localmente contra a base de dados que vem com o pacote e uma atualização diária assinada, igual para todos e sem nada sobre os teus projetos (<code>DEPGUARD_OFFLINE=1</code> desliga-a). Nada sobre os teus projetos sai da tua máquina.</p>
+          <p>O teu código, nunca. A análise <code>exposure</code> não envia nada sobre os teus projetos: corre localmente contra a base de dados que vem com o pacote e uma atualização diária assinada, igual para todos (<code>DEPGUARD_OFFLINE=1</code> desliga-a). As verificações de pacotes, como o <code>guard</code> e o <code>audit</code>, perguntam ao registo público do npm e ao GitHub pelos nomes dos pacotes verificados, como faz o <code>npm audit</code>. <a href="/docs#privacy" data-nav>Todos os pedidos que o depguard faz</a> (em inglês).</p>
         </details>
         <details>
           <summary>Vai assinalar versões limpas de um pacote que já foi comprometido?</summary>
