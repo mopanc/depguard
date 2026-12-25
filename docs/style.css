@@ -565,9 +565,9 @@ footer::before { height: 3px; opacity: 1; background: linear-gradient(90deg, var
 .doc-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
 .doc-nav a { font-size: .88rem; color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 12px; background: var(--paper); }
 .doc-nav a:hover { border-color: var(--accent); color: var(--accent); }
-.steps { list-style: none; counter-reset: step; padding: 0; margin: 32px 0 0; display: grid; gap: 14px; max-width: 52em; }
-.steps li { counter-increment: step; position: relative; padding: 18px 22px 18px 64px; border: 1px solid var(--line); border-radius: 12px; }
-.steps li::before { content: counter(step); position: absolute; left: 20px; top: 18px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: .9rem; display: grid; place-items: center; }
-.steps h3 { margin: 0; font-size: 1.08rem; }
-.steps p { margin: 6px 0 0; color: var(--muted); }
+.doc-steps { list-style: none; counter-reset: step; padding: 0; margin: 32px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 52em; }
+.doc-steps li { counter-increment: step; position: relative; padding: 18px 22px 18px 64px; border: 1px solid var(--line); border-radius: 12px; }
+.doc-steps li::before { content: counter(step); position: absolute; left: 20px; top: 18px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: .9rem; display: grid; place-items: center; }
+.doc-steps h3 { margin: 0; font-size: 1.08rem; }
+.doc-steps p { margin: 6px 0 0; color: var(--muted); }
 #trouble .faq { margin-top: 24px; }

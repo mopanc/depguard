@@ -291,7 +291,7 @@
     <section id="start" style="padding-top:64px">
       <div class="label">Getting started</div>
       <h2>Start in three steps</h2>
-      <ol class="steps">
+      <ol class="doc-steps">
         <li><h3>Run one command</h3><p>In any terminal, with Node.js 18 or later: <code>npx depguard-cli@latest</code>. It reads the lock files under your home folder, your global installs, the npm cache and the MCP servers your AI tools start. Nothing is installed.</p></li>
         <li><h3>Read the answer</h3><p><b>CLEAN</b> means no known-malicious version was found. <b>EXPOSED</b> lists each malicious version, where it is, whether it ran, and what to do (see <a href="#hit">If you were hit</a>). <b>NOTHING TO CHECK</b> means no lock files or caches were found where it looked.</p></li>
         <li><h3>Protect your agent</h3><p>In Claude Code, it then offers to check every install before it runs. Say yes, or install the plugin (<a href="#setup">In your AI agent</a>). Nothing changes without a yes, and every change can be undone.</p></li>
@@ -395,7 +395,7 @@
       <div class="label">If you were hit</div>
       <h2>What to do after an EXPOSED</h2>
       <p class="intro">depguard prints these steps for your case, in order. The short version:</p>
-      <ol class="steps">
+      <ol class="doc-steps">
         <li><h3>Assume the machine is compromised</h3><p>If the version was installed or downloaded, it may have run. Do the credential steps from a different, clean device where you can.</p></li>
         <li><h3>Rotate every credential it could reach</h3><p>npm tokens (<code>npm token list</code>, then revoke), GitHub tokens and SSH keys, cloud credentials and the secrets in <code>.env</code> files.</p></li>
         <li><h3>Check your accounts</h3><p>Repositories, workflows, deploy keys or OAuth apps on GitHub you did not create, and recent npm publishes of packages you maintain.</p></li>
