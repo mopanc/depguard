@@ -237,13 +237,14 @@ describe('advisory-update: refresh and read', () => {
     assert.equal(await refreshAdvisoryUpdate('2000-01-01', opts(site, { now: () => now })), 'updated')
   })
 
-  // A real request holds the event loop open until the abort; a mock does not, so hold it here.
-  const hold = () => setTimeout(() => {}, 5000)
+  // A real request holds the event loop open until the abort; a mock does not, so hold it here
+  // until the test lets go. A fixed time is not enough: loading the database can take seconds on a busy machine.
+  const hold = () => setInterval(() => {}, 1000)
 
   it('gives up at the deadline on a server that never answers', async () => {
     const keep = hold()
     const hanging = ((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
-      init?.signal?.addEventListener('abort', () => { clearTimeout(keep); reject(init.signal?.reason) })
+      init?.signal?.addEventListener('abort', () => { clearInterval(keep); reject(init.signal?.reason) })
     })) as typeof fetch
     const started = Date.now()
     assert.equal(await refreshAdvisoryUpdate('2000-01-01', { ...opts(null), fetcher: hanging, timeoutMs: 100 }), 'failed')
@@ -259,7 +260,7 @@ describe('advisory-update: refresh and read', () => {
     // The wait and the abort share the deadline, so either may report first.
     assert.ok(['pending', 'failed'].includes(await initAdvisoryUpdates({ ...opts(null), fetcher: hanging, waitMs: 100 })))
     await new Promise(r => setTimeout(r, 300))
-    clearTimeout(keep)
+    clearInterval(keep)
     assert.equal(aborted, true, 'no request left open after the wait')
   })
 

@@ -50,10 +50,10 @@
     "applicationCategory": "DeveloperApplication",
     "applicationSubCategory": "Security Tool",
     "operatingSystem": "Cross-platform (Node.js 18+)",
-    "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. Also audits the MCP servers your AI tools start and checks every install in Claude Code (plugin or hook), with signed daily database updates. CLI and MCP server with 16 tools. Zero dependencies, no telemetry.",
+    "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. Also audits the MCP servers your AI tools start and checks every install in Claude Code (plugin or hook), with signed daily database updates. CLI and MCP server with 17 tools. Zero dependencies, no telemetry.",
     "url": "https://depguard.dev",
     "downloadUrl": "https://www.npmjs.com/package/depguard-cli",
-    "softwareVersion": "1.22.0",
+    "softwareVersion": "1.23.0",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "programmingLanguage": "TypeScript",
     "runtimePlatform": "Node.js",
@@ -91,7 +91,7 @@
       "Supply chain attack detection (18+ code patterns, 20+ install script patterns)",
       "Package scoring 0-100 with security ceiling (critical vulns cap at 30)",
       "Native Node.js alternative recommendations (20+)",
-      "MCP server with 16 tools for AI coding agents",
+      "MCP server with 17 tools for AI coding agents",
       "CycloneDX 1.6 SBOM generation with VEX support: compliance-ready output for EU Cyber Resilience Act, US EO 14028, OMB M-22-18, SOC 2, FedRAMP",
       "SARIF v2.1.0 output for the GitHub Security tab",
       "Dual license support (SPDX OR/AND expressions, 25+ licenses)",
@@ -321,6 +321,7 @@
             <tr><td>You added an MCP server</td><td><code>mcp</code></td><td>Malware, the wrong package, unpinned versions, plain-text keys and plain HTTP in your MCP configs, each with the fix. <code>--offline</code> checks the configs only</td><td>2 on a high finding</td></tr>
             <tr><td>Before installing a package</td><td><code>guard &lt;package&gt;</code></td><td>allow, warn or block, with the reasons. A release published under 24 hours ago is held back with the version to pin (<code>--min-age 3d</code>, <code>0</code> turns it off). <code>--block</code> turns a warning into a block</td><td>1 on block</td></tr>
             <tr><td>Is this project set up to resist an attack?</td><td><code>check</code></td><td>Lock file committed, a wait for new releases in npm, pnpm, yarn or bun, install scripts, <code>npm ci</code> in CI and the Claude Code hook, each gap with its one-line fix. Reads files only</td><td>1 with something to fix</td></tr>
+            <tr><td>If a package were hijacked, what could it reach here?</td><td><code>reach &lt;package&gt;</code></td><td>Where it would run in this project (at install, in tools, in the app, in your users' browsers), the import path that leads there and the secrets in reach, by name only. Without a package: the whole project. Reads files only</td><td>1 if not installed</td></tr>
             <tr><td>Before opening a repo someone sent you</td><td><code>audit-workspace &lt;folder&gt;</code></td><td>Files that run on their own when the folder is opened in an editor (tasks, devcontainers, git hooks)</td><td>1 warning, 2 high</td></tr>
             <tr><td>Checking a project's dependencies</td><td><code>audit-project package.json</code></td><td>Vulnerabilities, malware and licenses of every dependency, transitives included. <code>--include-dev</code></td><td>1 moderate or low, 2 critical or high</td></tr>
             <tr><td>A customer asks for an SBOM</td><td><code>sbom package.json</code></td><td>CycloneDX 1.6. <code>--include-vex</code> adds vulnerabilities, <code>-o sbom.json</code> writes a file</td><td>0</td></tr>
@@ -397,7 +398,7 @@
           <span class="t-key">fail-on-check</span>: true  <span class="t-comment"># also fail on install settings to fix</span></pre>
         </div>
       </div>
-      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.22.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.22.0 check</code> exits with 1 when an install setting needs fixing.</p>
+      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.23.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.23.0 check</code> exits with 1 when an install setting needs fixing.</p>
     </section>
 
     <section id="hit" style="padding-top:72px">
@@ -442,7 +443,7 @@
             <tr><td><code>exposure</code></td><td>Nothing about your projects. It downloads the signed daily update, the same file for everyone (<code>DEPGUARD_OFFLINE=1</code> turns it off)</td><td>raw.githubusercontent.com</td></tr>
             <tr><td><code>guard</code>, <code>audit</code>, <code>audit-project</code>, <code>should-use</code></td><td>The names and versions of the packages being checked, as <code>npm audit</code> does</td><td>registry.npmjs.org, api.npmjs.org, api.github.com</td></tr>
             <tr><td><code>mcp</code></td><td>The names of the npm packages your MCP servers run. Nothing with <code>--offline</code></td><td>registry.npmjs.org, registry.modelcontextprotocol.io</td></tr>
-            <tr><td><code>audit-workspace</code>, <code>sweep</code>, <code>review</code></td><td>Nothing: they read files on your machine only</td><td>None</td></tr>
+            <tr><td><code>audit-workspace</code>, <code>reach</code>, <code>sweep</code>, <code>review</code></td><td>Nothing: they read files on your machine only</td><td>None</td></tr>
           </tbody>
         </table>
       </div>
@@ -462,7 +463,7 @@
 
     <section id="tools">
       <div class="label">MCP tools</div>
-      <h2>16 tools for your AI agent</h2>
+      <h2>17 tools for your AI agent</h2>
       <p class="intro">Organised by workflow: after an incident, before opening a repo, before installing, after coding, project health, quick lookups and compliance. Only the 6 security tools are listed by default, about 1,100 tokens of context; the rest stay callable. In Claude Code, <code>npx depguard-cli@latest hook install</code> checks every install with no context cost at all.</p>
       <div class="tools">
         <article class="tool new">
@@ -499,6 +500,11 @@
           <h3>depguard_sweep</h3>
           <p>Finds packages installed but never imported. Config-aware, workspace-aware, peer-dependency-aware. Also detects phantom dependencies in node_modules.</p>
           <span class="tag">After coding</span>
+        </article>
+        <article class="tool">
+          <h3>depguard_reach</h3>
+          <p>"If this package were hijacked, what could it reach?" Says where it would run in the project, with the import path that leads there, and which kinds of secret are in reach. No secret name or value is returned.</p>
+          <span class="tag warn">Project health</span>
         </article>
         <article class="tool">
           <h3>depguard_audit</h3>
@@ -721,6 +727,19 @@
     </div>
 
     <div class="releases">
+      <article class="release" id="v1-23-0">
+        <div class="ver"><b>v1.23.0</b><span>26 December 2026</span></div>
+        <div>
+          <h2>What could a hijacked package reach?</h2>
+          <p><code>depguard reach &lt;package&gt;</code> says where a hijacked release would run in your project: at install, in build and test tools, in the application or in your users' browsers. It shows the import path that leads there and the secrets in reach, by name and kind, never their values.</p>
+          <ul>
+            <li><b><code>exposure</code> says what to do next:</b> since when each malicious version is on disk, where it could run, and which credentials to replace, in order.</li>
+            <li><b>Isolate first:</b> the steps now start with disconnecting the machine. Some npm worms erase the home folder when a stolen token is revoked.</li>
+            <li><b>Checked against reality:</b> in test projects with Express, ESLint, Nest, Vite and Next, all 290 packages Node.js loaded were predicted. A package with no import path found is reported as unknown, never as safe.</li>
+            <li><b><code>depguard_reach</code> for AI agents:</b> kinds and counts of secrets, never variable names.</li>
+          </ul>
+        </div>
+      </article>
       <article class="release" id="v1-22-0">
         <div class="ver"><b>v1.22.0</b><span>25 December 2026</span></div>
         <div>

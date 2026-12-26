@@ -20,6 +20,7 @@ These apply to every item below. An item that cannot meet them does not ship.
 4. **Zero runtime dependencies.** A security tool must not become a supply-chain risk itself.
 5. **Every detector ships with a precision test.** Clean versions around known incidents, and the most popular packages at their current version, must stay unflagged (`tests/advisory-precision.test.ts` is the model).
 6. **Read-only.** depguard tells you what to change. It never installs, edits or deletes on its own.
+7. **What protects a person is free, always.** Checking your own machine, your projects and your installs will never be behind a paid plan.
 
 ---
 
@@ -34,7 +35,7 @@ These apply to every item below. An item that cannot meet them does not ship.
 | 1.20 | Signed daily updates of the advisory database | Shipped 2026-12-24 |
 | 1.21 | Claude Code plugin | Shipped 2026-12-24 |
 | 1.22 | Release cooldown and the GitHub Action | Shipped 2026-12-25 |
-| 1.23 | Blast radius: where a hijacked dependency would run, and what to do after an incident | In progress |
+| 1.23 | Blast radius: where a hijacked dependency would run, and what to do after an incident | Shipped 2026-12-26, one check open |
 | 1.24 | Proof in public: replays, incident pages, confirmed cases | Planned |
 | Later | Post-quantum inventory (CBOM), CRA pack, the site in EU languages, injection paths in your own code | Later |
 
@@ -146,23 +147,23 @@ The hijacks of chalk/debug, Shai-Hulud and nx were caught and pulled from npm wi
 
 ---
 
-## 1.23: What could a hijacked dependency reach? (in progress)
+## 1.23: What could a hijacked dependency reach? (shipped)
 
 After an incident, the hard question is not "was the package installed?" but "what could it touch?". In a project that handles money or personal data, that decides which credentials to rotate and whether data may have left.
 
 The first plan was to answer with what each package's code does today (network, files, environment variables). Measured on 3,870 package versions from 17 real projects, that answer gives false comfort: 70% of them use none of those, and that includes almost every package hijacked in the September 2025 chalk/debug attack. A hijacked release brings its own code, and in Node.js any loaded module can read every environment variable and use the network. What does differ is **where a package runs**, so 1.23 answers with that.
 
 ### `depguard reach`: before an incident
-- [ ] For one package or the whole project, where a hijacked release would run: at install, in build and test tools, in the application, or in the browsers of its users. Each with the import path that leads there.
-- [ ] The secrets in that place, by name and kind only: `.env` files and the credential files of the account. Values are never reported.
-- [ ] A package with no import path found is reported as unknown, never as unreachable.
-- [ ] Checked against reality: the packages Node.js loads in Express, Nest, Next.js and Vite projects must all be predicted.
+- [x] For one package or the whole project, where a hijacked release would run: at install, in build and test tools, in the application, or in the browsers of its users. Each with the import path that leads there.
+- [x] The secrets in that place, by name and kind only: `.env` files and the credential files of the account. Values are never reported.
+- [x] A package with no import path found is reported as unknown, never as unreachable.
+- [x] Checked against reality: the packages Node.js loads in Express, Nest, Next.js and Vite projects must all be predicted.
 
 ### `exposure`: after an incident
-- [ ] For each malicious version found: since when it is on disk, where it could run in that project, and the credentials to rotate in order, starting with isolating the machine. Some worms erase the home folder when a stolen token is revoked.
+- [x] For each malicious version found: since when it is on disk, where it could run in that project, and the credentials to rotate in order, starting with isolating the machine. Some worms erase the home folder when a stolen token is revoked.
 
 ### A change in what a package can do
-- [ ] A package that never used the network and now does is a fact worth showing. It joins the hijack signals in `guard` once its false-signal rate is measured on the watch.
+- [ ] A package that never used the network and now does is a fact worth showing. It joins the hijack signals in `guard` once its false-signal rate is known. First measurement, on 977 consecutive releases of 164 popular packages: 1 started using the network, 1 started running commands. Still to measure: the MCP servers on the watch.
 
 ---
 

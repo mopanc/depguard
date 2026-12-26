@@ -184,6 +184,16 @@ function manualProfileFor(tool: string, argCount: number): ManualProfile {
         tokens: MANUAL_COST.webFetchLarge * 2 + MANUAL_COST.webSearch + MANUAL_COST.reasoning * 5,
       }
 
+    case 'depguard_reach':
+      return {
+        steps: [
+          `Read the lock file and find who brings the package in (~${MANUAL_COST.webFetchLarge} tokens)`,
+          `Search the source for the imports that lead to it (~${MANUAL_COST.webFetch} tokens)`,
+          `Reasoning: follow the chain and decide where it runs (~${MANUAL_COST.reasoning * 2} tokens)`,
+        ],
+        tokens: MANUAL_COST.webFetchLarge + MANUAL_COST.webFetch + MANUAL_COST.reasoning * 2,
+      }
+
     default:
       return { steps: ['Unknown tool'], tokens: MANUAL_COST.webSearch }
   }

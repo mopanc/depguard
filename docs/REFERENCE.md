@@ -78,7 +78,7 @@ claude mcp add --transport stdio depguard -- npx -y depguard-cli --mcp
 }
 ```
 
-### The 16 tools
+### The 17 tools
 
 Listed by default: `depguard_guard`, `depguard_should_use`, `depguard_audit_project`, `depguard_audit_workspace`, `depguard_exposure`, `depguard_mcp_audit`.
 
@@ -99,6 +99,7 @@ Listed by default: `depguard_guard`, `depguard_should_use`, `depguard_audit_proj
 | `depguard_search` | Search npm by keywords, ranked by depguard score |
 | `depguard_score` | Score 0-100 for one package |
 | `depguard_verify` | AI hallucination guard, does this package exist? Is it a typosquat? |
+| `depguard_reach` | "If this package were hijacked, what could it reach?" Where it would run in the project (install, tools, app, browser), the import path that leads there, and the kinds of secret in reach |
 | `depguard_sbom` | Generate a CycloneDX 1.6 SBOM (EU CRA, US EO 14028, SOC 2, FedRAMP) |
 
 Every MCP response includes a short `tokenSavings` field with the LLM tokens saved compared with equivalent manual research (web searches, registry and advisory pages):
@@ -120,6 +121,8 @@ Automatic, no configuration. It is an estimate, not a measurement: it gives team
 depguard-cli exposure [paths...] [--skip-global] [--skip-cache] [--max-depth 8] [--json]
 depguard-cli mcp [project paths...] [--offline] [--json]
 depguard-cli hook install|uninstall [--project]
+depguard-cli check [path] [--json]
+depguard-cli reach [package[@version]] [path] [--json]
 depguard-cli audit <package[@version]> [--target-license MIT] [--json|--format sarif]
 depguard-cli audit-project <path/package.json> [--include-dev] [--json|--format sarif]
 depguard-cli audit-workspace [path] [--json|--format sarif]
@@ -148,6 +151,24 @@ depguard-cli stats [--json]
 | AI agent installs | the depguard hook or plugin is on in Claude Code |
 
 When something cannot be told from the files (which pnpm version runs, or whether a folder is a git repository), the item says so instead of guessing. Exit code 1 when there is something to fix; `--json` for the report.
+
+### What could a hijacked package reach? (`reach`)
+
+`depguard-cli reach <package> [path]` answers for one package, `depguard-cli reach` for the whole project. It describes what a hijacked release would get, and says nothing about the package itself.
+
+| Place | How it is decided |
+|---|---|
+| INSTALL | the project lets dependencies run install scripts, so a new release could add one |
+| TOOLS | imported by config files, scripts or tests, or used in the `package.json` scripts |
+| APP | an import path leads to it from the application's code |
+| BROWSER | an import path leads to it from code shipped to the users |
+| UNKNOWN | no import path was found. A framework or a plugin may still load it, so treat it as able to run anywhere |
+
+The answer does not depend on what the package does today: a hijacked release brings its own code, and any module loaded in Node.js can read every environment variable, the files of your account and the network.
+
+It lists the secrets in `.env` files by name and kind, and which well-known credential files exist in your home folder. Values are never reported. Through the MCP server, variable names are left out too. Secrets set in your hosting or CI cannot be seen from here.
+
+Reads `node_modules` (npm, pnpm, bun, or Yarn with `node_modules`), or the npm lock file when nothing is installed. No network, nothing changed. Exit code 1 when the package is not installed or the folder does not exist.
 
 ### Checking your MCP servers
 
