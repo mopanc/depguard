@@ -193,13 +193,23 @@
   // Follows the mouse with a small delay. When the mouse rests, it looks around by itself, in quick jumps.
   const lookAround = eye => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const iris = eye.querySelector('.iris'), pupil = eye.querySelector('.pupil'), lids = eye.querySelector('.open'), light = eye.querySelector('.light')
+    const iris = eye.querySelector('.iris'), pupil = eye.querySelector('.pupil'), lids = eye.querySelector('.open'), light = eye.querySelector('.light'), signal = eye.querySelector('.signal')
+    const tracks = eye.querySelector('.tracks').getAttribute('d').split(/(?=M)/)
     const REST = 2200
-    let x = 0, y = 0, tx = 0, ty = 0, size = 1, mouse = null, moved = -Infinity, jump = 0, blink = performance.now() + 2500, visible = false, frame = 0
+    let x = 0, y = 0, tx = 0, ty = 0, size = 1, mouse = null, moved = -Infinity, jump = 0, blink = performance.now() + 2500, visible = false, frame = 0, pulse = 0, shy = null
+    // When you point at what is private, it looks the other way.
+    document.querySelectorAll('[data-private]').forEach(p => {
+      p.addEventListener('pointerenter', () => { shy = p })
+      p.addEventListener('pointerleave', () => { shy = null })
+    })
     addEventListener('pointermove', e => { if (e.pointerType !== 'touch') { mouse = e; moved = performance.now() } }, { passive: true })
     const step = now => {
-      const following = mouse && now - moved < REST
-      if (following) {
+      const following = !shy && mouse && now - moved < REST
+      if (shy) {
+        const r = eye.getBoundingClientRect(), p = shy.getBoundingClientRect()
+        tx = p.left + p.width / 2 > r.left + r.width / 2 ? -52 : 52; ty = p.top > r.top ? -9 : 9
+        jump = now + 600
+      } else if (following) {
         const r = eye.getBoundingClientRect(), dx = mouse.clientX - (r.left + r.width / 2), dy = mouse.clientY - (r.top + r.height / 2)
         // The further the mouse, the more it turns, up to the corner of the eye.
         const far = Math.hypot(dx, dy) || 1, turn = far / (far + 160)
@@ -212,11 +222,17 @@
       }
       const speed = following ? .16 : .3
       x += (tx - x) * speed; y += (ty - y) * speed
-      size += ((following ? 1.14 : 1) - size) * .05
+      size += ((shy ? .86 : following ? 1.14 : 1) - size) * .05
       iris.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`)
       // The reflection moves a little less than the eye, as light from a window does.
       light.setAttribute('transform', `translate(${(x * .86).toFixed(2)} ${(y * .8).toFixed(2)})`)
       pupil.style.transform = `scale(${size.toFixed(3)})`
+      // A signal runs along one track into the pupil.
+      if (now > pulse) {
+        signal.setAttribute('d', tracks[Math.floor(Math.random() * tracks.length)])
+        signal.animate([{ strokeDashoffset: 30, opacity: 0 }, { opacity: 1, offset: .2 }, { strokeDashoffset: -100, opacity: 1 }], { duration: 750, easing: 'ease-in' })
+        pulse = now + 900 + Math.random() * 1600
+      }
       if (now > blink) {
         lids.animate([{ transform: 'none' }, { transform: 'scaleY(.05)', offset: .4 }, { transform: 'none' }], { duration: 190, easing: 'ease-in-out' })
         blink = now + (Math.random() < .15 ? 260 : 2400 + Math.random() * 4200)
@@ -230,18 +246,69 @@
   // Green, like the eyes of the person who makes depguard. Drawn here because each copy needs its own ids.
   const drawEye = (box, n) => {
     const shape = 'M10 65Q120 -35 230 65Q120 165 10 65Z', id = x => `eye${n}-${x}`
-    let fibres = ''
-    for (let i = 0; i < 36; i++) {
-      const at = r => `${(120 + r * Math.cos(i * Math.PI / 18)).toFixed(1)} ${(65 + r * Math.sin(i * Math.PI / 18)).toFixed(1)}`
-      fibres += `M${at(19)}L${at(i % 2 ? 33 : 36)}`
+    // The iris is a circuit. Its solder points are bits: outer ring, then inner ring, clockwise from the top.
+    const bits = [...'depguard'].map(c => c.charCodeAt(0).toString(2).padStart(8, '0')).join('')
+    const at = (r, a) => `${(120 + r * Math.sin(a)).toFixed(1)} ${(65 - r * Math.cos(a)).toFixed(1)}`
+    const tracks = [], points = []
+    for (let i = 0; i < 32; i++) {
+      const a = i * Math.PI / 16, b = a + (Math.floor(i / 4) % 2 ? 1 : -1) * Math.PI / 64, end = i % 4 === 1 ? 32.5 : 36.5, bend = i % 2 ? 25 : 28.5
+      tracks.push(`M${at(end, b)}L${at(bend + 2.6, b)}L${at(bend, a)}L${at(18, a)}`)
+      const point = where => points.push(`M${where}m-1.6 0a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0`)
+      if (bits[i] === '1') point(at(end, b))
+      if (bits[32 + i] === '1') point(at(i % 2 ? 22 : 23.5, a))
     }
     box.innerHTML = `<svg viewBox="0 0 240 130" role="img"><defs>
-      <radialGradient id="${id('iris')}"><stop offset=".3" stop-color="#c2a24a"/><stop offset=".52" stop-color="#5fa964"/><stop offset=".84" stop-color="#1f7a4d"/><stop offset="1" stop-color="#0b3f2a"/></radialGradient>
+      <radialGradient id="${id('iris')}"><stop offset=".35" stop-color="#1f7a4d"/><stop offset=".8" stop-color="#12573a"/><stop offset="1" stop-color="#06281b"/></radialGradient>
       <radialGradient id="${id('white')}" cy=".55"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#d5ddeb"/></radialGradient>
       <linearGradient id="${id('shade')}" x2="0" y2="1"><stop offset="0" stop-color="#0d1a33" stop-opacity=".38"/><stop offset=".42" stop-color="#0d1a33" stop-opacity="0"/></linearGradient>
       <clipPath id="${id('shape')}"><path d="${shape}"/></clipPath></defs>
-      <g class="open"><path fill="url(#${id('white')})" d="${shape}"/><g clip-path="url(#${id('shape')})"><g class="iris"><circle fill="url(#${id('iris')})" cx="120" cy="65" r="39"/><path class="fibres" d="${fibres}"/><circle class="pupil" cx="120" cy="65" r="17"/></g><g class="light"><circle cx="131" cy="53" r="6.5"/><circle cx="110" cy="77" r="2.6" opacity=".5"/></g><rect fill="url(#${id('shade')})" width="240" height="130"/></g><path class="rim" d="${shape}"/></g>
+      <g class="open"><path fill="url(#${id('white')})" d="${shape}"/><g clip-path="url(#${id('shape')})"><g class="iris"><circle fill="url(#${id('iris')})" cx="120" cy="65" r="39"/><path class="tracks" d="${tracks.join('')}"/><path class="signal" pathLength="100" d="${tracks[0]}"/><path class="points" d="${points.join('')}"/><circle class="pupil" cx="120" cy="65" r="17"/></g><g class="light"><circle cx="131" cy="53" r="6.5"/><circle cx="110" cy="77" r="2.6" opacity=".5"/></g><rect fill="url(#${id('shade')})" width="240" height="130"/></g><path class="rim" d="${shape}"/></g>
       <path class="lid" d="M10 65Q120 135 230 65M52 87L42 104M94 98L90 117M146 98L150 117M188 87L198 104"/></svg>`
+  }
+
+  // The light over the note with the hidden order: follows the pointer, and passes by once on its own.
+  document.querySelectorAll('[data-light]').forEach(paper => {
+    const sheet = paper.querySelector('.sheet'), button = paper.querySelector('button')
+    const light = (x, y, r) => { paper.style.setProperty('--x', x); paper.style.setProperty('--y', y); paper.style.setProperty('--r', r) }
+    let touched = false
+    const follow = e => {
+      touched = true
+      const box = sheet.getBoundingClientRect()
+      light(`${e.clientX - box.left}px`, `${e.clientY - box.top}px`, '150px')
+    }
+    sheet.addEventListener('pointermove', follow)
+    sheet.addEventListener('pointerdown', follow)
+    sheet.addEventListener('pointerleave', () => paper.style.setProperty('--r', '0px'))
+    button.addEventListener('click', () => {
+      touched = true
+      const on = paper.classList.toggle('lit')
+      button.setAttribute('aria-pressed', String(on))
+      button.textContent = on ? button.dataset.on : button.dataset.off
+      paper.querySelector('.night').setAttribute('aria-hidden', String(!on))
+      paper.querySelector('.day').setAttribute('aria-hidden', String(on))
+    })
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const seen = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      seen.disconnect()
+      const start = performance.now(), order = paper.querySelector('.night .order')
+      const pass = now => {
+        const t = (now - start) / 3200
+        if (touched) return
+        if (t >= 1) { paper.style.setProperty('--r', '0px'); return }
+        light(`${(6 + t * 88).toFixed(1)}%`, `${order.offsetTop + order.offsetHeight / 2}px`, '110px')
+        requestAnimationFrame(pass)
+      }
+      requestAnimationFrame(pass)
+    }, { threshold: .7 })
+    seen.observe(paper)
+  })
+
+  // For those who look under the hood.
+  if (document.querySelector('[data-eye]')) {
+    console.log(document.documentElement.lang.startsWith('pt')
+      ? '%cdepguard%c\nGostas de ver como as coisas são feitas. Nós também.\nA íris do olho tem 64 pontos possíveis: aceso é 1, apagado é 0. Começa em cima, no anel de fora.\nhttps://github.com/mopanc/depguard'
+      : '%cdepguard%c\nYou like to see how things are made. So do we.\nThe iris of the eye has room for 64 points: lit is 1, dark is 0. Start at the top, on the outer ring.\nhttps://github.com/mopanc/depguard', 'font: 600 20px sans-serif; color: #1f7a4d', '')
   }
 
   // The eye is open only if the last look at npm is recent. No news in a day, and it shuts.
