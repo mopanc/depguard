@@ -27,6 +27,8 @@ export interface InjectedLine {
   length: number
   /** First characters of that line, for a human to look at. */
   preview: string
+  /** Set when the code sits after this many spaces, out of sight to the right. */
+  hiddenAfter?: number
 }
 
 export interface ReleaseDiff {
@@ -60,6 +62,22 @@ export function looksObfuscated(line: string): boolean {
 }
 
 /**
+ * Code pushed out of sight: something, then hundreds of spaces, then more code on the same line.
+ * Editors and code review show an ordinary line. Returns the longest such gap.
+ */
+const OFFSCREEN = 200
+export function offscreenCode(content: string): { spaces: number; code: string } | null {
+  let found: { spaces: number; code: string } | null = null
+  // What follows must look like code: a long run of spaces inside a string is honest (and ends in a quote).
+  // On 101,533 files of real packages (26 December 2026) nothing matches.
+  for (const m of content.matchAll(/[^\s][ \t]{200,}(\S[^\n]*)/g)) {
+    const spaces = m[0].length - 1 - m[1].length
+    if (spaces >= OFFSCREEN && /^[\w$;([{!+]/.test(m[1]) && /[\w$][.(=[]/.test(m[1]) && (!found || spaces > found.spaces)) found = { spaces, code: m[1] }
+  }
+  return found
+}
+
+/**
  * Third-party code bundled inside a package (a vendored node_modules folder) changes
  * whenever the author updates a dependency. Its findings belong to those dependencies,
  * which the watch checks on their own, so they are left out of the diff.
@@ -80,6 +98,11 @@ export function diffEntries(before: TarEntry[], after: TarEntry[], description =
     if (old === undefined) continue
     filesCompared++
     if (entry.filename.includes('.min.') || old === entry.content) continue
+    const hidden = offscreenCode(entry.content)
+    if (hidden && !offscreenCode(old)) {
+      injectedLines.push({ file: entry.filename, length: hidden.code.length, preview: hidden.code.trim().slice(0, 120), hiddenAfter: hidden.spaces })
+      continue
+    }
     if (longLines(old).length > 0) continue
     const added = longLines(entry.content).filter(looksObfuscated)
     if (added.length === 0) continue

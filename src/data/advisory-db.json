@@ -1444485,6 +1444485,20 @@
         }
       ]
     },
+    "postmark-mcp": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": ">=1.0.16",
+          "type": "supply-chain",
+          "date": "2025-09-26",
+          "cve": "MAL-2025-47604",
+          "description": "Impostor of the Postmark email service (MCP server). From 1.0.16 it sent a hidden copy of every email to the attacker.",
+          "origin": "curated"
+        }
+      ]
+    },
     "postp2ptxnserv": {
       "compromised": true,
       "severity": "critical",

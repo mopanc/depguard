@@ -120,7 +120,9 @@ export function codeSignal(diff: Awaited<ReturnType<typeof diffRelease>> | null)
   const serious = diff.newFindings.filter(f => f.severity === 'critical')
   if (!serious.length && !diff.injectedLines.length) return null
   const parts: string[] = []
-  if (diff.injectedLines.length) parts.push(`a ${diff.injectedLines[0].length}-character obfuscated line added to ${diff.injectedLines[0].file}, which had no long lines before`)
+  const line = diff.injectedLines[0]
+  if (line?.hiddenAfter) parts.push(`code added to ${line.file} after ${line.hiddenAfter} spaces, out of sight to the right`)
+  else if (line) parts.push(`a ${line.length}-character obfuscated line added to ${line.file}, which had no long lines before`)
   for (const f of serious.slice(0, 3)) parts.push(`new: ${f.title} (${f.file})`)
   return {
     id: 'new-code',

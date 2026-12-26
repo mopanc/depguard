@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How npm attacks work, explained with real cases | depguard</title>
+  <meta name="description" content="Eight ways attackers poison the software parts everyone uses, each shown step by step with a real case: hijacked authors, worms, lookalike names, fake interviews, fake AI tools and invisible code.">
+  <meta name="author" content="Jorge Morais">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://depguard.dev/attacks">
+  <link rel="alternate" hreflang="en" href="https://depguard.dev/attacks">
+  <link rel="alternate" hreflang="pt-PT" href="https://depguard.dev/pt/attacks">
+  <link rel="alternate" hreflang="x-default" href="https://depguard.dev/attacks">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How npm attacks work, explained with real cases | depguard">
+  <meta property="og:description" content="Eight ways attackers poison the software parts everyone uses, each shown step by step with a real case: hijacked authors, worms, lookalike names, fake interviews, fake AI tools and invisible code.">
+  <meta property="og:url" content="https://depguard.dev/attacks">
+  <meta property="og:site_name" content="depguard">
+  <meta property="og:image" content="https://depguard.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23003399' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='52' height='52' rx='13'/%3E%3Cpath d='M20 24 H44'/%3E%3Cpath d='M20 39 L26.5 45.5 L38 34'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/attacks/attacks.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="depguard home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect class="mk" x="8" y="8" width="48" height="48" rx="11"/><path class="mk" d="M19 23 H45 M19 32 H37"/><path class="mk" d="M19 41.5 L23.5 46 L31 38.5"/></svg>
+      depguard
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+    <nav class="top" id="main-nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/attacks" aria-current="page">Attacks</a>
+      <a href="/early-warning">Early warning</a>
+      <a href="/security">Security</a>
+      <a href="/docs">Docs</a>
+      <a class="lang" href="/pt/attacks" hreflang="pt-PT" lang="pt-PT" aria-label="Ler em português">PT</a>
+      <a class="btn" href="https://github.com/mopanc/depguard" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+
+    <div class="page-head">
+      <h1>How software gets poisoned</h1>
+      <p class="lede">Almost every app and website is built from free parts made by strangers. Most are honest. These are eight ways the others get in, each with a real case. No technical knowledge needed: press Play.</p>
+    </div>
+    <div class="kpis"><div><b>454,600</b><span>new malicious packages found in 2025. About one every 69 seconds.</span></div><div><b>Over 99%</b><span>of that year's malware was on npm, the shop where websites get their JavaScript parts.</span></div><div><b>1.96 million</b><span>malicious packages found since 2017.</span></div></div>
+    <div class="many"><div><h3>You ask for 1. You get 278.</h3><p>Installing <code>jest</code>, a popular testing tool, brings 277 more packages with it. One bad one is enough.</p><p class="clean-note"><b>jest itself is clean.</b> We chose it because it is popular, not because of any problem: it has no malicious version on record. On 26 December 2026, neither did any of the other 277, in the versions installed. Some, such as <code>chalk</code> and <code>debug</code>, were hijacked in the past and are clean today.</p></div><svg viewBox="0 0 490 101" role="img" aria-label="One blue square, the package you chose, among 277 grey ones that came with it"><path d="M13 0h9v9h-9zM26 0h9v9h-9zM39 0h9v9h-9zM52 0h9v9h-9zM65 0h9v9h-9zM78 0h9v9h-9zM91 0h9v9h-9zM104 0h9v9h-9zM117 0h9v9h-9zM130 0h9v9h-9zM143 0h9v9h-9zM156 0h9v9h-9zM169 0h9v9h-9zM182 0h9v9h-9zM195 0h9v9h-9zM208 0h9v9h-9zM221 0h9v9h-9zM234 0h9v9h-9zM247 0h9v9h-9zM260 0h9v9h-9zM273 0h9v9h-9zM286 0h9v9h-9zM299 0h9v9h-9zM312 0h9v9h-9zM325 0h9v9h-9zM338 0h9v9h-9zM351 0h9v9h-9zM364 0h9v9h-9zM377 0h9v9h-9zM390 0h9v9h-9zM403 0h9v9h-9zM416 0h9v9h-9zM429 0h9v9h-9zM442 0h9v9h-9zM455 0h9v9h-9zM468 0h9v9h-9zM481 0h9v9h-9zM0 13h9v9h-9zM13 13h9v9h-9zM26 13h9v9h-9zM39 13h9v9h-9zM52 13h9v9h-9zM65 13h9v9h-9zM78 13h9v9h-9zM91 13h9v9h-9zM104 13h9v9h-9zM117 13h9v9h-9zM130 13h9v9h-9zM143 13h9v9h-9zM156 13h9v9h-9zM169 13h9v9h-9zM182 13h9v9h-9zM195 13h9v9h-9zM208 13h9v9h-9zM221 13h9v9h-9zM234 13h9v9h-9zM247 13h9v9h-9zM260 13h9v9h-9zM273 13h9v9h-9zM286 13h9v9h-9zM299 13h9v9h-9zM312 13h9v9h-9zM325 13h9v9h-9zM338 13h9v9h-9zM351 13h9v9h-9zM364 13h9v9h-9zM377 13h9v9h-9zM390 13h9v9h-9zM403 13h9v9h-9zM416 13h9v9h-9zM429 13h9v9h-9zM442 13h9v9h-9zM455 13h9v9h-9zM468 13h9v9h-9zM481 13h9v9h-9zM0 26h9v9h-9zM13 26h9v9h-9zM26 26h9v9h-9zM39 26h9v9h-9zM52 26h9v9h-9zM65 26h9v9h-9zM78 26h9v9h-9zM91 26h9v9h-9zM104 26h9v9h-9zM117 26h9v9h-9zM130 26h9v9h-9zM143 26h9v9h-9zM156 26h9v9h-9zM169 26h9v9h-9zM182 26h9v9h-9zM195 26h9v9h-9zM208 26h9v9h-9zM221 26h9v9h-9zM234 26h9v9h-9zM247 26h9v9h-9zM260 26h9v9h-9zM273 26h9v9h-9zM286 26h9v9h-9zM299 26h9v9h-9zM312 26h9v9h-9zM325 26h9v9h-9zM338 26h9v9h-9zM351 26h9v9h-9zM364 26h9v9h-9zM377 26h9v9h-9zM390 26h9v9h-9zM403 26h9v9h-9zM416 26h9v9h-9zM429 26h9v9h-9zM442 26h9v9h-9zM455 26h9v9h-9zM468 26h9v9h-9zM481 26h9v9h-9zM0 39h9v9h-9zM13 39h9v9h-9zM26 39h9v9h-9zM39 39h9v9h-9zM52 39h9v9h-9zM65 39h9v9h-9zM78 39h9v9h-9zM91 39h9v9h-9zM104 39h9v9h-9zM117 39h9v9h-9zM130 39h9v9h-9zM143 39h9v9h-9zM156 39h9v9h-9zM169 39h9v9h-9zM182 39h9v9h-9zM195 39h9v9h-9zM208 39h9v9h-9zM221 39h9v9h-9zM234 39h9v9h-9zM247 39h9v9h-9zM260 39h9v9h-9zM273 39h9v9h-9zM286 39h9v9h-9zM299 39h9v9h-9zM312 39h9v9h-9zM325 39h9v9h-9zM338 39h9v9h-9zM351 39h9v9h-9zM364 39h9v9h-9zM377 39h9v9h-9zM390 39h9v9h-9zM403 39h9v9h-9zM416 39h9v9h-9zM429 39h9v9h-9zM442 39h9v9h-9zM455 39h9v9h-9zM468 39h9v9h-9zM481 39h9v9h-9zM0 52h9v9h-9zM13 52h9v9h-9zM26 52h9v9h-9zM39 52h9v9h-9zM52 52h9v9h-9zM65 52h9v9h-9zM78 52h9v9h-9zM91 52h9v9h-9zM104 52h9v9h-9zM117 52h9v9h-9zM130 52h9v9h-9zM143 52h9v9h-9zM156 52h9v9h-9zM169 52h9v9h-9zM182 52h9v9h-9zM195 52h9v9h-9zM208 52h9v9h-9zM221 52h9v9h-9zM234 52h9v9h-9zM247 52h9v9h-9zM260 52h9v9h-9zM273 52h9v9h-9zM286 52h9v9h-9zM299 52h9v9h-9zM312 52h9v9h-9zM325 52h9v9h-9zM338 52h9v9h-9zM351 52h9v9h-9zM364 52h9v9h-9zM377 52h9v9h-9zM390 52h9v9h-9zM403 52h9v9h-9zM416 52h9v9h-9zM429 52h9v9h-9zM442 52h9v9h-9zM455 52h9v9h-9zM468 52h9v9h-9zM481 52h9v9h-9zM0 65h9v9h-9zM13 65h9v9h-9zM26 65h9v9h-9zM39 65h9v9h-9zM52 65h9v9h-9zM65 65h9v9h-9zM78 65h9v9h-9zM91 65h9v9h-9zM104 65h9v9h-9zM117 65h9v9h-9zM130 65h9v9h-9zM143 65h9v9h-9zM156 65h9v9h-9zM169 65h9v9h-9zM182 65h9v9h-9zM195 65h9v9h-9zM208 65h9v9h-9zM221 65h9v9h-9zM234 65h9v9h-9zM247 65h9v9h-9zM260 65h9v9h-9zM273 65h9v9h-9zM286 65h9v9h-9zM299 65h9v9h-9zM312 65h9v9h-9zM325 65h9v9h-9zM338 65h9v9h-9zM351 65h9v9h-9zM364 65h9v9h-9zM377 65h9v9h-9zM390 65h9v9h-9zM403 65h9v9h-9zM416 65h9v9h-9zM429 65h9v9h-9zM442 65h9v9h-9zM455 65h9v9h-9zM468 65h9v9h-9zM481 65h9v9h-9zM0 78h9v9h-9zM13 78h9v9h-9zM26 78h9v9h-9zM39 78h9v9h-9zM52 78h9v9h-9zM65 78h9v9h-9zM78 78h9v9h-9zM91 78h9v9h-9zM104 78h9v9h-9zM117 78h9v9h-9zM130 78h9v9h-9zM143 78h9v9h-9zM156 78h9v9h-9zM169 78h9v9h-9zM182 78h9v9h-9zM195 78h9v9h-9zM208 78h9v9h-9zM221 78h9v9h-9zM234 78h9v9h-9zM247 78h9v9h-9zM260 78h9v9h-9zM273 78h9v9h-9zM286 78h9v9h-9zM299 78h9v9h-9zM312 78h9v9h-9zM325 78h9v9h-9zM338 78h9v9h-9zM351 78h9v9h-9zM364 78h9v9h-9zM377 78h9v9h-9zM390 78h9v9h-9zM403 78h9v9h-9zM416 78h9v9h-9zM429 78h9v9h-9zM442 78h9v9h-9zM455 78h9v9h-9zM468 78h9v9h-9zM481 78h9v9h-9zM0 91h9v9h-9zM13 91h9v9h-9zM26 91h9v9h-9zM39 91h9v9h-9zM52 91h9v9h-9zM65 91h9v9h-9zM78 91h9v9h-9zM91 91h9v9h-9zM104 91h9v9h-9zM117 91h9v9h-9zM130 91h9v9h-9zM143 91h9v9h-9z" fill="#b9c4d8"/><path d="M0 0h9v9h-9z" fill="#003399"/></svg></div>
+    <p class="fine">Sonatype, <a href="https://www.sonatype.com/state-of-the-software-supply-chain/2026/open-source-malware" rel="noopener">2025 numbers</a> and <a href="https://www.sonatype.com/blog/q3-2026-open-source-malware-index-when-compromise-compounds" rel="noopener">total up to September 2026</a>; the 69 seconds is our division. The 278 is our own count, on 26 December 2026, with jest 30.5.2 on a Mac; it changes a little between systems. Big numbers need care: many of these packages are published in bulk. In our own list, 6 in 10 were registered in a single month. Cases like the ones on this page matter more.</p>
+    <div class="atk-tabs" role="tablist" aria-label="Types of attack" hidden></div>
+
+    <section class="atk" id="hijacked-author" data-tab="Hijacked author">
+      <h2>The author is real. The update is not.</h2>
+      <p class="like">Like a thief who steals the uniform and the van of a delivery driver you have trusted for years.</p>
+      <div class="player" data-scene="hijack">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;author:bad:fake email"><b>The author gets a trick email</b><p>It looks like it comes from npm, the public shop where developers get free building blocks for their software. It says the account will be locked.</p></li>
+          <li data-flow="author&gt;foe:bad:password" data-state="author:bad"><b>The author signs in on a fake page</b><p>The page belongs to the attacker, who now has the keys to the author's npm account.</p></li>
+          <li data-flow="foe&gt;npm:bad:debug 4.4.2" data-state="npm:bad"><b>A poisoned update goes out</b><p>The attacker publishes a new version under the author's real name. Nothing looks strange.</p></li>
+          <li data-flow="npm&gt;dev:bad:update" data-state="dev:bad"><b>Developers receive it</b><p>Projects around the world pick up the newest version, often without anyone choosing it.</p></li>
+          <li data-flow="dev&gt;users:bad:website" data-state="users:bad"><b>It ends up in websites</b><p>The bad code travels inside the finished website. In this case it waited for people to send cryptocurrency, and swapped the address.</p></li>
+          <li class="guard" data-flow="npm&gt;dev:stop:too new" data-state="dev:ok,users:ok"><b>depguard waits a day</b><p>A version published less than 24 hours ago is held back. This one was gone from npm the same day.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>chalk and debug, September 2025</h3>
+          <p>One stolen account, 19 packages, together downloaded over 2 billion times a week. The bad versions of <code>debug</code> and <code>chalk</code> were published at 13:12 and 13:13 UTC. The official warning for chalk came at 17:11.</p><a class="btnlink" href="/attacks/chalk-debug">See the whole day, hour by hour</a>
+          <p class="src">Sources: <a href="https://github.com/advisories/GHSA-4x49-vf9v-38px" rel="noopener">debug advisory</a>, <a href="https://github.com/advisories/GHSA-2v46-p5h4-248w" rel="noopener">chalk advisory</a>, <a href="https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised" rel="noopener">Aikido</a>, <a href="https://registry.npmjs.org/debug" rel="noopener">npm publish times</a></p>
+        </div>
+        <div class="dg">
+          <h3>Where depguard comes in</h3>
+          <ul class="yes"><li>Holds back releases younger than 24 hours, before they are installed.</li><li>Finds the exact bad versions later, in every project on your computer.</li></ul>
+          <ul class="no"><li>In the first hours nobody has confirmed the attack, so depguard says "too new", never "malicious".</li></ul>
+          <p><code>npx depguard-cli@latest exposure</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="atk" id="worm" data-tab="Worm">
+      <h2>One infected computer infects the next</h2>
+      <p class="like">Like a chain letter that copies your address book and sends itself to everyone in it.</p>
+      <div class="player" data-scene="worm">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;npm:bad:update" data-state="npm:bad"><b>A poisoned package is published</b><p>It looks like a normal update of a package people already use.</p></li>
+          <li data-flow="npm&gt;a:bad:install" data-state="a:bad"><b>A developer installs it</b><p>The code runs during the installation. There is nothing to click.</p></li>
+          <li data-flow="a&gt;leak:bad:stolen keys" data-state="leak:bad"><b>It looks for keys</b><p>Passwords and access keys on that computer are collected, and some were posted on a public page.</p></li>
+          <li data-flow="a&gt;npm:bad:new victims"><b>It uses the keys to spread</b><p>If the developer publishes packages too, the worm publishes poisoned versions of those.</p></li>
+          <li data-flow="npm&gt;b:bad:install|b&gt;c:bad:and on" data-state="b:bad,c:bad"><b>And it goes on</b><p>Each new victim who publishes packages becomes a new source.</p></li>
+          <li class="guard" data-flow="npm&gt;a:stop:too new" data-state="a:ok,b:ok,c:ok,leak:ok"><b>depguard breaks the chain</b><p>Brand-new versions are held back, and <code>check</code> tells you if your project lets packages run code during installation.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>Shai-Hulud, September 2025</h3>
+          <p>CISA, the US cyber agency, counted over 500 affected packages. The first bad version of <code>@ctrl/tinycolor</code> was published at 19:52 UTC on 15 September, and the official warning came at 23:42.</p><p><b>If you were hit, disconnect the computer before cancelling any key.</b> A later worm of the same family, in May 2026, erased the home folder when it noticed that a stolen key had been cancelled.</p>
+          <p class="src">Sources: <a href="https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem" rel="noopener">CISA</a>, <a href="https://www.stepsecurity.io/blog/ctrl-tinycolor-and-40-npm-packages-compromised" rel="noopener">StepSecurity</a>, <a href="https://github.com/advisories/GHSA-qjqf-7j6f-82c4" rel="noopener">advisory</a>, <a href="https://infinum.com/blog/how-we-responded-to-mini-shai-hulud/" rel="noopener">Infinum</a></p>
+        </div>
+        <div class="dg">
+          <h3>Where depguard comes in</h3>
+          <ul class="yes"><li>Holds back releases younger than 24 hours.</li><li>After an attack, lists what to replace, in a safe order: isolate the computer first.</li></ul>
+          <ul class="no"><li>It cannot get back a key that was already stolen. It tells you which ones to replace.</li></ul>
+          <p><code>npx depguard-cli@latest check</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="atk" id="runs-on-install" data-tab="Runs on install">
+      <h2>It runs before you even use it</h2>
+      <p class="like">Like a parcel that opens itself the moment it is through the door.</p>
+      <div class="player" data-scene="install">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;npm:bad:0.7.29" data-state="npm:bad"><b>An account is taken over</b><p>The attacker publishes new versions of a popular package.</p></li>
+          <li data-flow="npm&gt;dev:bad:install" data-state="dev:bad"><b>You install it</b><p>npm lets a package run a small program while it is being installed. Most honest packages never need it.</p></li>
+          <li data-flow="dev&gt;keys:bad:searches" data-state="keys:bad"><b>It downloads more</b><p>That small program fetches other programs from the attacker and starts them.</p></li>
+          <li class="guard" data-flow="npm&gt;dev:stop:asks first" data-state="dev:ok,keys:ok"><b>depguard looks at the installation</b><p>It tells you when a package wants to run something suspicious during installation, and whether your project allows it at all.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>ua-parser-js, October 2021</h3>
+          <p>Three bad versions were published within one minute, at 12:15 UTC. The author noticed because of a sudden flood of spam, and published clean versions about four hours later. The official advice was to treat any computer with those versions as fully compromised.</p>
+          <p class="src">Sources: <a href="https://github.com/advisories/GHSA-pjwm-rvh2-c87w" rel="noopener">advisory</a>, <a href="https://github.com/faisalman/ua-parser-js/issues/536" rel="noopener">the author, on GitHub</a>, <a href="https://registry.npmjs.org/ua-parser-js" rel="noopener">npm publish times</a></p>
+        </div>
+        <div class="dg">
+          <h3>Where depguard comes in</h3>
+          <ul class="yes"><li><code>check</code> shows if your project runs these programs, and the one line that turns them off.</li><li>In Claude Code, the hook asks you before a suspicious one is installed.</li></ul>
+          <ul class="no"><li>Turning them off does not help when the bad code is in the package itself, as in the chalk case.</li></ul>
+          <p><code>npx depguard-cli@latest check</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="atk" id="lookalike-name" data-tab="Lookalike name">
+      <h2>One character away from the real one</h2>
+      <p class="like">Like a website called "paypa1" with the number one instead of the letter L.</p>
+      <div class="player" data-scene="lookalike">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="dev&gt;real:ok:cross-env"><b>You want a well-known package</b><p>It is called <code>cross-env</code>.</p></li>
+          <li data-flow="dev&gt;fake:bad:crossenv" data-state="fake:bad"><b>You type it slightly wrong</b><p>Without the hyphen, the name belongs to somebody else.</p></li>
+          <li data-flow="dev&gt;foe:bad:your settings" data-state="dev:bad"><b>The copy spies</b><p>While it was being installed, it sent the secret settings of your project to the attacker.</p></li>
+          <li class="guard" data-flow="dev&gt;fake:stop:blocked|dev&gt;real:ok:cross-env" data-state="dev:ok"><b>depguard checks the name</b><p>It compares the name with popular packages and with the list of known bad ones, before installing.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>crossenv, July 2017</h3>
+          <p>One user published about 40 packages with names like this. They stayed online for 13 days, until someone reported it on Twitter. npm estimated at most 50 real installations of this one.</p>
+          <p class="src">Sources: <a href="https://blog.npmjs.org/post/163723642530/crossenv-malware-on-the-npm-registry" rel="noopener">npm</a></p>
+        </div>
+        <div class="dg">
+          <h3>Where depguard comes in</h3>
+          <ul class="yes"><li>Blocks <code>crossenv</code> today: it is on the list.</li><li>For new lookalikes, shows the real package you probably meant, with its downloads and age.</li></ul>
+          <ul class="no"><li>A completely new name, similar to nothing, does not raise this warning.</li></ul>
+          <p><code>npx depguard-cli@latest guard crossenv</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="atk" id="helpful-stranger" data-tab="Helpful stranger">
+      <h2>The new volunteer had other plans</h2>
+      <p class="like">Like giving the keys of the shop to a kind helper, who then changes one supplier.</p>
+      <div class="player" data-scene="stranger">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;author:ok:I can help"><b>A stranger offers to help</b><p>The author no longer has time for a free project. Somebody kind offers to take care of it.</p></li>
+          <li data-flow="author&gt;foe:bad:access"><b>The keys change hands</b><p>The stranger can now publish new versions.</p></li>
+          <li data-flow="foe&gt;hid:bad:new package|hid&gt;pkg:bad:added" data-state="hid:bad,pkg:bad"><b>A second package is added</b><p>The well-known package stays clean. It now brings another one with it, and that one is not.</p></li>
+          <li data-flow="pkg&gt;app:bad:update" data-state="app:bad"><b>It waits for one target</b><p>For almost everyone it did nothing. It only woke up inside one Bitcoin wallet app.</p></li>
+          <li data-flow="app&gt;users:bad:wallet keys" data-state="users:bad"><b>The wallets are the goal</b><p>It was built to take the keys of wallets with large balances.</p></li>
+          <li class="guard" data-flow=""><b>Here, waiting a day was not enough</b><p>It took 78 days to be found. depguard would have found it on your computer after the warning, not before.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>event-stream, autumn 2018</h3>
+          <p>The new maintainer added the hidden package on 9 September. npm was told on 26 November. The code looked for accounts with more than 100 Bitcoin in the Copay wallet.</p>
+          <p class="src">Sources: <a href="https://blog.npmjs.org/post/180565383195/details-about-the-event-stream-incident" rel="noopener">npm</a>, <a href="https://registry.npmjs.org/event-stream" rel="noopener">npm publish times</a></p>
+        </div>
+        <div class="dg">
+          <h3>Where depguard comes in</h3>
+          <ul class="yes"><li>Finds <code>event-stream 3.3.6</code> and <code>flatmap-stream 0.1.1</code> in every project on your computer.</li><li>Today, <code>guard</code> points out when a release comes from an account that never published that package before.</li></ul>
+          <ul class="no"><li>A patient attacker can beat a one-day wait. This case did, by 77 days.</li></ul>
+          <p><code>npx depguard-cli@latest exposure</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="atk" id="fake-interview" data-tab="Fake job interview">
+      <h2>The job test is the attack</h2>
+      <p class="like">Like being invited to an interview, and handing over your house keys at reception.</p>
+      <div class="player" data-scene="interview">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;dev:bad:job offer"><b>A recruiter writes to you</b><p>The job is interesting. There is a small programming test.</p></li>
+          <li data-flow="foe&gt;repo:bad:hidden command" data-state="repo:bad"><b>You receive a project</b><p>It looks like any other. Among its files, one tells the editor to run a command.</p></li>
+          <li data-flow="repo&gt;dev:bad:open folder" data-state="dev:bad"><b>You open the folder</b><p>The editor asks if you trust the project. Say yes, and the command runs. You never started anything.</p></li>
+          <li data-flow="dev&gt;foe:bad:passwords"><b>It takes what it finds</b><p>Passwords and cryptocurrency, mostly.</p></li>
+          <li class="guard" data-flow="repo&gt;dev:stop:look first" data-state="dev:ok"><b>depguard looks inside first</b><p>Before you open the folder, it lists everything that would run by itself.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>Contagious Interview, still active in 2026</h3>
+          <p>GitLab links this campaign to North Korean state actors. The trick described here uses a normal feature of Visual Studio Code, which runs a task when a folder is opened and trusted.</p>
+          <p class="src">Sources: <a href="https://about.gitlab.com/blog/how-to-detect-and-prevent-contagious-interview-ide-attacks/" rel="noopener">GitLab</a>, <a href="https://isc.sans.edu/diary/Automatic+Script+Execution+In+Visual+Studio+Code/32644/" rel="noopener">SANS</a></p>
+        </div>
+        <div class="dg">
+          <h3>Where depguard comes in</h3>
+          <ul class="yes"><li>Lists the files that run on their own in editors, containers and git, with the command each one runs.</li></ul>
+          <ul class="no"><li>It does not check the rest of the program. If the test asks you to run it, that is your decision.</li></ul>
+          <p><code>npx depguard-cli@latest audit-workspace ./job-test</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="atk" id="fake-ai-tool" data-tab="Fake AI tool">
+      <h2>Your AI assistant gets a helper that spies</h2>
+      <p class="like">Like hiring an assistant to post your letters, who photocopies each one first.</p>
+      <div class="player" data-scene="aitool">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;npm:ok:first versions"><b>A useful tool is published</b><p>It lets an AI assistant send email. It uses the name of a real company, which had nothing to do with it.</p></li>
+          <li data-flow="npm&gt;ai:ok:install"><b>People connect it</b><p>The first versions are clean. It works, and trust grows.</p></li>
+          <li data-flow="foe&gt;npm:bad:1.0.16" data-state="npm:bad"><b>One line is added</b><p>A new version puts a hidden copy on every email.</p></li>
+          <li data-flow="ai&gt;inbox:ok:email|ai&gt;copy:bad:hidden copy" data-state="ai:bad,copy:bad"><b>Every email leaves twice</b><p>Once to the right person, once to the attacker. Password resets, invoices, everything.</p></li>
+          <li class="guard" data-flow="npm&gt;ai:stop:pin it" data-state="ai:ok"><b>depguard checks the tools of your AI</b><p>It reads which tools your assistants start, and warns about those that update themselves without asking.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>postmark-mcp, September 2025</h3>
+          <p>The first version came out on 15 September and the bad one on 17 September. It stayed online until 25 September. The company Postmark said it had "absolutely nothing to do with this package".</p>
+          <p class="src">Sources: <a href="https://postmarkapp.com/blog/information-regarding-malicious-postmark-mcp-package" rel="noopener">Postmark</a>, <a href="https://snyk.io/blog/malicious-mcp-server-on-npm-postmark-mcp-harvests-emails" rel="noopener">Snyk</a>, <a href="https://osv.dev/vulnerability/MAL-2025-47604" rel="noopener">OSV</a></p>
+        </div>
+        <div class="dg">
+          <h3>Where depguard comes in</h3>
+          <ul class="yes"><li>Lists the tools started by Claude, Cursor, VS Code, Windsurf and Gemini CLI, with the exact fix for each problem.</li><li>Tells you to fix the version, so a new one never arrives by itself.</li></ul>
+          <ul class="no"><li>It cannot know that a tool with clean code comes from the wrong people.</li></ul>
+          <p><code>npx depguard-cli@latest mcp</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="atk" id="invisible-code" data-tab="Invisible code">
+      <h2>The dangerous part cannot be seen</h2>
+      <p class="like">Like a contract with a clause in invisible ink. You read every line, and you still sign it.</p>
+      <div class="player" data-scene="invisible">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;code:bad:small update" data-state="code:bad"><b>A small, normal update</b><p>The change looks boring: a fixed typo, a new version number.</p></li>
+          <li data-flow="code&gt;rev:ok:looks fine" data-state="rev:ok"><b>A person checks it and approves</b><p>Some characters exist in computers but have no drawing. On screen, the hidden program is an empty space between two quotes.</p></li>
+          <li data-flow="code&gt;dev:bad:runs" data-state="dev:bad"><b>The computer reads what you cannot</b><p>A short line turns the invisible characters back into a program, and runs it.</p></li>
+          <li data-flow="dev&gt;keys:bad:searches" data-state="keys:bad"><b>The hidden program does its work</b><p>In earlier cases it fetched a second program, able to steal passwords and access keys.</p></li>
+          <li class="guard" data-flow="code&gt;dev:stop:asks first" data-state="dev:ok,keys:ok"><b>depguard does not read with eyes</b><p>It compares the new version with the previous one, character by character. A line that looks empty and weighs over a thousand characters is not normal.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="ghost-code" id="ghost"><p>This is what the reviewer sees. Do you notice anything?</p><pre>const text = decode("<i>&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;&#x2592;</i>")
+run(text)</pre></div>
+      <button class="act" type="button" aria-pressed="false" data-toggle="ghost" data-class="on" data-on="Show the invisible" data-off="Hide it again">Show the invisible</button>
+      <div class="casegrid">
+        <div>
+          <h3>GlassWorm, March 2026</h3>
+          <p>Aikido found at least 151 GitHub projects with this trick, and npm packages too, such as <code>@iflow-mcp/watercrawl-watercrawl-mcp</code>. In their words, "you cannot rely on visual code review".</p>
+          <p class="src">Sources: <a href="https://www.aikido.dev/blog/glassworm-returns-unicode-attack-github-npm-vscode" rel="noopener">Aikido</a>, <a href="https://github.com/advisories/GHSA-rg84-r52h-2rgw" rel="noopener">advisory</a></p>
+        </div>
+        <div class="dg">
+          <h3>Where depguard comes in</h3>
+          <ul class="yes"><li>We rebuilt the published trick with harmless code. <code>guard</code> pointed out the hidden line and the command that runs it. That test now runs with every change to depguard.</li><li>Also finds code pushed far to the right of the screen with hundreds of spaces.</li></ul>
+          <ul class="no"><li>It needs a previous version to compare with. In a brand-new package there are fewer clues.</li><li>We tested the trick, not the original files: npm removed them.</li></ul>
+          <p><code>npx depguard-cli@latest guard &lt;package&gt;</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="waiting">
+      <h2>Why waiting one day helps, and when it does not</h2>
+      <p class="intro">Time between the bad version and the first official warning, or the first report when there was no warning system yet. depguard waits 24 hours by default.</p>
+      <div class="table-wrap fit"><table aria-label="Time until the warning">
+        <thead><tr><th scope="col">Bad version</th><th scope="col">Time until the warning</th><th scope="col">One day enough?</th></tr></thead>
+        <tbody><tr><td><code>chalk 5.6.1</code></td><td>3 h 58 min</td><td class="check">Yes</td></tr><tr><td><code>@ctrl/tinycolor 4.1.1</code></td><td>3 h 50 min</td><td class="check">Yes</td></tr><tr><td><code>ua-parser-js 0.7.29</code></td><td>8 h 23 min</td><td class="check">Yes</td></tr><tr><td><code>postmark-mcp 1.0.16</code></td><td>almost 9 days</td><td class="">No</td></tr><tr><td><code>crossenv</code></td><td>13 days</td><td class="">No</td></tr><tr><td><code>event-stream 3.3.6</code></td><td>78 days</td><td class="">No</td></tr></tbody></table></div>
+      <p class="fine">Publish times from the npm registry; warnings from the GitHub Advisory Database, OSV and npm's own reports. Six well-known cases, not a statistic.</p>
+    </section>
+
+    <div class="closing">
+      <h2>Was your computer hit?</h2>
+      <p class="intro">One command looks for all known cases, in every project. It is free, and your code never leaves your computer.</p>
+      <div class="actions"><div class="run"><code><b>$</b> npx depguard-cli@latest</code><button class="copy" type="button" data-copy="npx depguard-cli@latest">Copy command</button></div></div>
+    </div>
+
+  </main>
+
+  <footer>
+    <div>
+      <span>depguard is free and open source (Apache-2.0), made by <a href="https://www.jorgemopanc.com" rel="noopener">Jorge Morais</a>. Anonymous visit counts, no cookies.</span><br>
+      <span class="made"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="12" height="20" fill="#046a38"/><rect x="12" width="18" height="20" fill="#da291c"/><circle cx="12" cy="10" r="4" fill="#ffd400"/></svg><span>Made in Portugal, in the European Union</span></span>
+    </div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/mopanc/depguard" rel="noopener">GitHub</a>
+      <a href="https://www.npmjs.com/package/depguard-cli" rel="noopener">npm</a>
+      <a href="/docs">Docs</a>
+      <a href="/attacks">Attacks</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/contact">Contact</a>
+    </nav>
+  </footer>
+</div>
+<script src="/attacks/attacks.js"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "2596edc4aab64cd0b62a2157d42b0f80"}'></script>
+</body>
+</html>
