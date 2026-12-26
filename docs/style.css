@@ -62,6 +62,7 @@ p code, li code, td code { background: var(--paper-2); border: 1px solid var(--l
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: 16px; top: 12px; background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: var(--radius); z-index: 50; }
+.no-tab-yet .skip:focus { left: -9999px; }
 
 /* Header */
 header.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 22px; position: relative; }
