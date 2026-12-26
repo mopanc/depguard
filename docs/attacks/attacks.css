@@ -160,3 +160,21 @@
 .watch-strip { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 32px; align-items: center; padding-block: 0 56px; }
 .watch-strip h2 { font-size: clamp(1.4rem, 2.4vw, 1.8rem); margin: 0; } .watch-strip p { margin: 6px 0 0; color: var(--muted); } .watch-strip .fine { margin-top: 2px; }
 @media (max-width: 760px) { .watch-strip { grid-template-columns: 96px minmax(0, 1fr); gap: 20px; padding-bottom: 40px; } .watch-strip > a { grid-column: 1 / -1; justify-self: start; } }
+
+/* The light: the same note twice, by day and under the light. The mask follows the pointer. */
+.paper { --x: 72%; --y: 58%; --r: 0px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.light-demo .pair { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 36px; align-items: center; margin-top: 32px; } .light-demo .pair p { margin: 0; }
+.paper .file { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 12px 10px 24px; background: var(--paper-2); border-bottom: 1px solid var(--line); }
+.paper .file code { background: none; border: 0; padding: 0; }
+.paper button { font: 500 .95rem var(--sans); min-height: 44px; padding: 8px 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
+.paper .sheet { position: relative; cursor: crosshair; touch-action: pan-y; }
+.paper .sheet p { margin: 0; min-height: 1.7em; } .paper .day, .paper .night { padding: 24px; font: 400 1.02rem/1.7 var(--mono); }
+.paper .night { position: absolute; inset: 0; background: #d3f6df; color: #12573a; -webkit-mask: radial-gradient(circle var(--r) at var(--x) var(--y), #000 72%, transparent); mask: radial-gradient(circle var(--r) at var(--x) var(--y), #000 72%, transparent); pointer-events: none; }
+.paper .night .order { color: var(--alarm); font-weight: 500; }
+.paper.lit .night { -webkit-mask: none; mask: none; }
+.paper .count { display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 14px 24px; border-top: 1px solid var(--line); } .paper .count .ai { color: #12573a; }
+.found { margin-top: 20px; background: var(--term-bg); color: var(--term-text); border-radius: 12px; padding: 16px 22px; } .found span { display: block; color: var(--term-dim); font-size: .88rem; margin-bottom: 4px; } .found code { background: none; border: 0; padding: 0; color: inherit; overflow-wrap: anywhere; } .found b { color: var(--term-bad); }
+@property --r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.js .paper { transition: --r .35s ease-out; }
+html:not(.js) .paper .night { position: static; -webkit-mask: none; mask: none; } html:not(.js) .paper button { display: none; }
+@media (max-width: 760px) { .light-demo .pair { grid-template-columns: minmax(0, 1fr); gap: 22px; } .paper .sheet .order { min-height: 3.4em; } .paper .day, .paper .night { padding: 18px; font-size: .95rem; } }

@@ -266,6 +266,44 @@
       <path class="lid" d="M10 65Q120 135 230 65M52 87L42 104M94 98L90 117M146 98L150 117M188 87L198 104"/></svg>`
   }
 
+  // The light over the note with the hidden order: follows the pointer, and passes by once on its own.
+  document.querySelectorAll('[data-light]').forEach(paper => {
+    const sheet = paper.querySelector('.sheet'), button = paper.querySelector('button')
+    const light = (x, y, r) => { paper.style.setProperty('--x', x); paper.style.setProperty('--y', y); paper.style.setProperty('--r', r) }
+    let touched = false
+    const follow = e => {
+      touched = true
+      const box = sheet.getBoundingClientRect()
+      light(`${e.clientX - box.left}px`, `${e.clientY - box.top}px`, '150px')
+    }
+    sheet.addEventListener('pointermove', follow)
+    sheet.addEventListener('pointerdown', follow)
+    sheet.addEventListener('pointerleave', () => paper.style.setProperty('--r', '0px'))
+    button.addEventListener('click', () => {
+      touched = true
+      const on = paper.classList.toggle('lit')
+      button.setAttribute('aria-pressed', String(on))
+      button.textContent = on ? button.dataset.on : button.dataset.off
+      paper.querySelector('.night').setAttribute('aria-hidden', String(!on))
+      paper.querySelector('.day').setAttribute('aria-hidden', String(on))
+    })
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const seen = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      seen.disconnect()
+      const start = performance.now(), order = paper.querySelector('.night .order')
+      const pass = now => {
+        const t = (now - start) / 3200
+        if (touched) return
+        if (t >= 1) { paper.style.setProperty('--r', '0px'); return }
+        light(`${(6 + t * 88).toFixed(1)}%`, `${order.offsetTop + order.offsetHeight / 2}px`, '110px')
+        requestAnimationFrame(pass)
+      }
+      requestAnimationFrame(pass)
+    }, { threshold: .7 })
+    seen.observe(paper)
+  })
+
   // For those who look under the hood.
   if (document.querySelector('[data-eye]')) {
     console.log(document.documentElement.lang.startsWith('pt')

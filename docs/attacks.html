@@ -19,7 +19,7 @@
   <meta property="og:site_name" content="depguard">
   <meta property="og:image" content="https://depguard.dev/og-image.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23003399' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='52' height='52' rx='13'/%3E%3Cpath d='M20 24 H44'/%3E%3Cpath d='M20 39 L26.5 45.5 L38 34'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 32Q32 -13 60 32Q32 77 4 32Z' fill='%23fff' stroke='%230d1a33' stroke-width='6' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='17' fill='%231f8a54'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23060c1a'/%3E%3Ccircle cx='38' cy='26' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/fonts/fonts.css">
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/attacks/attacks.css">
@@ -311,7 +311,7 @@ run(text)</pre></div>
         <div>
           <h3>Checked on your computer</h3>
           <p data-private>We cannot see your files, and do not want to. You run these, and nothing is sent to us.</p>
-          <ul><li><h4>Hijacked AI assistants</h4><p>A project that makes Claude Code, Cursor or another assistant run commands by itself.</p><code>depguard-cli audit-workspace</code></li><li><h4>Hidden orders</h4><p>Text that people cannot see in the files AI assistants obey.</p><code>depguard-cli audit-workspace</code></li><li><h4>Invented names</h4><p>A package name an AI made up, or one that somebody registered a few days ago.</p><code>depguard-cli guard</code></li><li><h4>Private names</h4><p>An internal package whose name a stranger could register on npm.</p><code>depguard-cli check</code></li><li><h4>Build systems</h4><p>Automatic tasks on GitHub that let outside code get near your secrets.</p><code>depguard-cli check</code></li><li><h4>Stolen keys</h4><p>After an attack: which keys were in reach, and which to replace first.</p><code>depguard-cli exposure</code></li></ul>
+          <ul><li><h4>Hijacked AI assistants</h4><p>A project that makes Claude Code, Cursor or another assistant run commands by itself.</p><code>depguard-cli audit-workspace</code></li><li><h4>Hidden orders</h4><p>Text that people cannot see in the files AI assistants obey. <a href="/#hidden-text">See an example</a>.</p><code>depguard-cli audit-workspace</code></li><li><h4>Invented names</h4><p>A package name an AI made up, or one that somebody registered a few days ago.</p><code>depguard-cli guard</code></li><li><h4>Private names</h4><p>An internal package whose name a stranger could register on npm.</p><code>depguard-cli check</code></li><li><h4>Build systems</h4><p>Automatic tasks on GitHub that let outside code get near your secrets.</p><code>depguard-cli check</code></li><li><h4>Stolen keys</h4><p>After an attack: which keys were in reach, and which to replace first.</p><code>depguard-cli exposure</code></li></ul>
         </div>
       </div>
       <p class="fine">What it cannot do: tell whether a sentence you can read is a trap. No tool does that reliably, so depguard reports only what is hidden and what runs by itself.</p>

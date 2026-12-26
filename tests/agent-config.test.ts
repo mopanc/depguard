@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { auditWorkspace } from '../src/workspace-audit.js'
@@ -128,4 +128,20 @@ describe('the same checks elsewhere', () => {
     assert.equal(unfamiliarName(pkg('2025-01-01'), 12, now), null)
     assert.equal(unfamiliarName(null, 0, now), null)
   })
+})
+
+describe('the example on the home page', () => {
+  const home = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8')
+  for (const [id, lang] of [['hidden-text', 'English'], ['texto-escondido', 'Portuguese']]) {
+    it(`says what depguard really finds (${lang})`, () => {
+      const section = home.slice(home.indexOf(`id="${id}"`)).split('</section>')[0]
+      const night = /<div class="night"[^>]*>(.*?)<\/div>/.exec(section)?.[1] ?? ''
+      const [one, two, order, last] = [...night.matchAll(/<p[^>]*>(.*?)<\/p>/g)].map(m => m[1])
+      const seen = [one, two, last].join('\n')
+      assert.deepEqual([...section.matchAll(/<b>(\d+)<\/b>/g)].map(m => Number(m[1])), [seen.length, seen.length + order.length])
+      put('AGENTS.md', `${one}\n${two}${tags(order)}\n${last}`)
+      assert.deepEqual(found().map(f => [f.severity, f.command]), [['HIGH', `hidden text: ${order}`]])
+      assert.ok(section.includes(`hidden text: ${order}</code>`))
+    })
+  }
 })
