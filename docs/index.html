@@ -120,6 +120,17 @@
   </script>
 
   <link rel="stylesheet" href="/style.css">
+  <script>
+    // The skip link can get focus on refresh without a Tab press. Keep it hidden until Tab is really pressed.
+    (() => {
+      const root = document.documentElement;
+      root.classList.add('no-tab-yet');
+      const reveal = e => { if (e.key === 'Tab') root.classList.remove('no-tab-yet'); };
+      // keyup covers Tab arriving from the browser toolbar, where the page never sees keydown.
+      addEventListener('keydown', reveal);
+      addEventListener('keyup', reveal);
+    })();
+  </script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
