@@ -173,7 +173,8 @@ Trust in a security tool comes from showing what it catches and what it misses.
 
 - [x] **How attacks work**, for everyone: [eight kinds of attack](https://depguard.dev/attacks) with real cases, in English and Portuguese, and the chalk and debug case hour by hour.
 - [ ] **Full case pages** for Shai-Hulud and TanStack, with the same model.
-- [ ] **Advisories that only OSV has**, such as `postmark-mcp`: find what else the database is missing.
+- [x] **Hijacked versions that only OSV lists**, such as `posthog-js@1.297.3`: imported and refreshed every day.
+- [ ] **Whole packages that only OSV lists**: about 24,000 besides token-farming spam, to review before importing.
 - [ ] **Replays of past attacks**, published per incident: what the cooldown, the hijack signals and the advisory check would each have done, with times. Misses are published too.
 - [ ] **Incident pages** on depguard.dev, published within hours of a confirmed attack: the affected versions, the one command to check, and what to rotate.
 - [ ] **Traces that worms leave on disk** (for example Shai-Hulud's workflow files), from a reviewed list with a source for each one, never guessed.
