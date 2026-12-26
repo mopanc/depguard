@@ -36,7 +36,7 @@ These apply to every item below. An item that cannot meet them does not ship.
 | 1.21 | Claude Code plugin | Shipped 2026-12-24 |
 | 1.22 | Release cooldown and the GitHub Action | Shipped 2026-12-25 |
 | 1.23 | Blast radius: where a hijacked dependency would run, and what to do after an incident | Shipped 2026-12-26, one check open |
-| 1.24 | Proof in public: replays, incident pages, confirmed cases | Planned |
+| 1.24 | Proof in public: replays, incident pages, confirmed cases | Started: attack pages shipped 2026-12-26 |
 | Later | Post-quantum inventory (CBOM), CRA pack, the site in EU languages, injection paths in your own code | Later |
 
 Version numbers moved twice. 1.19 to 1.21 shipped the install hook, signed updates and the plugin, which were not in the first plan. Then, on 25 December 2026, the plan was refocused on supply-chain attacks: the CBOM, the CRA pack and the translated site moved to Later.
@@ -171,6 +171,9 @@ The first plan was to answer with what each package's code does today (network, 
 
 Trust in a security tool comes from showing what it catches and what it misses.
 
+- [x] **How attacks work**, for everyone: [eight kinds of attack](https://depguard.dev/attacks) with real cases, in English and Portuguese, and the chalk and debug case hour by hour.
+- [ ] **Full case pages** for Shai-Hulud and TanStack, with the same model.
+- [ ] **Advisories that only OSV has**, such as `postmark-mcp`: find what else the database is missing.
 - [ ] **Replays of past attacks**, published per incident: what the cooldown, the hijack signals and the advisory check would each have done, with times. Misses are published too.
 - [ ] **Incident pages** on depguard.dev, published within hours of a confirmed attack: the affected versions, the one command to check, and what to rotate.
 - [ ] **Traces that worms leave on disk** (for example Shai-Hulud's workflow files), from a reviewed list with a source for each one, never guessed.

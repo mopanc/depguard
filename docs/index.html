@@ -53,7 +53,7 @@
     "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. Also audits the MCP servers your AI tools start and checks every install in Claude Code (plugin or hook), with signed daily database updates. CLI and MCP server with 17 tools. Zero dependencies, no telemetry.",
     "url": "https://depguard.dev",
     "downloadUrl": "https://www.npmjs.com/package/depguard-cli",
-    "softwareVersion": "1.23.0",
+    "softwareVersion": "1.24.0",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "programmingLanguage": "TypeScript",
     "runtimePlatform": "Node.js",
@@ -424,7 +424,7 @@
           <span class="t-key">fail-on-check</span>: true  <span class="t-comment"># also fail on install settings to fix</span></pre>
         </div>
       </div>
-      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.23.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.23.0 check</code> exits with 1 when an install setting needs fixing.</p>
+      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.24.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.23.0 check</code> exits with 1 when an install setting needs fixing.</p>
     </section>
 
     <section id="hit" style="padding-top:72px">
@@ -753,6 +753,17 @@
     </div>
 
     <div class="releases">
+      <article class="release" id="v1-24-0">
+        <div class="ver"><b>v1.24.0</b><span>26 December 2026</span></div>
+        <div>
+          <h2>Code you cannot see</h2>
+          <p>Before an install, depguard compares the release with the previous one. It now also points out code pushed out of sight by 200 or more spaces, which editors and code review do not show. On 101,533 files of real packages it matches nothing.</p>
+          <ul>
+            <li><b>Attacks, explained for everyone:</b> <a href="/attacks">eight ways npm attacks work</a>, step by step, with real cases and sources. In English and <a href="/pt/attacks" hreflang="pt-PT">Portuguese</a>.</li>
+            <li><b><code>postmark-mcp</code></b> is now recognised as malicious from version 1.0.16.</li>
+          </ul>
+        </div>
+      </article>
       <article class="release" id="v1-23-0">
         <div class="ver"><b>v1.23.0</b><span>26 December 2026</span></div>
         <div>
