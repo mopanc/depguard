@@ -17,6 +17,8 @@ import { auditWorkspace } from './workspace-audit.js'
 import { checkProject } from './check.js'
 import type { CheckReport } from './check.js'
 import { scanExposure } from './exposure.js'
+import { analyzeReach, splitReachArgs } from './reach.js'
+import { formatReach } from './reach-text.js'
 import type { ExposureReport, ExposureLocation } from './exposure.js'
 import { auditMcpServers, tildify } from './mcp-audit.js'
 import { runHook, installHook, uninstallHook, settingsPath } from './hook.js'
@@ -28,7 +30,7 @@ import { auditToSarif, auditProjectToSarif, workspaceToSarif } from './sarif.js'
 import type { SarifLog } from './sarif.js'
 import { loadStats, recordCall } from './stats.js'
 import { initAdvisoryUpdates } from './advisory-db.js'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -80,6 +82,7 @@ Main commands:
   guard <package[@version]>    Check a package before installing it
   audit-workspace [path]       Check a cloned repo before opening it in an IDE
   check [path]                 Is this project set up to resist a supply-chain attack?
+  reach [package] [path]       If a package were hijacked, where would it run and what could it read?
 
 More commands: depguard-cli help all
 Docs: https://depguard.dev/docs
@@ -97,6 +100,8 @@ Check
   audit-workspace [path]       Files that run when a repo is opened (fake-interview malware)
   check [path]                 Project install settings: lock file, wait for new releases,
                                install scripts, CI install, AI agent hook
+  reach [package] [path]       Where a hijacked release would run (install, tools, app, browser) and
+                               the secrets there, by name only
 
 Protect
   guard <package[@version]>    allow / warn / block before installing   --threshold <n>  --block
@@ -315,7 +320,12 @@ function printExposure(r: ExposureReport, wholeMachine = true): void {
     for (const i of f.incidents) {
       console.log(`    ${i.cve ?? 'no id'}  ${i.description}${i.date ? ` (${i.date})` : ''}`)
     }
-    for (const l of f.locations) console.log(`    - ${describeLocation(l)}`)
+    for (const l of f.locations) {
+      console.log(`    - ${describeLocation(l)}`)
+      if (l.onDiskSince) console.log(`        on disk since ${l.onDiskSince.slice(0, 10)}`)
+      for (const x of l.runsIn ?? []) console.log(`        could run in ${x.context}: ${x.path.join(' > ')}`)
+      if (l.runsIn?.length === 0) console.log('        no import path found; a framework or a plugin may still load it')
+    }
     console.log('')
   }
   console.log('  What to do now:')
@@ -639,6 +649,21 @@ async function main() {
       if (json) output(report, true)
       else printCheck(report)
       if (report.summary.fix > 0) process.exit(1)
+      break
+    }
+
+    case 'reach': {
+      const args = splitReachArgs(positionals.slice(1))
+      if (args.path !== undefined && !existsSync(args.path)) {
+        console.error(`No such folder: ${args.path}`)
+        process.exit(1)
+      }
+      const report = analyzeReach(args.path, { package: args.package })
+      recordCall('depguard_reach', {})
+      if (json) output(report, true)
+      else console.log(formatReach(report))
+      // Not an alarm: reach describes a hypothesis, so only "not installed here" is an error.
+      if (report.query && report.query.matches.length === 0) process.exit(1)
       break
     }
 

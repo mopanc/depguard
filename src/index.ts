@@ -64,6 +64,9 @@ export type {
   VulnerabilityMethod,
   AffectedStatus,
 } from './sbom-types.js'
+export { analyzeReach } from './reach.js'
+export type { ReachReport, ReachOptions, ReachContext, PackageReach } from './reach.js'
+export type { EnvSecret, SecretKind, AccountCredential } from './secrets.js'
 export { DEPGUARD_VERSION } from './version.js'
 export type {
   AdvisorOptions,
