@@ -193,7 +193,7 @@
   // Follows the mouse with a small delay. When the mouse rests, it looks around by itself, in quick jumps.
   const lookAround = eye => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const iris = eye.querySelector('.iris'), pupil = eye.querySelector('.pupil'), lids = eye.querySelector('.open')
+    const iris = eye.querySelector('.iris'), pupil = eye.querySelector('.pupil'), lids = eye.querySelector('.open'), light = eye.querySelector('.light')
     const REST = 2200
     let x = 0, y = 0, tx = 0, ty = 0, size = 1, mouse = null, moved = -Infinity, jump = 0, blink = performance.now() + 2500, visible = false, frame = 0
     addEventListener('pointermove', e => { if (e.pointerType !== 'touch') { mouse = e; moved = performance.now() } }, { passive: true })
@@ -214,6 +214,8 @@
       x += (tx - x) * speed; y += (ty - y) * speed
       size += ((following ? 1.14 : 1) - size) * .05
       iris.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`)
+      // The reflection moves a little less than the eye, as light from a window does.
+      light.setAttribute('transform', `translate(${(x * .86).toFixed(2)} ${(y * .8).toFixed(2)})`)
       pupil.style.transform = `scale(${size.toFixed(3)})`
       if (now > blink) {
         lids.animate([{ transform: 'none' }, { transform: 'scaleY(.05)', offset: .4 }, { transform: 'none' }], { duration: 190, easing: 'ease-in-out' })
