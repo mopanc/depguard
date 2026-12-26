@@ -7,7 +7,7 @@
  * Zero dependencies — uses only depguard internals.
  */
 
-import type { GuardResult, GuardOptions, VerifyResult, VerifyOptions } from './types.js'
+import type { GuardResult, GuardOptions, VerifyResult, VerifyOptions, NpmPackageData } from './types.js'
 import { fetchPackage, packageExists } from './registry.js'
 import { audit } from './audit.js'
 import { score } from './scorer.js'
@@ -184,6 +184,21 @@ export function fixedVersion(patched: string | null | undefined, vulnerable: str
   return le ? `>${le[1]}` : null
 }
 
+const NEW_NAME_DAYS = 90
+const FEW_DOWNLOADS = 500
+
+/**
+ * Slopsquatting: AI models repeat the same invented names, and people register them.
+ * A new name that almost nobody installs is stated as a fact, never as an accusation.
+ */
+export function unfamiliarName(pkg: Pick<NpmPackageData, 'time'> | null, weeklyDownloads: number, now = Date.now()): string | null {
+  const created = Date.parse(pkg?.time?.created ?? '')
+  if (Number.isNaN(created) || weeklyDownloads >= FEW_DOWNLOADS) return null
+  const days = Math.floor((now - created) / 86_400_000)
+  if (days < 0 || days >= NEW_NAME_DAYS) return null
+  return `This name was first published ${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} ago`} and has ${weeklyDownloads} weekly downloads. AI assistants sometimes invent package names that others then register: check that this is the package you meant`
+}
+
 /**
  * Pre-install guardian: verify existence, check typosquatting, run audit,
  * and return allow/warn/block decision.
@@ -342,6 +357,12 @@ export async function guard(
         reasons.push(`Possible typosquat of: ${verifyResult.similarTo.join(', ')}`)
         decision = 'warn'
       }
+    }
+
+    const unfamiliar = unfamiliarName(await fetchPackage(name, fetcher), auditReport.weeklyDownloads)
+    if (unfamiliar && !isExcludedFromMinAge(name)) {
+      reasons.push(unfamiliar)
+      decision = 'warn'
     }
 
     // Decision logic based on audit results

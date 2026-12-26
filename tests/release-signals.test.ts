@@ -6,13 +6,13 @@ import { metadataSignals, codeSignal, levelOf } from '../src/release-signals.js'
 import type { NpmPackageData } from '../src/types.js'
 
 const PROV = { attestations: { url: 'x', provenance: { predicateType: 'https://slsa.dev/provenance/v1' } } }
-type Opts = { prov?: boolean; by?: string; scripts?: Record<string, string>; at?: string }
+type Opts = { repo?: string; prov?: boolean; by?: string; scripts?: Record<string, string>; at?: string }
 
 function pkg(entries: Array<[string, Opts?]>): NpmPackageData {
   const versions: Record<string, unknown> = {}, time: Record<string, string> = {}
   entries.forEach(([v, o = {}], i) => {
     time[v] = o.at ?? new Date(Date.UTC(2025, 0, 1 + i)).toISOString()
-    versions[v] = { name: 'p', version: v, _npmUser: { name: o.by ?? 'maintainer' }, dist: o.prov ? PROV : {}, scripts: o.scripts ?? {} }
+    versions[v] = { name: 'p', version: v, _npmUser: { name: o.by ?? 'maintainer' }, dist: o.prov ? PROV : {}, scripts: o.scripts ?? {}, ...(o.repo ? { repository: { url: o.repo } } : {}) }
   })
   return { name: 'p', description: '', 'dist-tags': {}, versions, time } as unknown as NpmPackageData
 }
@@ -86,5 +86,21 @@ describe('codeSignal and levelOf', () => {
 
   it('a skipped diff adds nothing', () => {
     assert.equal(codeSignal(diff({ skipped: true })), null)
+  })
+})
+
+describe('metadataSignals: repository', () => {
+  const same = { repo: 'git+https://github.com/Acme/lib.git' }
+  it('another repository than the previous releases -> notice, on its own never review', () => {
+    const p = pkg([['1.0.0', same], ['1.0.1', same], ['1.0.2', same], ['1.0.3', { repo: 'https://github.com/other/lib' }]])
+    const r = metadataSignals('1.0.3', p)
+    assert.equal(r?.level, 'notice')
+    assert.match(r?.signals[0].fact ?? '', /other\/lib; the previous 3 releases said acme\/lib/)
+  })
+
+  it('the same repository written in another way is not a change', () => {
+    for (const repo of ['github:acme/lib', 'acme/lib', 'git@github.com:Acme/lib.git', 'https://github.com/acme/lib/tree/main/packages/a', 'git+ssh://git@github.com/acme/lib.git#main']) {
+      assert.equal(level('1.0.3', pkg([['1.0.0', same], ['1.0.1', same], ['1.0.2', same], ['1.0.3', { repo }]])), 'none', repo)
+    }
   })
 })

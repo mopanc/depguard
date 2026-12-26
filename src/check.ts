@@ -9,7 +9,9 @@
  *      which most hijacked releases were caught and pulled)?
  *   3. Do dependencies run install scripts (the way most npm malware executes)?
  *   4. Does CI install exactly what the lock file says?
- *   5. Does Claude Code check installs before running them (depguard hook or plugin)?
+ *   5. Can a stranger's pull request, or a changed third-party Action, reach the CI secrets?
+ *   6. Do packages from a private registry have names that npm could also serve?
+ *   7. Does Claude Code check installs before running them (depguard hook or plugin)?
  *
  * Only what can be read from files is claimed. When a version cannot be told (for example
  * which pnpm runs here), the item says so instead of guessing.
@@ -25,7 +27,7 @@ export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'yarn-classic' | 'bun'
 export type CheckStatus = 'ok' | 'fix' | 'info'
 
 export interface CheckItem {
-  id: 'lockfile' | 'cooldown' | 'install-scripts' | 'ci-install' | 'agent-hook'
+  id: 'lockfile' | 'cooldown' | 'install-scripts' | 'ci-install' | 'ci-workflows' | 'private-names' | 'agent-hook'
   title: string
   status: CheckStatus
   /** What was found, as a fact. */
@@ -238,6 +240,74 @@ function runCommands(text: string): string[] {
   return out
 }
 
+/** Text anyone can write (a title, a comment, a branch name) and GitHub pastes into the script. */
+const OUTSIDE_TEXT = /\$\{\{[^}]{0,200}\bgithub\.(?:head_ref\b|event\.(?:issue\.(?:title|body)|pull_request\.(?:title|body|head\.(?:ref|label))|comment\.body|review\.body|discussion\.(?:title|body)|head_commit\.(?:message|author)))/
+
+/** Only what lets an outsider run code with the secrets of the project. Style is not reported. */
+function checkWorkflows(dir: string): CheckItem[] {
+  const title = 'CI secrets'
+  const wfDir = join(dir, '.github', 'workflows')
+  let files: string[] = []
+  try { files = readdirSync(wfDir).filter(f => /\.ya?ml$/.test(f)) } catch { /* none */ }
+  if (!files.length) return []
+  const strangers: string[] = [], guarded: string[] = [], pasted: string[] = [], movable = new Set<string>()
+  for (const f of files) {
+    const text = (read(join(wfDir, f)) ?? '').split(/\r?\n/).filter(l => !/^\s*#/.test(l)).join('\n')
+    const privileged = /\bpull_request_target\b/.test(text)
+    if (privileged && /\bref:\s*\$\{\{[^}]{0,200}(?:pull_request\.head\.|github\.head_ref)/.test(text)) {
+      // Many limit it to a bot or to maintainers. Whether that condition is enough is for a person to judge.
+      const limited = /\bif:.*(?:github\.(?:actor|triggering_actor|event\.pull_request\.(?:user|head\.repo|author_association)|event\.label)|full_name)/.test(text)
+      ;(limited ? guarded : strangers).push(f)
+    }
+    // A pull_request run from a fork has no secrets, so pasted text matters only in other events.
+    const outsideEvent = privileged || /\b(?:issues|issue_comment|discussion|discussion_comment|workflow_run)\s*:/.test(text) || /^on:.*\b(?:issues|issue_comment|discussion)\b/m.test(text)
+    if (outsideEvent && runCommands(text).some(c => OUTSIDE_TEXT.test(c))) pasted.push(f)
+    if (!/\bsecrets\.(?!GITHUB_TOKEN\b)\w|\bid-token:\s*write/.test(text)) continue
+    for (const m of text.matchAll(/^\s*(?:-\s+)?uses:\s*["']?([\w.-]+)\/([\w./-]+)@([\w./-]+)/gm)) {
+      if (m[1] !== 'actions' && m[1] !== 'github' && !/^[0-9a-f]{40}$/i.test(m[3])) movable.add(`${m[1]}/${m[2]}@${m[3]}`)
+    }
+  }
+  const out: CheckItem[] = []
+  const add = (status: CheckStatus, fact: string, fix?: string) => out.push({ id: 'ci-workflows', title, status, fact, ...(fix ? { fix } : {}) })
+  const some = (l: string[]) => l.slice(0, 3).join(', ') + (l.length > 3 ? ` and ${l.length - 3} more` : '')
+  if (strangers.length) add('fix', `${some(strangers)} runs on pull_request_target and checks out the code of the pull request, with no condition on who opened it: a stranger's code can end up next to your secrets`, 'Use the pull_request event, or do not check out the pull request there')
+  if (pasted.length) add('fix', `${some(pasted)} pastes text that anyone can write, such as a title or comment, into a shell script`, 'Pass it through env: and use the variable, in quotes, in the script')
+  if (movable.size) add('fix', `Workflows with secrets use Actions by a name that can be moved to other code: ${some([...movable])}`, 'Pin each one to a commit: uses: owner/action@<40-character commit> # v1.2.3')
+  if (guarded.length) add('info', `${some(guarded)} checks out the code of pull requests on pull_request_target, limited by a condition: make sure it only lets in people you trust`)
+  if (!out.length) add('ok', 'No workflow was found that lets outside code reach the secrets')
+  return out
+}
+
+const PUBLIC_HOSTS = new Set(['registry.npmjs.org', 'registry.yarnpkg.com', 'registry.npmjs.com', 'registry.npmmirror.com'])
+
+/**
+ * Dependency confusion: a package from a private registry whose name npm could also serve.
+ * Read from the lock file only. The names are never sent anywhere.
+ */
+function checkPrivateNames(dir: string, home: string, lock: string | null): CheckItem[] {
+  if (lock !== 'package-lock.json' && lock !== 'npm-shrinkwrap.json' && lock !== 'yarn.lock') return []
+  const text = read(join(dir, lock)) ?? ''
+  const from = new Map<string, string>()
+  let fromNpm = 0
+  for (const m of text.matchAll(/"?resolved"?:?\s+"https?:\/\/([^/"]+)\/([^"#]{1,500})/g)) {
+    const host = m[1].replace(/^.*@/, '').toLowerCase()
+    if (PUBLIC_HOSTS.has(host)) { fromNpm++; continue }
+    const name = /(?:^|\/)(@[\w.-]+(?:\/|%2f)[\w.-]+|[\w.-]+)\/-\//i.exec(m[2])?.[1].replace(/%2f/i, '/')
+    if (name) from.set(name, host)
+  }
+  // Everything from one other host is a mirror of npm, where private names cannot be told apart.
+  if (!from.size || !fromNpm) return []
+  const title = 'Private packages'
+  const npmrc = (read(join(dir, '.npmrc')) ?? '') + '\n' + (read(join(home, '.npmrc')) ?? '')
+  const names = [...from.keys()]
+  const bare = names.filter(n => !n.startsWith('@'))
+  const unbound = names.filter(n => n.startsWith('@') && !npmrc.includes(`${n.split('/')[0]}:registry`))
+  const some = (l: string[]) => l.slice(0, 3).join(', ') + (l.length > 3 ? ` and ${l.length - 3} more` : '')
+  if (bare.length) return [{ id: 'private-names', title, status: 'fix', fact: `${some(bare)} come${bare.length === 1 ? 's' : ''} from a private registry (${from.get(bare[0])}) under a name without a scope, which another person could register on npm`, fix: 'Move it to a scope you own, such as @your-org/name, and set @your-org:registry= in .npmrc' }]
+  if (unbound.length && lock !== 'yarn.lock') return [{ id: 'private-names', title, status: 'fix', fact: `${some(unbound)} come${unbound.length === 1 ? 's' : ''} from a private registry, but .npmrc does not say so: a machine without that setting asks npm`, fix: `Add ${unbound[0].split('/')[0]}:registry=https://${from.get(unbound[0])}/ to the project .npmrc` }]
+  return [{ id: 'private-names', title, status: 'ok', fact: `${names.length} private package${names.length === 1 ? '' : 's'}, each in a scope tied to its registry` }]
+}
+
 function checkCi(dir: string, pm: PackageManager): CheckItem {
   const title = 'CI install'
   const wfDir = join(dir, '.github', 'workflows')
@@ -290,6 +360,8 @@ export function checkProject(path = process.cwd(), options: CheckOptions = {}): 
     checkCooldown(dir, home, pm),
     checkInstallScripts(dir, home, pm, pkg),
     checkCi(dir, pm),
+    ...checkWorkflows(dir),
+    ...checkPrivateNames(dir, home, lock),
     checkAgentHook(dir, home),
   ]
   const count = (s: CheckStatus) => items.filter(i => i.status === s).length

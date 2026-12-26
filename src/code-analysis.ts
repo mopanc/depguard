@@ -12,6 +12,7 @@
  * Zero dependencies — only Node.js built-ins.
  */
 
+import { hiddenText } from './agent-config.js'
 import { hostIn, inOrder, urlHost, type Matcher } from './text-match.js'
 import { gunzipSync } from 'node:zlib'
 import type { FetchFn, SecurityFinding, CodeAnalysis } from './types.js'
@@ -560,6 +561,25 @@ export function scanEntries(entries: TarEntry[], description: string, keywords: 
           recommendation: pattern.recommendation,
         })
       }
+    }
+  }
+
+  // Text a person cannot see but a program or an AI model reads. The GlassWorm attacks
+  // carried their code this way, and tool descriptions can carry orders to an agent.
+  for (const entry of entries) {
+    for (const h of hiddenText(entry.content)) {
+      const spells = h.kind === 'tags' && (h.decoded?.length ?? 0) >= 8
+      const carries = h.kind === 'selectors' && h.count >= 32
+      if (!spells && !carries) continue
+      findings.push({
+        severity: 'high',
+        category: 'obfuscation',
+        title: 'Text hidden from people',
+        explanation: 'This file contains invisible characters that show nothing in an editor but still carry content. They have been used to hide malicious code and to give orders to AI agents.',
+        evidence: h.decoded ? `line ${h.line}: ${h.decoded.slice(0, 150)}` : `line ${h.line}: ${h.count} invisible characters`,
+        file: entry.filename,
+        recommendation: 'Review before installing. Ordinary code has no reason to contain this.',
+      })
     }
   }
 

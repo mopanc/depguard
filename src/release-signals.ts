@@ -25,7 +25,7 @@ const DAY = 86_400_000
 const HISTORY = 10
 const DORMANT_DAYS = 365
 
-export type SignalId = 'provenance-regression' | 'new-install-script' | 'new-publisher' | 'dormant' | 'new-code'
+export type SignalId = 'provenance-regression' | 'new-install-script' | 'new-publisher' | 'dormant' | 'new-code' | 'repository-changed'
 export type SignalLevel = 'none' | 'notice' | 'review'
 
 export interface ReleaseSignal {
@@ -47,6 +47,7 @@ export interface ReleaseSignals {
 }
 
 interface VersionMeta {
+  repository?: string | { url?: string }
   scripts?: Record<string, string>
   _npmUser?: { name?: string }
   dist?: { attestations?: { url?: string; provenance?: unknown } }
@@ -56,6 +57,13 @@ const hasProvenance = (m?: VersionMeta) => Boolean(m?.dist?.attestations?.proven
 const installScripts = (m?: VersionMeta) =>
   ['preinstall', 'install', 'postinstall'].filter(k => typeof m?.scripts?.[k] === 'string' && m.scripts[k].trim())
 const publisherOf = (m?: VersionMeta) => m?._npmUser?.name ?? null
+/** owner/name of the repository a release says it was built from. */
+export function repoOf(m?: VersionMeta): string | null {
+  const url = typeof m?.repository === 'string' ? m.repository : m?.repository?.url
+  if (typeof url !== 'string') return null
+  const hit = /(?:^|github\.com[/:]|gitlab\.com[/:]|github:|gitlab:)([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[#/].*)?$/i.exec(url.trim().slice(0, 300))
+  return hit ? hit[1].toLowerCase() : null
+}
 const isPre = (v: string) => v.includes('-')
 const lineOf = (v: string) => v.split('.')[0] + (isPre(v) ? '-pre' : '')
 
@@ -104,6 +112,12 @@ export function metadataSignals(version: string, pkg: Pick<NpmPackageData, 'vers
   const toTrustedPublishing = who === 'GitHub Actions' && hasProvenance(meta)
   if (who && known.size && !known.has(who) && !toTrustedPublishing) {
     signals.push({ id: 'new-publisher', fact: `published by ${who}, who never published this package before` })
+  }
+
+  const repo = repoOf(meta)
+  const before5 = recent.slice(0, 5).map(v => repoOf(versions[v]))
+  if (repo && before5.length >= 3 && before5[0] && before5[0] !== repo && before5.every(r => r === before5[0])) {
+    signals.push({ id: 'repository-changed', fact: `says it comes from the repository ${repo}; the previous ${before5.length} releases said ${before5[0]}` })
   }
 
   const gapDays = (at - Date.parse(time[all[0]])) / DAY

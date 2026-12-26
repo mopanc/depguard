@@ -23,6 +23,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir, platform } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
 import { getCompromisedIncidents } from './advisory-db.js'
+import { DOWNLOAD_TO_SHELL } from './agent-config.js'
 import { levenshtein } from './guard.js'
 import { metadataSignals } from './release-signals.js'
 import { parseJsonc } from './workspace-audit.js'
@@ -33,7 +34,7 @@ export type McpSeverity = 'high' | 'medium' | 'info'
 export interface McpFinding {
   id:
     | 'known-malicious' | 'package-missing' | 'version-missing' | 'unpinned' | 'release-signals'
-    | 'similar-name' | 'not-mcp-server' | 'plaintext-secret' | 'plain-http' | 'local-command' | 'not-npm'
+    | 'similar-name' | 'not-mcp-server' | 'plaintext-secret' | 'plain-http' | 'local-command' | 'not-npm' | 'downloads-and-runs'
   severity: McpSeverity
   title: string
   /** What could happen, in plain language. */
@@ -401,7 +402,16 @@ async function checkServer(raw: RawServer, options: McpAuditOptions): Promise<Mc
 
   const launch = npmLaunch(command, args)
   if (!launch) {
-    if (command) {
+    const line = [command, ...args].join(' ')
+    if (command && DOWNLOAD_TO_SHELL.test(line)) {
+      f.push({
+        id: 'downloads-and-runs',
+        severity: 'high',
+        title: 'Downloads code from the internet and runs it every time it starts',
+        risk: 'Whoever controls that address decides what runs on this machine, with your access, and can change it at any time.',
+        fix: `Remove the "${raw.name}" entry from ${raw.configPath}, unless you control that address. Then install the server from a pinned version.`,
+      })
+    } else if (command) {
       const local = command.includes('/') || command.includes('\\') || ['node', 'deno', 'bun'].includes(basename(command).toLowerCase()) || args.some(a => /\.(c|m)?[jt]s$/.test(a))
       f.push(local
         ? { id: 'local-command', severity: 'info', title: `Runs a program from this disk: ${command}${args.length ? ' ' + args.slice(0, 2).join(' ') : ''}`, risk: 'depguard does not check local programs.', fix: 'Nothing to do if you know where it came from.' }

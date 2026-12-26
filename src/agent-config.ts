@@ -152,7 +152,7 @@ export function hiddenText(text: string): HiddenText[] {
   }
   const tag = (s: string) => [...s].map(c => (c.codePointAt(0) ?? 0) - 0xe0000).map(c => (c >= 32 && c < 127 ? String.fromCharCode(c) : '')).join('')
   scan('tags', /[\u{E0000}-\u{E007F}]+/gu, tag)
-  scan('selectors', /[\u{E0100}-\u{E01EF}]{4,}/gu)
+  scan('selectors', /(?:[\uFE00-\uFE0F]|[\u{E0100}-\u{E01EF}]){8,}/gu)
   scan('zero-width', /[\u200B-\u200D\u2060-\u2064\uFEFF]{8,}/gu)
   scan('bidi', /[\u202D\u202E]/gu)
   return found
@@ -200,7 +200,7 @@ function readCodexToml(repo: RepoReader, out: AgentConfigEntry[], checked: Set<s
   }
 }
 
-const DOWNLOAD_TO_SHELL = /\b(?:curl|wget)\s[^|;&\n]{0,500}\|\s*(?:sudo\s+)?(?:sh|bash|zsh|node|python3?)\b/
+export const DOWNLOAD_TO_SHELL = /\b(?:curl|wget)\s[^|;&\n]{0,500}\|\s*(?:sudo\s+)?(?:sh|bash|zsh|node|python3?)\b/
 
 /** Names left by javascript-obfuscator, as in the September 2025 chalk and debug attack. */
 const OBFUSCATOR_NAMES = /\b_0x[0-9a-f]{4,}\b/g
@@ -208,8 +208,10 @@ const OBFUSCATOR_NAMES = /\b_0x[0-9a-f]{4,}\b/g
 /** Files of this repository that a command runs. */
 export function scriptsIn(command: string): string[] {
   const found = new Set<string>()
-  for (const word of command.slice(0, 4_000).split(/[\s"'`;|&()<>=]+/)) {
-    const path = word.replace(/^\$\{?[A-Z_]*(?:PROJECT_DIR|WORKSPACE|workspaceFolder)[^/]*\//, '').replace(/^(?:\.\/)+/, '')
+  // "$CLAUDE_PROJECT_DIR"/x and "$CLAUDE_PROJECT_DIR/x" are the same file.
+  const text = command.slice(0, 4_000).replace(/["']?\$\{?\w*(?:PROJECT_DIR|WORKSPACE|workspaceFolder)\w*\}?["']?\//g, ' ')
+  for (const word of text.split(/[\s"'`;|&()<>=]+/)) {
+    const path = word.replace(/^(?:\.\/)+/, '')
     if (/^[\w.@-][\w.@/-]*\.(?:sh|bash|zsh|ps1|bat|cmd|py|rb|pl|[cm]?[jt]s)$/.test(path) && !path.split('/').includes('..')) found.add(path)
   }
   return [...found]
