@@ -310,7 +310,7 @@ run(text)</pre></div>
         </div>
         <div>
           <h3>Checked on your computer</h3>
-          <p>We cannot see your files, and do not want to. You run these, and nothing is sent to us.</p>
+          <p data-private>We cannot see your files, and do not want to. You run these, and nothing is sent to us.</p>
           <ul><li><h4>Hijacked AI assistants</h4><p>A project that makes Claude Code, Cursor or another assistant run commands by itself.</p><code>depguard-cli audit-workspace</code></li><li><h4>Hidden orders</h4><p>Text that people cannot see in the files AI assistants obey.</p><code>depguard-cli audit-workspace</code></li><li><h4>Invented names</h4><p>A package name an AI made up, or one that somebody registered a few days ago.</p><code>depguard-cli guard</code></li><li><h4>Private names</h4><p>An internal package whose name a stranger could register on npm.</p><code>depguard-cli check</code></li><li><h4>Build systems</h4><p>Automatic tasks on GitHub that let outside code get near your secrets.</p><code>depguard-cli check</code></li><li><h4>Stolen keys</h4><p>After an attack: which keys were in reach, and which to replace first.</p><code>depguard-cli exposure</code></li></ul>
         </div>
       </div>
