@@ -7,9 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-26
+
+### Added
+- **`audit-workspace` reads what a repository makes AI agents do.** Hooks, helper commands and MCP servers for Claude Code, Cursor, Codex, Gemini CLI, GitHub Copilot, VS Code, Windsurf and Devin, in the repository and its subfolders, and the script each hook runs. It also reports settings that send your conversations to another address or approve every command. With `claude -p`, a repository's hooks and MCP servers run without asking. The rules were tuned on 551 public repositories and then measured on 330 others: no HIGH, and WARN in 16.
+- **Text hidden from people** in the files agents obey (`CLAUDE.md`, `AGENTS.md`, rules, skills) and in package code: invisible Unicode characters, shown decoded. No match in 605 published packages. Visible sentences are never judged.
+- **`check` looks at CI secrets:** pull requests from strangers that run next to them, outside text pasted into scripts, and third-party Actions not pinned to a commit in workflows with secrets.
+- **`check` looks at private package names** (dependency confusion): names without a scope, or a scope not tied to its registry. Read from the lock file; no name is sent anywhere.
+- **`guard` says when a name is new and almost unused** (under 90 days and 500 weekly downloads), the shape of a name an AI invented and someone registered. 3 of 2,701 real dependencies.
+- **Release signals include a changed repository.** 49 of 35,860 releases; on its own it is information and never changes a decision.
+- **`mcp` reports servers that download their code at every start** (`curl | sh`) as HIGH.
+- **[What depguard keeps an eye on](https://depguard.dev/attacks#watching):** what is watched on npm and what is checked on your computer. The eye is open only if the last look was less than 24 hours ago.
+- **[SECURITY.md](https://github.com/mopanc/depguard/blob/main/SECURITY.md):** how to report a vulnerability in private, and what has and has not been checked. CodeQL now analyses every change.
+
 ### Fixed
 - **Hijacked versions that GitHub does not list are now recognised.** The database came only from the GitHub Advisory Database. OSV lists 8,255 more malicious versions that npm has removed, among them `posthog-js@1.297.3`, three versions of `posthog-node`, eight of `nx` and two of `node-ipc`. Until now `exposure` answered CLEAN for them. If you use any of these packages, run `npx depguard-cli@latest exposure` again.
 - **OSV is now read every day**, with strict rules: only records that name exact versions, only versions npm no longer serves, never a withdrawn record. A listed version that can still be installed waits and is looked at again the next day.
+- **Clean versions next to a malicious prerelease are no longer flagged.** An advisory for `1.2.3-beta.1` also matched `1.2.3` and every other prerelease of it. In 63 packages still on npm, such as `@builder.io/dev-tools`, clean versions were reported as malicious.
+- **A package could stall the scan.** Install scripts or source files written to keep a pattern busy could hold depguard for minutes, and an install hook that does not answer in time lets the install go on. The patterns are rewritten, and a new test feeds hostile text to every function that reads it.
+- **A trusted name inside another address is no longer trusted:** `github.com.example.net` counted as GitHub.
 - **The Claude Code plugin is updated only once npm serves the new version.** For a few minutes after 1.24.0 it pointed at a version that could not be installed yet.
 
 ## [1.24.0] - 2026-12-26

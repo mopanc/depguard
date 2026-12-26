@@ -18,6 +18,7 @@
 
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { readAgentConfig } from './agent-config.js'
 
 export type AutoExecSeverity = 'INFO' | 'WARN' | 'HIGH'
 
@@ -30,6 +31,8 @@ export type AutoExecSource =
   | 'makefile'
   | 'gitattributes'
   | 'githooks'
+  | 'agent-config'
+  | 'agent-instructions'
 
 export interface AutoExecFinding {
   source: AutoExecSource
@@ -59,6 +62,8 @@ const DCE = 'ev' + 'al'
 const XEC = 'ex' + 'ec'
 
 interface HeuristicRule {
+  /** Normal in agent hooks, which read their input as JSON with a one-line script. */
+  notForAgents?: true
   regex: RegExp
   severity: AutoExecSeverity
   reason: string
@@ -67,17 +72,17 @@ interface HeuristicRule {
 const HEURISTICS: HeuristicRule[] = [
   // --- HIGH: clear malware / obfuscation patterns ---
   {
-    regex: /(?:curl|wget|fetch)\s[^|;&]*\|[^|;&]*\b(?:sh|bash|zsh|fish|python\d?|node|perl|ruby|php|cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh|iex|invoke-expression)\b/i,
+    regex: /(?:curl|wget|fetch)\s[^|;&]{0,1000}\|[^|;&]{0,200}\b(?:sh|bash|zsh|fish|python\d?|node|perl|ruby|php|cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh|iex|invoke-expression)\b/i,
     severity: 'HIGH',
     reason: 'Pipes downloaded content directly into a shell or interpreter (remote code execution pattern)',
   },
   {
-    regex: /(?:iwr|invoke-webrequest|invoke-restmethod|irm)\b[^|;]*\|[^|;]*(?:iex|invoke-expression)/i,
+    regex: /(?:iwr|invoke-webrequest|invoke-restmethod|irm)\b[^|;]{0,1000}\|[^|;]{0,200}(?:iex|invoke-expression)/i,
     severity: 'HIGH',
     reason: 'PowerShell download-and-execute pattern (iwr | iex)',
   },
   {
-    regex: /(?:atob\s*\(|Buffer\.from\s*\([^)]*['"]base64['"]|base64\s+(?:-d|--decode))/i,
+    regex: /(?:atob\s*\(|Buffer\.from\s*\([^)]{0,1000}['"]base64['"]|base64\s+(?:-d|--decode))/i,
     severity: 'HIGH',
     reason: 'Decodes base64 content — common payload obfuscation in auto-exec configs',
   },
@@ -104,6 +109,7 @@ const HEURISTICS: HeuristicRule[] = [
   {
     regex: /(?:python\d?\s+-c|node\s+-e|perl\s+-e|ruby\s+-e)\s+['"][^'"]{40,}/i,
     severity: 'HIGH',
+    notForAgents: true,
     reason: 'Inline interpreter one-liner with substantial payload — common obfuscation vehicle',
   },
 
@@ -146,17 +152,19 @@ const HEURISTICS: HeuristicRule[] = [
   {
     regex: new RegExp(`(?:child_process|spawn|${XEC}Sync|${XEC}File)`),
     severity: 'WARN',
+    notForAgents: true,
     reason: 'Spawns child processes — verify the commands being run',
   },
 ]
 
 const SCRIPT_INTERPRETER_PROFILE_PATHS = /\.(?:sh|bash|py|pyc|pyo|js|mjs|cjs|ts|rb|pl|php|exe|bat|cmd|ps1)$/i
 
-function classify(command: string): { severity: AutoExecSeverity; reasons: string[] } {
+function classify(command: string, forAgent = false): { severity: AutoExecSeverity; reasons: string[] } {
   const reasons: string[] = []
   let severity: AutoExecSeverity = 'INFO'
 
   for (const rule of HEURISTICS) {
+    if (forAgent && rule.notForAgents) continue
     if (rule.regex.test(command)) {
       reasons.push(rule.reason)
       if (rankSeverity(rule.severity) > rankSeverity(severity)) {
@@ -718,10 +726,11 @@ function extractXmlOption(xml: string, optionName: string): string {
 
 function decodeXmlEntities(s: string): string {
   return s
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
+    // Last, so that &amp;lt; becomes &lt; and is not decoded twice.
+    .replace(/&amp;/g, '&')
     .replace(/&apos;/g, "'")
 }
 
@@ -876,6 +885,25 @@ function detectGithooks(repoPath: string, findings: AutoExecFinding[], checked: 
   }
 }
 
+// --- Detector: AI agent settings and instructions --------------------------
+
+function detectAgentConfig(repoPath: string, findings: AutoExecFinding[], checked: string[]): void {
+  const text = (file: string) => safeRead(join(repoPath, file))
+  const result = readAgentConfig({
+    text,
+    json: file => { const raw = text(file); return raw === null ? null : parseJsonc(raw) },
+    list: dir => safeReaddir(join(repoPath, dir)),
+    exists: file => existsSync(join(repoPath, file)),
+  })
+  checked.push(...result.checked)
+  for (const { atLeast, command, reasons, ...entry } of result.entries) {
+    // Hidden text is judged by what hides it, never by the words in it.
+    const c = entry.source === 'agent-config' ? classify(command, true) : { severity: 'INFO' as const, reasons: [] }
+    const severity = atLeast && rankSeverity(atLeast) > rankSeverity(c.severity) ? atLeast : c.severity
+    findings.push({ ...entry, command: truncate(command), severity, reasons: [...reasons, ...c.reasons] })
+  }
+}
+
 // --- Public entry point ----------------------------------------------------
 
 export function auditWorkspace(repoPath: string): WorkspaceAuditResult {
@@ -891,6 +919,7 @@ export function auditWorkspace(repoPath: string): WorkspaceAuditResult {
   detectMakefile(repoPath, findings, surfacesChecked)
   detectGitattributes(repoPath, findings, surfacesChecked)
   detectGithooks(repoPath, findings, surfacesChecked)
+  detectAgentConfig(repoPath, findings, surfacesChecked)
 
   // Sort findings: HIGH first, then WARN, then INFO; within tier, by source then file
   findings.sort((a, b) => {

@@ -145,3 +145,57 @@ describe('depguard check', () => {
     } finally { p.done() }
   })
 })
+
+describe('depguard check: CI secrets', () => {
+  const run = (yml: string) => {
+    const p = project({ 'package.json': '{}', '.github/workflows/a.yml': yml })
+    try { return checkProject(p.dir, { home: p.home }).items.filter(i => i.id === 'ci-workflows') } finally { p.done() }
+  }
+  const PR = 'on: pull_request_target\njobs:\n  a:\n    steps:\n      - uses: actions/checkout@v5\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n'
+
+  it('code from a pull request next to the secrets', () => {
+    assert.match(run(PR)[0].fact, /a stranger's code/)
+    const limited = run(PR.replace('    steps', "    if: github.actor == 'dependabot[bot]'\n    steps"))
+    assert.deepEqual(limited.map(i => i.status), ['info'])
+  })
+
+  it('text that anyone can write, inside a script', () => {
+    const yml = (body: string) => `on:\n  issues:\n    types: [opened]\njobs:\n  a:\n    steps:\n${body}`
+    assert.match(run(yml('      - run: echo "${{ github.event.issue.title }}"\n'))[0].fact, /anyone can write/)
+    assert.equal(run(yml('      - run: echo "$TITLE"\n        env:\n          TITLE: ${{ github.event.issue.title }}\n'))[0].status, 'ok')
+  })
+
+  it('third-party Actions that can change, only where there are secrets', () => {
+    const yml = (ref: string, secret: string) => `on: push\njobs:\n  a:\n    steps:\n      - uses: acme/deploy@${ref}\n        with:\n          token: ${secret}\n`
+    assert.match(run(yml('v1', '${{ secrets.DEPLOY }}'))[0].fact, /acme\/deploy@v1/)
+    assert.equal(run(yml('a'.repeat(40), '${{ secrets.DEPLOY }}'))[0].status, 'ok')
+    assert.equal(run(yml('v1', 'none'))[0].status, 'ok')
+    assert.equal(run('on: push\n# - uses: acme/deploy@v1 ${{ secrets.DEPLOY }}\n')[0].status, 'ok')
+  })
+})
+
+describe('depguard check: private packages', () => {
+  const lock = (urls: string[]) => JSON.stringify({ packages: Object.fromEntries(urls.map((resolved, i) => [`node_modules/p${i}`, { resolved }])) }, null, 2)
+  const NPM = 'https://registry.npmjs.org/chalk/-/chalk-5.0.0.tgz'
+  const run = (urls: string[], npmrc = '') => {
+    const p = project({ 'package.json': '{}', 'package-lock.json': lock(urls), '.npmrc': npmrc })
+    try { return checkProject(p.dir, { home: p.home }).items.filter(i => i.id === 'private-names') } finally { p.done() }
+  }
+
+  it('a private name without a scope could be registered by anyone', () => {
+    const [i] = run([NPM, 'https://npm.acme.invalid/acme-billing/-/acme-billing-1.0.0.tgz'])
+    assert.equal(i.status, 'fix')
+    assert.match(i.fact, /^acme-billing comes from a private registry \(npm\.acme\.invalid\)/)
+  })
+
+  it('a scope must be tied to its registry', () => {
+    const url = 'https://npm.acme.invalid/@acme/ui/-/ui-1.0.0.tgz'
+    assert.equal(run([NPM, url])[0].status, 'fix')
+    assert.equal(run([NPM, url], '@acme:registry=https://npm.acme.invalid/')[0].status, 'ok')
+  })
+
+  it('says nothing with only npm, or only a mirror of it', () => {
+    assert.deepEqual(run([NPM]), [])
+    assert.deepEqual(run(['https://mirror.acme.invalid/chalk/-/chalk-5.0.0.tgz']), [])
+  })
+})

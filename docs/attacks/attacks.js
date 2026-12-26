@@ -190,6 +190,85 @@
     show(fromHash())
   }
 
+  // Follows the mouse with a small delay. When the mouse rests, it looks around by itself, in quick jumps.
+  const lookAround = eye => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const iris = eye.querySelector('.iris'), pupil = eye.querySelector('.pupil'), lids = eye.querySelector('.open'), light = eye.querySelector('.light')
+    const REST = 2200
+    let x = 0, y = 0, tx = 0, ty = 0, size = 1, mouse = null, moved = -Infinity, jump = 0, blink = performance.now() + 2500, visible = false, frame = 0
+    addEventListener('pointermove', e => { if (e.pointerType !== 'touch') { mouse = e; moved = performance.now() } }, { passive: true })
+    const step = now => {
+      const following = mouse && now - moved < REST
+      if (following) {
+        const r = eye.getBoundingClientRect(), dx = mouse.clientX - (r.left + r.width / 2), dy = mouse.clientY - (r.top + r.height / 2)
+        // The further the mouse, the more it turns, up to the corner of the eye.
+        const far = Math.hypot(dx, dy) || 1, turn = far / (far + 160)
+        tx = dx / far * turn * 58; ty = dy / far * turn * 24
+        jump = now + 500
+      } else if (now > jump) {
+        const centre = Math.random() < .35
+        tx = centre ? 0 : (Math.random() * 2 - 1) * 46; ty = centre ? 0 : (Math.random() * 2 - 1) * 13
+        jump = now + 700 + Math.random() * 2300
+      }
+      const speed = following ? .16 : .3
+      x += (tx - x) * speed; y += (ty - y) * speed
+      size += ((following ? 1.14 : 1) - size) * .05
+      iris.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`)
+      // The reflection moves a little less than the eye, as light from a window does.
+      light.setAttribute('transform', `translate(${(x * .86).toFixed(2)} ${(y * .8).toFixed(2)})`)
+      pupil.style.transform = `scale(${size.toFixed(3)})`
+      if (now > blink) {
+        lids.animate([{ transform: 'none' }, { transform: 'scaleY(.05)', offset: .4 }, { transform: 'none' }], { duration: 190, easing: 'ease-in-out' })
+        blink = now + (Math.random() < .15 ? 260 : 2400 + Math.random() * 4200)
+      }
+      frame = visible ? requestAnimationFrame(step) : 0
+    }
+    // Nothing runs while the eye is off screen.
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !frame) frame = requestAnimationFrame(step) }).observe(eye)
+  }
+
+  // Green, like the eyes of the person who makes depguard. Drawn here because each copy needs its own ids.
+  const drawEye = (box, n) => {
+    const shape = 'M10 65Q120 -35 230 65Q120 165 10 65Z', id = x => `eye${n}-${x}`
+    let fibres = ''
+    for (let i = 0; i < 36; i++) {
+      const at = r => `${(120 + r * Math.cos(i * Math.PI / 18)).toFixed(1)} ${(65 + r * Math.sin(i * Math.PI / 18)).toFixed(1)}`
+      fibres += `M${at(19)}L${at(i % 2 ? 33 : 36)}`
+    }
+    box.innerHTML = `<svg viewBox="0 0 240 130" role="img"><defs>
+      <radialGradient id="${id('iris')}"><stop offset=".3" stop-color="#c2a24a"/><stop offset=".52" stop-color="#5fa964"/><stop offset=".84" stop-color="#1f7a4d"/><stop offset="1" stop-color="#0b3f2a"/></radialGradient>
+      <radialGradient id="${id('white')}" cy=".55"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#d5ddeb"/></radialGradient>
+      <linearGradient id="${id('shade')}" x2="0" y2="1"><stop offset="0" stop-color="#0d1a33" stop-opacity=".38"/><stop offset=".42" stop-color="#0d1a33" stop-opacity="0"/></linearGradient>
+      <clipPath id="${id('shape')}"><path d="${shape}"/></clipPath></defs>
+      <g class="open"><path fill="url(#${id('white')})" d="${shape}"/><g clip-path="url(#${id('shape')})"><g class="iris"><circle fill="url(#${id('iris')})" cx="120" cy="65" r="39"/><path class="fibres" d="${fibres}"/><circle class="pupil" cx="120" cy="65" r="17"/></g><g class="light"><circle cx="131" cy="53" r="6.5"/><circle cx="110" cy="77" r="2.6" opacity=".5"/></g><rect fill="url(#${id('shade')})" width="240" height="130"/></g><path class="rim" d="${shape}"/></g>
+      <path class="lid" d="M10 65Q120 135 230 65M52 87L42 104M94 98L90 117M146 98L150 117M188 87L198 104"/></svg>`
+  }
+
+  // The eye is open only if the last look at npm is recent. No news in a day, and it shuts.
+  const eyes = [...document.querySelectorAll('[data-eye]')]
+  if (eyes.length) {
+    eyes.forEach(drawEye)
+    const read = url => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(s => (Number.isNaN(Date.parse(s.lastRun)) ? Promise.reject(new Error('no date')) : s))
+    read('/api/watch').catch(() => read('/data/watch-stats.json')).then(s => {
+      const hours = Math.max(0, (Date.now() - Date.parse(s.lastRun)) / 36e5), open = hours < 24
+      for (const eye of eyes) {
+        const pt = eye.closest('[lang]').lang.startsWith('pt'), locale = pt ? 'pt-PT' : 'en-GB', near = eye.parentElement
+        const ago = new Intl.RelativeTimeFormat(locale, { numeric: 'always' }).format(hours < 1 ? -Math.max(1, Math.round(hours * 60)) : hours < 48 ? -Math.round(hours) : -Math.round(hours / 24), hours < 1 ? 'minute' : hours < 48 ? 'hour' : 'day')
+        const n = v => Number(v).toLocaleString(pt ? 'pt-PT' : 'en-US')
+        const since = new Date(s.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+        eye.dataset.eye = open ? 'open' : 'shut'
+        eye.firstElementChild.setAttribute('aria-label', pt ? (open ? 'Olho aberto: a vigia está a funcionar' : 'Olho fechado: a vigia está parada') : (open ? 'Open eye: the watch is running' : 'Shut eye: the watch has stopped'))
+        near.querySelector('[data-eye-text]').textContent = pt
+          ? (open ? `Olhámos para o npm pela última vez ${ago}.` : `O olho está fechado: a última vez que olhámos para o npm foi ${ago}. As verificações no teu computador continuam a funcionar.`)
+          : (open ? `We last looked at npm ${ago}.` : `The eye is shut: we last looked at npm ${ago}. The checks on your computer still work.`)
+        const numbers = near.querySelector('[data-eye-numbers]')
+        numbers.textContent = pt ? `${n(s.packagesWatched)} pacotes vigiados e ${n(s.releasesAnalysed)} versões novas analisadas desde ${since}.` : `${n(s.packagesWatched)} packages watched and ${n(s.releasesAnalysed)} new versions analysed since ${since}.`
+        numbers.hidden = false
+        if (open) lookAround(eye)
+      }
+    }).catch(() => eyes.forEach(eye => { eye.dataset.eye = 'shut' }))
+  }
+
   // Case page: reveal buttons, copy buttons and the phone menu
   document.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => {
     const on = document.getElementById(b.dataset.toggle).classList.toggle(b.dataset.class)

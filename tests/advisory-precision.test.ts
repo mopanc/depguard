@@ -40,6 +40,8 @@ const KNOWN_CLEAN: Array<[string, string]> = [
   // Shai-Hulud, November 2025, and nx, August 2025: the releases on either side (only OSV lists these hijacks)
   ['posthog-js', '1.297.2'], ['posthog-js', '1.297.4'], ['posthog-node', '5.13.2'], ['posthog-node', '5.13.4'],
   ['nx', '20.8.2'], ['nx', '20.8.3'], ['nx', '21.4.1'], ['nx', '21.5.1'],
+  // The advisory lists only the prerelease 1.64.2-dev.202606082025.8ce823363
+  ['@builder.io/dev-tools', '1.64.2'],
   // Advisories whose risk depends on the install date, not the version
   // (prebuilt binaries fetched from storage that was later reclaimed)
   ['fsevents', '1.2.9'], ['fsevents', '1.2.4'], ['fsevents', '2.3.3'],
@@ -60,6 +62,7 @@ const KNOWN_BAD: Array<[string, string]> = [
   ['opencv.js', '1.0.1'], ['postmark-mcp', '1.0.16'], ['postmark-mcp', '1.0.18'],
   ['posthog-js', '1.297.3'], ['posthog-node', '5.13.3'], ['posthog-node', '4.18.1'],
   ['nx', '20.9.0'], ['nx', '20.12.0'], ['node-ipc', '9.2.3'], ['node-ipc', '12.0.1'],
+  ['@builder.io/dev-tools', '1.64.2-dev.202606082025.8ce823363'],
   // a real version of a whole-package malware entry is still flagged
   ['0xhash-utils', '1.0.0'],
 ]

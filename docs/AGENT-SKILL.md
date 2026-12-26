@@ -6,7 +6,7 @@
 
 ## What is depguard?
 
-depguard is an MCP server for npm security. It answers whether a machine was hit by known npm malware (112,000+ known-malicious packages, updated daily), checks the MCP servers your AI tools start, and checks packages before they are installed: vulnerabilities, supply-chain signals, license compliance, maintenance health and quality. It also generates CycloneDX 1.6 SBOMs.
+depguard is an MCP server for npm security. It answers whether a machine was hit by known npm malware (117,000+ known-malicious packages, updated daily), checks the MCP servers your AI tools start, and checks packages before they are installed: vulnerabilities, supply-chain signals, license compliance, maintenance health and quality. It also generates CycloneDX 1.6 SBOMs.
 
 It has 17 tools. Six are listed by default to keep the context small: `depguard_guard`, `depguard_should_use`, `depguard_audit_project`, `depguard_audit_workspace`, `depguard_exposure` and `depguard_mcp_audit`. The other eleven are callable by name, or listed when the server starts with `--mcp --all-tools`.
 

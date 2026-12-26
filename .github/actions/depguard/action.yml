@@ -42,16 +42,22 @@ runs:
     - name: Run depguard audit
       shell: bash
       id: audit
+      # Inputs reach the script as variables, never as part of its text.
+      env:
+        TARGET_LICENSE: ${{ inputs.target-license }}
+        INCLUDE_DEV: ${{ inputs.include-dev }}
+        DEPGUARD_CLI: depguard-cli@${{ inputs.version }}
+        FAIL_ON_CRITICAL: ${{ inputs.fail-on-critical }}
       run: |
         echo "::group::depguard Security Audit"
 
         # Run project audit
-        ARGS="--target-license ${{ inputs.target-license }} --json"
-        if [ "${{ inputs.include-dev }}" = "true" ]; then
-          ARGS="$ARGS --include-dev"
+        ARGS=(--target-license "$TARGET_LICENSE" --json)
+        if [ "$INCLUDE_DEV" = "true" ]; then
+          ARGS+=(--include-dev)
         fi
 
-        npx -y depguard-cli@${{ inputs.version }} audit package.json $ARGS > /tmp/depguard-results.json 2>/dev/null || true
+        npx -y "$DEPGUARD_CLI" audit package.json "${ARGS[@]}" > /tmp/depguard-results.json 2>/dev/null || true
 
         # Parse results
         if [ -f /tmp/depguard-results.json ]; then
@@ -71,7 +77,7 @@ runs:
           echo "High: $HIGH"
 
           # Fail if critical/high found and fail-on-critical is true
-          if [ "${{ inputs.fail-on-critical }}" = "true" ]; then
+          if [ "$FAIL_ON_CRITICAL" = "true" ]; then
             if [ "$CRITICAL" -gt 0 ] || [ "$HIGH" -gt 0 ]; then
               echo "::error::Found $CRITICAL critical and $HIGH high severity vulnerabilities"
               echo "::endgroup::"

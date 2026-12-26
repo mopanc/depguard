@@ -132,3 +132,30 @@
 .kpis b { margin-bottom: 6px; }
 .many .clean-note { font-size: .95rem; border-left: 3px solid var(--clean); padding-left: 14px; margin-top: 18px; }
 .many .clean-note b { color: var(--clean); }
+
+/* The eye: open only while the watch is really running */
+.watch-head { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 36px; align-items: center; }
+.eye svg { width: 100%; height: auto; display: block; } .eye { aspect-ratio: 24 / 13; }
+.eye .rim { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.eye .fibres { stroke: #e6f2c4; stroke-opacity: .42; stroke-width: 1.3; stroke-linecap: round; fill: none; }
+.eye .pupil { fill: #060c1a; transform-origin: 120px 65px; } .eye .light { fill: #fff; }
+.eye .open { transform-origin: 120px 65px; }
+.eye .lid { fill: none; stroke: var(--muted); stroke-width: 5; stroke-linecap: round; display: none; }
+.eye[data-eye="shut"] .open { display: none; } .eye[data-eye="shut"] .lid { display: block; }
+.eye[data-eye="waiting"] { opacity: .45; }
+.watch-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 20px; margin-top: 36px; }
+.watch-cols > div { border-radius: 14px; padding: 26px 28px; background: var(--paper-2); }
+.watch-cols > div:first-child { background: var(--wash); }
+.watch-cols h3 { margin: 0; font-size: 1.4rem; } .watch-cols h3 + p { margin: 8px 0 0; color: var(--muted); }
+.watch-cols ul { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 22px 28px; }
+.watch-cols > div:last-child ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.watch-cols h4 { margin: 0; font-size: 1.08rem; font-weight: 600; } .watch-cols li p { margin: 4px 0 6px; }
+.watch-cols li code { color: var(--muted); font-size: .86rem; }
+@media (max-width: 760px) {
+  .watch-head { grid-template-columns: minmax(0, 1fr); gap: 20px; } .eye { max-width: 140px; }
+  .watch-cols, .watch-cols > div:last-child ul { grid-template-columns: minmax(0, 1fr); }
+}
+/* Home page: the same eye, right after the first screen */
+.watch-strip { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 32px; align-items: center; padding-block: 0 56px; }
+.watch-strip h2 { font-size: clamp(1.4rem, 2.4vw, 1.8rem); margin: 0; } .watch-strip p { margin: 6px 0 0; color: var(--muted); } .watch-strip .fine { margin-top: 2px; }
+@media (max-width: 760px) { .watch-strip { grid-template-columns: 96px minmax(0, 1fr); gap: 20px; padding-bottom: 40px; } .watch-strip > a { grid-column: 1 / -1; justify-self: start; } }

@@ -164,13 +164,13 @@ export function extractImports(source: string): Set<string> {
   const packages = new Set<string>()
 
   // ES static imports: import ... from 'pkg' / import 'pkg'
-  const esImport = /import\s+(?:[\s\S]*?\s+from\s+)?['"]([^'"./][^'"]*)['"]/g
+  const esImport = /import\s(?:[\s\S]{0,4000}?\sfrom\s+|\s*)['"]([^'"./][^'"]*)['"]/g
   // Dynamic imports: import('pkg')
   const dynImport = /import\s*\(\s*['"]([^'"./][^'"]*)['"]\s*\)/g
   // CommonJS: require('pkg')
   const cjsRequire = /require\s*\(\s*['"]([^'"./][^'"]*)['"]\s*\)/g
   // Re-exports: export ... from 'pkg'
-  const reExport = /export\s+[\s\S]*?\s+from\s+['"]([^'"./][^'"]*)['"]/g
+  const reExport = /export\s[\s\S]{0,4000}?\sfrom\s+['"]([^'"./][^'"]*)['"]/g
   // require.resolve('pkg') — used to locate packages without importing
   const requireResolve = /require\.resolve\s*\(\s*['"]([^'"./][^'"]*)['"]\s*\)/g
   // jest.mock('pkg'), jest.requireActual('pkg'), jest.unmock('pkg')

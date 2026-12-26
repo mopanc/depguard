@@ -14,6 +14,7 @@ export interface ScriptAnalysis {
 }
 
 import type { SecurityFinding } from './types.js'
+import { inOrder, type Matcher } from './text-match.js'
 
 export interface ScriptRisk {
   script: string
@@ -23,7 +24,7 @@ export interface ScriptRisk {
 }
 
 interface PatternRule {
-  regex: RegExp
+  regex: RegExp | Matcher
   severity: ScriptRisk['severity']
   description: string
   /** Rich explanation for SecurityFinding output */
@@ -42,7 +43,7 @@ const _cp = 'child' + '_process'
 const SUSPICIOUS_PATTERNS: PatternRule[] = [
   // Network exfiltration
   {
-    regex: /curl\s.*\|.*(?:sh|bash|zsh)/i,
+    regex: inOrder(/curl\s/i, /\|/, /(?:sh|bash|zsh)/i),
     severity: 'critical',
     category: 'malware',
     description: 'Downloads and executes remote code (curl | sh)',
@@ -50,7 +51,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     recommendation: 'Review before installing. The install script pipes a download into a shell (curl|sh), a common supply-chain attack vector.',
   },
   {
-    regex: /wget\s.*\|.*(?:sh|bash|zsh)/i,
+    regex: inOrder(/wget\s/i, /\|/, /(?:sh|bash|zsh)/i),
     severity: 'critical',
     category: 'malware',
     description: 'Downloads and executes remote code (wget | sh)',
@@ -58,7 +59,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
     recommendation: 'Review before installing. The install script runs remote code, a common supply-chain attack vector.',
   },
   {
-    regex: /curl\s.*-o\s.*&&.*(?:sh|bash|chmod)/i,
+    regex: inOrder(/curl\s/i, /-o\s/i, /&&/, /(?:sh|bash|chmod)/i),
     severity: 'critical',
     category: 'malware',
     description: 'Downloads file and executes it',
@@ -67,7 +68,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
   },
   // Typosquatting shell — ssh instead of sh
   {
-    regex: /\bssh\b.*(?:install|setup|init)/i,
+    regex: inOrder(/\bssh\b/i, /(?:install|setup|init)/i),
     severity: 'critical',
     category: 'supply-chain',
     description: 'Suspicious use of ssh in install script (possible typosquatting of sh)',
@@ -101,7 +102,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
   },
   // Encoded payloads
   {
-    regex: /(?:atob|Buffer\.from)\s*\([^)]*,\s*['"]base64['"]/,
+    regex: /(?:atob|Buffer\.from)\s*\([^)]{0,2000},\s*['"]base64['"]/,
     severity: 'high',
     category: 'obfuscation',
     description: 'Decodes base64 content (possibly hiding malicious payload)',
@@ -126,7 +127,7 @@ const SUSPICIOUS_PATTERNS: PatternRule[] = [
   },
   // Network calls
   {
-    regex: /https?:\/\/(?!(?:registry\.npmjs\.org|github\.com|nodejs\.org))/i,
+    regex: /https?:\/\/(?!(?:registry\.npmjs\.org|github\.com|nodejs\.org)(?:[/:?#'"`\s)]|$))/i,
     severity: 'moderate',
     category: 'data-exfiltration',
     description: 'Makes network request to external URL',

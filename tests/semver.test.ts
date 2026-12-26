@@ -138,3 +138,23 @@ describe('matchesCompromisedRange (FP-averse)', () => {
     assert.strictEqual(matchesCompromisedRange('1.0.0', hijack), true)
   })
 })
+
+describe('prereleases in compromised ranges', () => {
+  it('an exact version matches only itself', () => {
+    assert.equal(matchesCompromisedRange('1.2.3-beta.1', '= 1.2.3-beta.1'), true)
+    assert.equal(matchesCompromisedRange('1.2.3', '= 1.2.3-beta.1'), false)
+    assert.equal(matchesCompromisedRange('1.2.3-beta.2', '= 1.2.3-beta.1'), false)
+    assert.equal(matchesCompromisedRange('1.2.3-beta.1', '= 1.2.3'), false)
+    assert.equal(matchesCompromisedRange('1.2.3', '1.2.3-beta.1,1.2.4'), false)
+    assert.equal(matchesCompromisedRange('v1.2.3+build.5', '= 1.2.3'), true)
+  })
+
+  it('bounds that name a prerelease follow semver order', () => {
+    const range = '>= 2.0.0-rc.2, <= 2.0.0-rc.10'
+    assert.equal(matchesCompromisedRange('2.0.0-rc.2', range), true)
+    assert.equal(matchesCompromisedRange('2.0.0-rc.9', range), true)
+    assert.equal(matchesCompromisedRange('2.0.0-rc.11', range), false)
+    assert.equal(matchesCompromisedRange('2.0.0-rc.1', range), false)
+    assert.equal(matchesCompromisedRange('2.0.0', range), false)
+  })
+})

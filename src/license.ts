@@ -113,7 +113,7 @@ export function checkLicenseCompatibility(
   // Handle dual/compound licenses: "MIT OR GPL-3.0", "(MIT OR Apache-2.0)"
   const cleanLicense = depLicense.replace(/[()]/g, '').trim()
   if (cleanLicense.includes(' OR ')) {
-    const options = cleanLicense.split(/\s+OR\s+/i)
+    const options = cleanLicense.split(/\sOR\s/i)
     // With OR, the package offers a choice — compatible if ANY option is compatible
     for (const option of options) {
       const result = checkLicenseCompatibility(option.trim(), targetLicense)
@@ -134,7 +134,7 @@ export function checkLicenseCompatibility(
   }
 
   if (cleanLicense.includes(' AND ')) {
-    const parts = cleanLicense.split(/\s+AND\s+/i)
+    const parts = cleanLicense.split(/\sAND\s/i)
     // With AND, ALL licenses must be compatible
     for (const part of parts) {
       const result = checkLicenseCompatibility(part.trim(), targetLicense)
