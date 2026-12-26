@@ -136,8 +136,9 @@
 /* The eye: open only while the watch is really running */
 .watch-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: center; }
 .eye { width: 100%; height: auto; display: block; }
-.eye .white { fill: var(--paper); } .eye .rim { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.eye .iris circle { fill: var(--accent); } .eye .iris .pupil { fill: var(--ink); } .eye .iris .glint { fill: #fff; }
+.eye .white { fill: url(#eye-white); } .eye .rim { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.eye .ball { fill: url(#eye-iris); } .eye .fibres { stroke: #a9c3ff; stroke-opacity: .4; stroke-width: 1.3; stroke-linecap: round; fill: none; }
+.eye .pupil { fill: #060c1a; transform-origin: 120px 65px; } .eye .glint { fill: #fff; } .eye .glint.small { opacity: .5; } .eye .shade { fill: url(#eye-shade); }
 .eye .open { transform-origin: 120px 65px; }
 .eye .lid { fill: none; stroke: var(--muted); stroke-width: 5; stroke-linecap: round; display: none; }
 .eye[data-eye="shut"] .open { display: none; } .eye[data-eye="shut"] .lid { display: block; }
@@ -154,9 +155,3 @@
   .watch-head { grid-template-columns: minmax(0, 1fr); gap: 20px; } .eye { max-width: 170px; }
   .watch-cols, .watch-cols > div:last-child ul { grid-template-columns: minmax(0, 1fr); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .eye[data-eye="open"] .iris { animation: eye-look 11s ease-in-out infinite; }
-  .eye[data-eye="open"] .open { animation: eye-blink 5.5s linear infinite; }
-}
-@keyframes eye-look { 0%, 18%, 100% { transform: none; } 24%, 42% { transform: translateX(-46px); } 50%, 70% { transform: translateX(44px); } 78% { transform: translateY(6px); } }
-@keyframes eye-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.06); } }

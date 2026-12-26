@@ -130,7 +130,7 @@ const TOOLS = [
   },
   {
     name: 'depguard_exposure',
-    description: '"Was this machine hit?" Matches every lock file, global package and the npm cache against 112,000+ known-malicious npm packages, with locations and what to rotate. Exact versions only.',
+    description: '"Was this machine hit?" Matches every lock file, global package and the npm cache against 117,000+ known-malicious npm packages, with locations and what to rotate. Exact versions only.',
     inputSchema: {
       type: 'object' as const,
       properties: {

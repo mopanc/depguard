@@ -190,6 +190,41 @@
     show(fromHash())
   }
 
+  // Follows the mouse with a small delay. When the mouse rests, it looks around by itself, in quick jumps.
+  const lookAround = eye => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const iris = eye.querySelector('.iris'), pupil = eye.querySelector('.pupil'), lids = eye.querySelector('.open')
+    const REST = 2200
+    let x = 0, y = 0, tx = 0, ty = 0, size = 1, mouse = null, moved = -Infinity, jump = 0, blink = performance.now() + 2500, visible = false, frame = 0
+    addEventListener('pointermove', e => { if (e.pointerType !== 'touch') { mouse = e; moved = performance.now() } }, { passive: true })
+    const step = now => {
+      const following = mouse && now - moved < REST
+      if (following) {
+        const r = eye.getBoundingClientRect(), dx = mouse.clientX - (r.left + r.width / 2), dy = mouse.clientY - (r.top + r.height / 2)
+        // The further the mouse, the more it turns, up to the corner of the eye.
+        const far = Math.hypot(dx, dy) || 1, turn = far / (far + 160)
+        tx = dx / far * turn * 58; ty = dy / far * turn * 24
+        jump = now + 500
+      } else if (now > jump) {
+        const centre = Math.random() < .35
+        tx = centre ? 0 : (Math.random() * 2 - 1) * 46; ty = centre ? 0 : (Math.random() * 2 - 1) * 13
+        jump = now + 700 + Math.random() * 2300
+      }
+      const speed = following ? .16 : .3
+      x += (tx - x) * speed; y += (ty - y) * speed
+      size += ((following ? 1.14 : 1) - size) * .05
+      iris.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`)
+      pupil.style.transform = `scale(${size.toFixed(3)})`
+      if (now > blink) {
+        lids.animate([{ transform: 'none' }, { transform: 'scaleY(.05)', offset: .4 }, { transform: 'none' }], { duration: 190, easing: 'ease-in-out' })
+        blink = now + (Math.random() < .15 ? 260 : 2400 + Math.random() * 4200)
+      }
+      frame = visible ? requestAnimationFrame(step) : 0
+    }
+    // Nothing runs while the eye is off screen.
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !frame) frame = requestAnimationFrame(step) }).observe(eye)
+  }
+
   // The eye is open only if the last look at npm is recent. No news in a day, and it shuts.
   const eye = document.querySelector('[data-eye]')
   if (eye) {
@@ -205,6 +240,7 @@
       document.querySelector('[data-eye-text]').textContent = pt
         ? (open ? `Olhámos para o npm pela última vez ${ago}.` : `O olho está fechado: a última vez que olhámos para o npm foi ${ago}. As verificações no teu computador continuam a funcionar.`)
         : (open ? `We last looked at npm ${ago}.` : `The eye is shut: we last looked at npm ${ago}. The checks on your computer still work.`)
+      if (open) lookAround(eye)
       const numbers = document.querySelector('[data-eye-numbers]')
       numbers.textContent = pt ? `${n(s.packagesWatched)} pacotes vigiados e ${n(s.releasesAnalysed)} versões novas analisadas desde ${since}.` : `${n(s.packagesWatched)} packages watched and ${n(s.releasesAnalysed)} new versions analysed since ${since}.`
       numbers.hidden = false
