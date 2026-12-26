@@ -227,26 +227,46 @@
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !frame) frame = requestAnimationFrame(step) }).observe(eye)
   }
 
+  // Green, like the eyes of the person who makes depguard. Drawn here because each copy needs its own ids.
+  const drawEye = (box, n) => {
+    const shape = 'M10 65Q120 -35 230 65Q120 165 10 65Z', id = x => `eye${n}-${x}`
+    let fibres = ''
+    for (let i = 0; i < 36; i++) {
+      const at = r => `${(120 + r * Math.cos(i * Math.PI / 18)).toFixed(1)} ${(65 + r * Math.sin(i * Math.PI / 18)).toFixed(1)}`
+      fibres += `M${at(19)}L${at(i % 2 ? 33 : 36)}`
+    }
+    box.innerHTML = `<svg viewBox="0 0 240 130" role="img"><defs>
+      <radialGradient id="${id('iris')}"><stop offset=".3" stop-color="#c2a24a"/><stop offset=".52" stop-color="#5fa964"/><stop offset=".84" stop-color="#1f7a4d"/><stop offset="1" stop-color="#0b3f2a"/></radialGradient>
+      <radialGradient id="${id('white')}" cy=".55"><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#d5ddeb"/></radialGradient>
+      <linearGradient id="${id('shade')}" x2="0" y2="1"><stop offset="0" stop-color="#0d1a33" stop-opacity=".38"/><stop offset=".42" stop-color="#0d1a33" stop-opacity="0"/></linearGradient>
+      <clipPath id="${id('shape')}"><path d="${shape}"/></clipPath></defs>
+      <g class="open"><path fill="url(#${id('white')})" d="${shape}"/><g clip-path="url(#${id('shape')})"><g class="iris"><circle fill="url(#${id('iris')})" cx="120" cy="65" r="39"/><path class="fibres" d="${fibres}"/><circle class="pupil" cx="120" cy="65" r="17"/></g><g class="light"><circle cx="131" cy="53" r="6.5"/><circle cx="110" cy="77" r="2.6" opacity=".5"/></g><rect fill="url(#${id('shade')})" width="240" height="130"/></g><path class="rim" d="${shape}"/></g>
+      <path class="lid" d="M10 65Q120 135 230 65M52 87L42 104M94 98L90 117M146 98L150 117M188 87L198 104"/></svg>`
+  }
+
   // The eye is open only if the last look at npm is recent. No news in a day, and it shuts.
-  const eye = document.querySelector('[data-eye]')
-  if (eye) {
-    const pt = document.documentElement.lang.startsWith('pt'), locale = pt ? 'pt-PT' : 'en-GB'
+  const eyes = [...document.querySelectorAll('[data-eye]')]
+  if (eyes.length) {
+    eyes.forEach(drawEye)
     const read = url => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(s => (Number.isNaN(Date.parse(s.lastRun)) ? Promise.reject(new Error('no date')) : s))
     read('/api/watch').catch(() => read('/data/watch-stats.json')).then(s => {
       const hours = Math.max(0, (Date.now() - Date.parse(s.lastRun)) / 36e5), open = hours < 24
-      const ago = new Intl.RelativeTimeFormat(locale, { numeric: 'always' }).format(hours < 1 ? -Math.max(1, Math.round(hours * 60)) : hours < 48 ? -Math.round(hours) : -Math.round(hours / 24), hours < 1 ? 'minute' : hours < 48 ? 'hour' : 'day')
-      const n = v => Number(v).toLocaleString(pt ? 'pt-PT' : 'en-US')
-      const since = new Date(s.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
-      eye.dataset.eye = open ? 'open' : 'shut'
-      eye.setAttribute('aria-label', pt ? (open ? 'Olho aberto: a vigia está a funcionar' : 'Olho fechado: a vigia está parada') : (open ? 'Open eye: the watch is running' : 'Shut eye: the watch has stopped'))
-      document.querySelector('[data-eye-text]').textContent = pt
-        ? (open ? `Olhámos para o npm pela última vez ${ago}.` : `O olho está fechado: a última vez que olhámos para o npm foi ${ago}. As verificações no teu computador continuam a funcionar.`)
-        : (open ? `We last looked at npm ${ago}.` : `The eye is shut: we last looked at npm ${ago}. The checks on your computer still work.`)
-      if (open) lookAround(eye)
-      const numbers = document.querySelector('[data-eye-numbers]')
-      numbers.textContent = pt ? `${n(s.packagesWatched)} pacotes vigiados e ${n(s.releasesAnalysed)} versões novas analisadas desde ${since}.` : `${n(s.packagesWatched)} packages watched and ${n(s.releasesAnalysed)} new versions analysed since ${since}.`
-      numbers.hidden = false
-    }).catch(() => { eye.dataset.eye = 'shut' })
+      for (const eye of eyes) {
+        const pt = eye.closest('[lang]').lang.startsWith('pt'), locale = pt ? 'pt-PT' : 'en-GB', near = eye.parentElement
+        const ago = new Intl.RelativeTimeFormat(locale, { numeric: 'always' }).format(hours < 1 ? -Math.max(1, Math.round(hours * 60)) : hours < 48 ? -Math.round(hours) : -Math.round(hours / 24), hours < 1 ? 'minute' : hours < 48 ? 'hour' : 'day')
+        const n = v => Number(v).toLocaleString(pt ? 'pt-PT' : 'en-US')
+        const since = new Date(s.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+        eye.dataset.eye = open ? 'open' : 'shut'
+        eye.firstElementChild.setAttribute('aria-label', pt ? (open ? 'Olho aberto: a vigia está a funcionar' : 'Olho fechado: a vigia está parada') : (open ? 'Open eye: the watch is running' : 'Shut eye: the watch has stopped'))
+        near.querySelector('[data-eye-text]').textContent = pt
+          ? (open ? `Olhámos para o npm pela última vez ${ago}.` : `O olho está fechado: a última vez que olhámos para o npm foi ${ago}. As verificações no teu computador continuam a funcionar.`)
+          : (open ? `We last looked at npm ${ago}.` : `The eye is shut: we last looked at npm ${ago}. The checks on your computer still work.`)
+        const numbers = near.querySelector('[data-eye-numbers]')
+        numbers.textContent = pt ? `${n(s.packagesWatched)} pacotes vigiados e ${n(s.releasesAnalysed)} versões novas analisadas desde ${since}.` : `${n(s.packagesWatched)} packages watched and ${n(s.releasesAnalysed)} new versions analysed since ${since}.`
+        numbers.hidden = false
+        if (open) lookAround(eye)
+      }
+    }).catch(() => eyes.forEach(eye => { eye.dataset.eye = 'shut' }))
   }
 
   // Case page: reveal buttons, copy buttons and the phone menu

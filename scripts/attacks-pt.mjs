@@ -237,7 +237,6 @@ const T = [
   ['We tested the trick, not the original files: npm removed them.', 'Testámos o truque, não os ficheiros originais: o npm removeu-os.'],
 
   // The eye: what is watched
-  ["aria-label=\"The depguard eye\"", "aria-label=\"O olho do depguard\""],
   ["What depguard keeps an eye on", "O que o depguard vigia"],
   ["Some attacks can be seen from outside, in new versions published on npm. Others only show on your own computer.", "Alguns ataques veem-se de fora, nas versões novas publicadas no npm. Outros só se veem no teu computador."],
   ["Watched by us, every day", "Vigiado por nós, todos os dias"],

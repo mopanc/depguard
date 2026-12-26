@@ -134,11 +134,11 @@
 .many .clean-note b { color: var(--clean); }
 
 /* The eye: open only while the watch is really running */
-.watch-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: center; }
-.eye { width: 100%; height: auto; display: block; }
-.eye .white { fill: url(#eye-white); } .eye .rim { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.eye .ball { fill: url(#eye-iris); } .eye .fibres { stroke: #a9c3ff; stroke-opacity: .4; stroke-width: 1.3; stroke-linecap: round; fill: none; }
-.eye .pupil { fill: #060c1a; transform-origin: 120px 65px; } .eye .glint { fill: #fff; } .eye .glint.small { opacity: .5; } .eye .shade { fill: url(#eye-shade); }
+.watch-head { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 36px; align-items: center; }
+.eye svg { width: 100%; height: auto; display: block; } .eye { aspect-ratio: 24 / 13; }
+.eye .rim { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.eye .fibres { stroke: #e6f2c4; stroke-opacity: .42; stroke-width: 1.3; stroke-linecap: round; fill: none; }
+.eye .pupil { fill: #060c1a; transform-origin: 120px 65px; } .eye .light { fill: #fff; }
 .eye .open { transform-origin: 120px 65px; }
 .eye .lid { fill: none; stroke: var(--muted); stroke-width: 5; stroke-linecap: round; display: none; }
 .eye[data-eye="shut"] .open { display: none; } .eye[data-eye="shut"] .lid { display: block; }
@@ -152,6 +152,10 @@
 .watch-cols h4 { margin: 0; font-size: 1.08rem; font-weight: 600; } .watch-cols li p { margin: 4px 0 6px; }
 .watch-cols li code { color: var(--muted); font-size: .86rem; }
 @media (max-width: 760px) {
-  .watch-head { grid-template-columns: minmax(0, 1fr); gap: 20px; } .eye { max-width: 170px; }
+  .watch-head { grid-template-columns: minmax(0, 1fr); gap: 20px; } .eye { max-width: 140px; }
   .watch-cols, .watch-cols > div:last-child ul { grid-template-columns: minmax(0, 1fr); }
 }
+/* Home page: the same eye, right after the first screen */
+.watch-strip { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 32px; align-items: center; padding-block: 0 56px; }
+.watch-strip h2 { font-size: clamp(1.4rem, 2.4vw, 1.8rem); margin: 0; } .watch-strip p { margin: 6px 0 0; color: var(--muted); } .watch-strip .fine { margin-top: 2px; }
+@media (max-width: 760px) { .watch-strip { grid-template-columns: 96px minmax(0, 1fr); gap: 20px; padding-bottom: 40px; } .watch-strip > a { grid-column: 1 / -1; justify-self: start; } }
