@@ -5,6 +5,10 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { auditWorkspace } from '../src/workspace-audit.js'
 import { scanEntries } from '../src/code-analysis.js'
 import { diffEntries } from '../src/code-diff.js'
 import { analyzeScripts } from '../src/script-analysis.js'
@@ -46,6 +50,24 @@ describe('hostile input', () => {
       }
     })
   }
+})
+
+describe('hostile repository', () => {
+  it('no agent settings or instructions keep the workspace audit busy', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hostile-'))
+    try {
+      mkdirSync(join(dir, '.claude'))
+      for (const piece of ['curl ', 'curl a|', 'iwr ', 'irm |', 'Buffer.from(', 'python -c "', '\\x41', 'a.', '$A/', '\u{E0041}', '\u{1F3F4}\u{E0041}', '\u200b']) {
+        const text = piece.repeat(Math.floor(SIZE / piece.length))
+        writeFileSync(join(dir, '.claude/settings.json'), JSON.stringify({ hooks: { a: [{ command: text }] } }))
+        writeFileSync(join(dir, 'CLAUDE.md'), text)
+        const begin = performance.now()
+        auditWorkspace(dir)
+        const ms = performance.now() - begin
+        assert.ok(ms < LIMIT_MS, `${JSON.stringify(piece)} repeated took ${Math.round(ms)} ms`)
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
 })
 
 describe('text matching', () => {
