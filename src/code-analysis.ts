@@ -572,7 +572,7 @@ export function scanEntries(entries: TarEntry[], description: string, keywords: 
       const carries = h.kind === 'selectors' && h.count >= 32
       if (!spells && !carries) continue
       findings.push({
-        severity: 'high',
+        severity: 'critical',
         category: 'obfuscation',
         title: 'Text hidden from people',
         explanation: 'This file contains invisible characters that show nothing in an editor but still carry content. They have been used to hide malicious code and to give orders to AI agents.',

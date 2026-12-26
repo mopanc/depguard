@@ -24,6 +24,13 @@
   to = "/.netlify/functions/audit"
   status = 200
 
+# The latest record of the release watch. It is committed several times a day without a
+# new deploy, so it is read through this address. Visitors never contact GitHub.
+[[redirects]]
+  from = "/api/watch"
+  to = "https://raw.githubusercontent.com/mopanc/depguard/main/docs/data/watch-stats.json"
+  status = 200
+
 # SPA fallback — serve index.html for all routes
 [[redirects]]
   from = "/*"

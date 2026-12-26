@@ -132,3 +132,31 @@
 .kpis b { margin-bottom: 6px; }
 .many .clean-note { font-size: .95rem; border-left: 3px solid var(--clean); padding-left: 14px; margin-top: 18px; }
 .many .clean-note b { color: var(--clean); }
+
+/* The eye: open only while the watch is really running */
+.watch-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: center; }
+.eye { width: 100%; height: auto; display: block; }
+.eye .white { fill: var(--paper); } .eye .rim { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.eye .iris circle { fill: var(--accent); } .eye .iris .pupil { fill: var(--ink); } .eye .iris .glint { fill: #fff; }
+.eye .open { transform-origin: 120px 65px; }
+.eye .lid { fill: none; stroke: var(--muted); stroke-width: 5; stroke-linecap: round; display: none; }
+.eye[data-eye="shut"] .open { display: none; } .eye[data-eye="shut"] .lid { display: block; }
+.eye[data-eye="waiting"] { opacity: .45; }
+.watch-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 20px; margin-top: 36px; }
+.watch-cols > div { border-radius: 14px; padding: 26px 28px; background: var(--paper-2); }
+.watch-cols > div:first-child { background: var(--wash); }
+.watch-cols h3 { margin: 0; font-size: 1.4rem; } .watch-cols h3 + p { margin: 8px 0 0; color: var(--muted); }
+.watch-cols ul { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 22px 28px; }
+.watch-cols > div:last-child ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.watch-cols h4 { margin: 0; font-size: 1.08rem; font-weight: 600; } .watch-cols li p { margin: 4px 0 6px; }
+.watch-cols li code { color: var(--muted); font-size: .86rem; }
+@media (max-width: 760px) {
+  .watch-head { grid-template-columns: minmax(0, 1fr); gap: 20px; } .eye { max-width: 170px; }
+  .watch-cols, .watch-cols > div:last-child ul { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .eye[data-eye="open"] .iris { animation: eye-look 11s ease-in-out infinite; }
+  .eye[data-eye="open"] .open { animation: eye-blink 5.5s linear infinite; }
+}
+@keyframes eye-look { 0%, 18%, 100% { transform: none; } 24%, 42% { transform: translateX(-46px); } 50%, 70% { transform: translateX(44px); } 78% { transform: translateY(6px); } }
+@keyframes eye-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.06); } }

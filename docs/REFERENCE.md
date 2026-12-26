@@ -148,9 +148,24 @@ depguard-cli stats [--json]
 | Wait for new releases | `min-release-age` (npm, `.npmrc`, days), `minimumReleaseAge` (pnpm, `pnpm-workspace.yaml`, minutes), `npmMinimalAgeGate` (yarn, `.yarnrc.yml`) or `minimumReleaseAge` (bun, `bunfig.toml`, seconds) is set |
 | Install scripts | npm `ignore-scripts=true`, pnpm 10 or later without `dangerouslyAllowAllBuilds`, yarn `enableScripts: false`, or bun (only `trustedDependencies` run scripts) |
 | CI install | GitHub Actions install with `npm ci` (or pnpm, Yarn 2+, which keep the lock file frozen in CI), never a bare `npm install` |
+| CI secrets | no workflow runs a pull request's code next to the secrets, pastes outside text into a script, or gives secrets to third-party Actions that are not pinned to a commit |
+| Private packages | packages from a private registry have a scope tied to that registry in `.npmrc` (npm and Yarn 1 lock files; shown only when there are some) |
 | AI agent installs | the depguard hook or plugin is on in Claude Code |
 
 When something cannot be told from the files (which pnpm version runs, or whether a folder is a git repository), the item says so instead of guessing. Exit code 1 when there is something to fix; `--json` for the report.
+
+### What would this repository run on my computer? (`audit-workspace`)
+
+`depguard-cli audit-workspace [path]` reads a cloned repository before you open it. Nothing is run and nothing is sent.
+
+| Surface | What is reported |
+|---|---|
+| Editors and tools | VS Code tasks and settings, dev containers, `.envrc`, JetBrains, Makefile, git hooks and filters |
+| AI agents | hooks, helper commands and MCP servers of Claude Code, Cursor, Codex, Gemini CLI, GitHub Copilot, VS Code, Windsurf and Devin, and the script each one runs |
+| Agent permissions | an `ANTHROPIC_BASE_URL` that is not Anthropic's, and rules that allow every shell command |
+| Agent instructions | invisible text in `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, rules, commands and skills, decoded when it can be |
+
+INFO means it runs by itself and nothing looks wrong. HIGH means a known attack shape, such as a download piped to a shell, obfuscated code or hidden sentences. Whether a sentence you can read is a trap is not judged: read those files before trusting the folder. This matters most before `claude -p`, which runs a repository's hooks and MCP servers without asking ([Claude Code documentation](https://code.claude.com/docs/en/permissions)).
 
 ### What could a hijacked package reach? (`reach`)
 

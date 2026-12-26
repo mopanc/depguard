@@ -22,6 +22,7 @@ Free, open source, zero dependencies. Nothing about your projects leaves your ma
 
 - **Your machine.** Every lock file under your home folder (npm, pnpm, Yarn, Bun), global installs and the npm download cache, matched by exact version. When something is found, it says where, whether it was installed, and what to rotate.
 - **Your AI tools.** The MCP servers configured for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI: malware, the wrong package, unpinned versions, keys in plain text. Each finding comes with the exact fix.
+- **A repository you were sent.** What it would make your editor or AI agent run by itself, and text in the agent instructions that people cannot see.
 - **Every install, from now on.** In Claude Code, a hook checks each `npm install` before it runs. It blocks only versions confirmed as malicious, asks you about risky ones, and stays silent otherwise.
 
 ## Commands you might need

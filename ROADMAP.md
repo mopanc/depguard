@@ -37,6 +37,7 @@ These apply to every item below. An item that cannot meet them does not ship.
 | 1.22 | Release cooldown and the GitHub Action | Shipped 2026-12-25 |
 | 1.23 | Blast radius: where a hijacked dependency would run, and what to do after an incident | Shipped 2026-12-26, one check open |
 | 1.24 | Proof in public: replays, incident pages, confirmed cases | Started: attack pages shipped 2026-12-26 |
+| 1.25 | Protecting people who code with AI: agent settings, hidden text, new names, CI secrets, private names | Built, not released |
 | Later | Post-quantum inventory (CBOM), CRA pack, the site in EU languages, injection paths in your own code | Later |
 
 Version numbers moved twice. 1.19 to 1.21 shipped the install hook, signed updates and the plugin, which were not in the first plan. Then, on 25 December 2026, the plan was refocused on supply-chain attacks: the CBOM, the CRA pack and the translated site moved to Later.
@@ -104,7 +105,7 @@ AI agents now install and run third-party MCP servers with access to email, file
 - [x] **Release signals** from 1.17 and **lookalike names** of well-known servers.
 - [x] **Secrets in plain text** in the config (masked in the report).
 - [x] **Remote servers over plain HTTP.**
-- [ ] **Hidden instructions** in tool descriptions (prompt-injection patterns), reported as INFO unless clearly hostile.
+- [x] **Hidden instructions** in package code, tool descriptions included: invisible text only. Visible sentences are not judged, because it cannot be done without false alarms.
 
 ### What it tells the user
 - [x] For each finding: the risk in plain language and the exact change to make.

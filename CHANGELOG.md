@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **`audit-workspace` reads what a repository makes AI agents do.** Hooks, helper commands and MCP servers for Claude Code, Cursor, Codex, Gemini CLI, GitHub Copilot, VS Code, Windsurf and Devin, in the repository and its subfolders, and the script each hook runs. It also reports settings that send your conversations to another address or approve every command. With `claude -p`, a repository's hooks and MCP servers run without asking. On 551 public repositories with agent files: no HIGH, and WARN in 11.
+- **Text hidden from people** in the files agents obey (`CLAUDE.md`, `AGENTS.md`, rules, skills) and in package code: invisible Unicode characters, shown decoded. No match in 605 published packages. Visible sentences are never judged.
+- **`check` looks at CI secrets:** pull requests from strangers that run next to them, outside text pasted into scripts, and third-party Actions not pinned to a commit in workflows with secrets.
+- **`check` looks at private package names** (dependency confusion): names without a scope, or a scope not tied to its registry. Read from the lock file; no name is sent anywhere.
+- **`guard` says when a name is new and almost unused** (under 90 days and 500 weekly downloads), the shape of a name an AI invented and someone registered. 3 of 2,701 real dependencies.
+- **Release signals include a changed repository.** 49 of 35,860 releases; on its own it is information and never changes a decision.
+- **`mcp` reports servers that download their code at every start** (`curl | sh`) as HIGH.
+- **[What depguard keeps an eye on](https://depguard.dev/attacks#watching):** what is watched on npm and what is checked on your computer. The eye is open only if the last look was less than 24 hours ago.
 - **[SECURITY.md](https://github.com/mopanc/depguard/blob/main/SECURITY.md):** how to report a vulnerability in private, and what has and has not been checked. CodeQL now analyses every change.
 
 ### Fixed

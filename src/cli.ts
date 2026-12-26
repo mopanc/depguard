@@ -97,7 +97,7 @@ Check
                                --skip-global  --skip-cache  --max-depth <n> (default 8)
   mcp [project paths...]       MCP servers of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini
                                --offline (config checks only)
-  audit-workspace [path]       Files that run when a repo is opened (fake-interview malware)
+  audit-workspace [path]       What a repo runs by itself, in editors and AI agents
   check [path]                 Project install settings: lock file, wait for new releases,
                                install scripts, CI install, AI agent hook
   reach [package] [path]       Where a hijacked release would run (install, tools, app, browser) and

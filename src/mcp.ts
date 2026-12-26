@@ -121,7 +121,7 @@ const TOOLS = [
   },
   {
     name: 'depguard_audit_workspace',
-    description: 'Call after cloning a repo, before it is opened in an IDE or direnv. Lists files that run on open (VS Code tasks, devcontainer, .envrc, JetBrains, Makefile, git hooks, filters): fake-interview malware defence.',
+    description: 'Call after cloning a repo, before it is opened in an IDE or direnv. Lists files that run on open (VS Code tasks, devcontainer, .envrc, JetBrains, Makefile, git hooks, filters), AI agent hooks and MCP servers, and text hidden in agent instructions.',
     inputSchema: {
       type: 'object' as const,
       properties: { path: { type: 'string', description: 'Absolute path to the repo' } },

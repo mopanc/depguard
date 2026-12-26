@@ -293,6 +293,34 @@ run(text)</pre></div>
       </div>
     </section>
 
+    <section id="watching" class="watching">
+      <div class="watch-head">
+        <svg class="eye" viewBox="0 0 240 130" role="img" aria-label="O olho do depguard" data-eye="waiting">
+          <defs><clipPath id="eye-shape"><path d="M10 65Q120 -35 230 65Q120 165 10 65Z"/></clipPath></defs>
+          <g class="open"><path class="white" d="M10 65Q120 -35 230 65Q120 165 10 65Z"/><g clip-path="url(#eye-shape)"><g class="iris"><circle cx="120" cy="65" r="38"/><circle class="pupil" cx="120" cy="65" r="17"/><circle class="glint" cx="133" cy="52" r="7"/></g></g><path class="rim" d="M10 65Q120 -35 230 65Q120 165 10 65Z"/></g>
+          <path class="lid" d="M10 65Q120 135 230 65M52 87L42 104M94 98L90 117M146 98L150 117M188 87L198 104"/>
+        </svg>
+        <div>
+          <h2>O que o depguard vigia</h2>
+          <p class="intro" data-eye-text>Alguns ataques veem-se de fora, nas versões novas publicadas no npm. Outros só se veem no teu computador.</p>
+          <p class="fine" data-eye-numbers hidden></p>
+        </div>
+      </div>
+      <div class="watch-cols">
+        <div>
+          <h3>Vigiado por nós, todos os dias</h3>
+          <p>Várias vezes por dia comparamos as versões novas de pacotes populares e de ferramentas de IA com as anteriores.</p>
+          <ul><li><h4>Projetos tomados</h4><p>Uma versão publicada por alguém novo, ou que diz vir de outro repositório.</p></li><li><h4>Ferramentas de IA envenenadas</h4><p>Ordens escritas em caracteres invisíveis dentro de uma ferramenta que os assistentes de IA usam.</p></li><li><h4>Atualizações envenenadas</h4><p>Uma linha baralhada, ou código empurrado para fora da vista, num ficheiro que antes se lia bem.</p></li></ul>
+        </div>
+        <div>
+          <h3>Verificado no teu computador</h3>
+          <p>Não vemos os teus ficheiros, nem queremos. És tu que corres estas verificações, e nada nos é enviado.</p>
+          <ul><li><h4>Assistentes de IA desviados</h4><p>Um projeto que põe o Claude Code, o Cursor ou outro assistente a correr comandos sozinho.</p><code>depguard-cli audit-workspace</code></li><li><h4>Ordens escondidas</h4><p>Texto que as pessoas não veem nos ficheiros a que os assistentes de IA obedecem.</p><code>depguard-cli audit-workspace</code></li><li><h4>Nomes inventados</h4><p>Um nome de pacote inventado por uma IA, ou que alguém registou há poucos dias.</p><code>depguard-cli guard</code></li><li><h4>Nomes privados</h4><p>Um pacote interno com um nome que um estranho podia registar no npm.</p><code>depguard-cli check</code></li><li><h4>Sistemas de publicação</h4><p>Tarefas automáticas no GitHub que deixam código de fora chegar perto dos teus segredos.</p><code>depguard-cli check</code></li><li><h4>Chaves roubadas</h4><p>Depois de um ataque: que chaves estavam ao alcance, e quais trocar primeiro.</p><code>depguard-cli exposure</code></li></ul>
+        </div>
+      </div>
+      <p class="fine">O que não consegue: dizer se uma frase que consegues ler é uma armadilha. Nenhuma ferramenta o faz de forma fiável, por isso o depguard só mostra o que está escondido e o que corre sozinho.</p>
+    </section>
+
     <section id="waiting">
       <h2>Porque ajuda esperar um dia, e quando não chega</h2>
       <p class="intro">Tempo entre a versão má e o primeiro aviso oficial, ou a primeira denúncia quando ainda não havia sistema de avisos. Por omissão, o depguard espera 24 horas.</p>

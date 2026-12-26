@@ -190,6 +190,27 @@
     show(fromHash())
   }
 
+  // The eye is open only if the last look at npm is recent. No news in a day, and it shuts.
+  const eye = document.querySelector('[data-eye]')
+  if (eye) {
+    const pt = document.documentElement.lang.startsWith('pt'), locale = pt ? 'pt-PT' : 'en-GB'
+    const read = url => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))).then(s => (Number.isNaN(Date.parse(s.lastRun)) ? Promise.reject(new Error('no date')) : s))
+    read('/api/watch').catch(() => read('/data/watch-stats.json')).then(s => {
+      const hours = Math.max(0, (Date.now() - Date.parse(s.lastRun)) / 36e5), open = hours < 24
+      const ago = new Intl.RelativeTimeFormat(locale, { numeric: 'always' }).format(hours < 1 ? -Math.max(1, Math.round(hours * 60)) : hours < 48 ? -Math.round(hours) : -Math.round(hours / 24), hours < 1 ? 'minute' : hours < 48 ? 'hour' : 'day')
+      const n = v => Number(v).toLocaleString(pt ? 'pt-PT' : 'en-US')
+      const since = new Date(s.since).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+      eye.dataset.eye = open ? 'open' : 'shut'
+      eye.setAttribute('aria-label', pt ? (open ? 'Olho aberto: a vigia está a funcionar' : 'Olho fechado: a vigia está parada') : (open ? 'Open eye: the watch is running' : 'Shut eye: the watch has stopped'))
+      document.querySelector('[data-eye-text]').textContent = pt
+        ? (open ? `Olhámos para o npm pela última vez ${ago}.` : `O olho está fechado: a última vez que olhámos para o npm foi ${ago}. As verificações no teu computador continuam a funcionar.`)
+        : (open ? `We last looked at npm ${ago}.` : `The eye is shut: we last looked at npm ${ago}. The checks on your computer still work.`)
+      const numbers = document.querySelector('[data-eye-numbers]')
+      numbers.textContent = pt ? `${n(s.packagesWatched)} pacotes vigiados e ${n(s.releasesAnalysed)} versões novas analisadas desde ${since}.` : `${n(s.packagesWatched)} packages watched and ${n(s.releasesAnalysed)} new versions analysed since ${since}.`
+      numbers.hidden = false
+    }).catch(() => { eye.dataset.eye = 'shut' })
+  }
+
   // Case page: reveal buttons, copy buttons and the phone menu
   document.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => {
     const on = document.getElementById(b.dataset.toggle).classList.toggle(b.dataset.class)
