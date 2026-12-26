@@ -4,7 +4,7 @@ Where depguard is going in 2027, and the rules it follows to get there.
 
 depguard answers two questions for developers and their AI agents: **"is this package safe to install?"** and **"was this machine hit?"**. The next step is to answer them earlier than anyone else, and to cover the new attack surface that AI agents bring with them (MCP servers, agent configs), without ever accusing an innocent package.
 
-**Focus for 2027: supply-chain attacks in the age of AI agents, done well.** Agents install packages faster than anyone can review them, and most npm hijacks are live for only a few hours. So the next versions do three things: hold back releases that are too new to trust (1.22), show what a compromised dependency could have reached in your project (1.23), and prove in public what depguard catches and what it misses (1.24). Everything else waits until these are done properly.
+**Focus for 2027: supply-chain attacks in the age of AI agents, done well.** Agents install packages faster than anyone can review them, and most npm hijacks are live for only a few hours. So the next versions do three things: hold back releases that are too new to trust (1.22), show where a compromised dependency would run in your project and what it could reach there (1.23), and prove in public what depguard catches and what it misses (1.24). Everything else waits until these are done properly.
 
 What already shipped is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -33,8 +33,8 @@ These apply to every item below. An item that cannot meet them does not ship.
 | 1.19 | One command, Claude Code install hook, smaller MCP footprint | Shipped 2026-12-24 |
 | 1.20 | Signed daily updates of the advisory database | Shipped 2026-12-24 |
 | 1.21 | Claude Code plugin | Shipped 2026-12-24 |
-| 1.22 | Release cooldown and the GitHub Action | Next |
-| 1.23 | Blast radius: what a dependency could reach, and what to do after an incident | Planned |
+| 1.22 | Release cooldown and the GitHub Action | Shipped 2026-12-25 |
+| 1.23 | Blast radius: where a hijacked dependency would run, and what to do after an incident | In progress |
 | 1.24 | Proof in public: replays, incident pages, confirmed cases | Planned |
 | Later | Post-quantum inventory (CBOM), CRA pack, the site in EU languages, injection paths in your own code | Later |
 
@@ -127,39 +127,42 @@ AI agents now install and run third-party MCP servers with access to email, file
 
 ---
 
-## 1.22: Hold back releases that are too new (next)
+## 1.22: Hold back releases that are too new (shipped)
 
 The hijacks of chalk/debug, Shai-Hulud and nx were caught and pulled from npm within hours. Almost everyone who was hit installed a malicious version in that window. A short wait before installing a brand-new release stops most of these attacks, including ones nobody knows about yet. npm, pnpm and yarn now offer such a wait, but it is off by default, and AI agents run `npm install pkg@latest` without it.
 
 ### Release cooldown in `guard` and the install hook
-- [ ] A release younger than the cooldown is reported as a fact ("published 3 hours ago"), with the previous version to pin instead. Default 24 hours (on 70 popular packages it held back about 1 install in 25; 72 hours, about 1 in 7), set with `--min-age` or `DEPGUARD_MIN_AGE`.
-- [ ] The hook asks before installing it; `--block` turns that into a refusal. A release that is both new and carries hijack signals is always asked about.
-- [ ] Exceptions for packages you publish yourself, and for security fixes: when the new release fixes an advisory that affects the version you have, depguard says so instead of asking you to wait.
+- [x] A release younger than the cooldown is reported as a fact ("published 3 hours ago"), with the previous version to pin instead. Default 24 hours (on 70 popular packages it held back about 1 install in 25; 72 hours, about 1 in 7), set with `--min-age` or `DEPGUARD_MIN_AGE`.
+- [x] The hook asks before installing it; `--block` turns that into a refusal. A release that is both new and carries hijack signals is always asked about.
+- [x] Exceptions for packages you publish yourself, and for security fixes: when the new release fixes an advisory that affects the version you have, depguard says so instead of asking you to wait.
 - [ ] A precision test: the most popular packages at their current version must not be held back once they are older than the cooldown.
 
 ### Is the project protected?
-- [ ] `depguard check` (new) reads the project and says, as facts: whether npm, pnpm or yarn has a release cooldown configured, whether install scripts are allowed, whether the lock file is committed, and whether CI installs with `npm ci`. Each item with the one line that turns it on.
+- [x] `depguard check` (new) reads the project and says, as facts: whether npm, pnpm or yarn has a release cooldown configured, whether install scripts are allowed, whether the lock file is committed, and whether CI installs with `npm ci`. Each item with the one line that turns it on.
 
 ### GitHub Action
-- [ ] `mopanc/depguard-action` on the GitHub Marketplace: `exposure` fails the job on a known-malicious version, the cooldown check flags lock file changes that bring in releases younger than the cooldown, and findings go to the Security tab as SARIF. Pinned by version, no secrets needed.
+- [x] [`mopanc/depguard-action`](https://github.com/mopanc/depguard-action) on the GitHub Marketplace: `exposure` fails the job on a known-malicious version, and findings go to the Security tab as SARIF. Pinned by version, no secrets needed.
+- [ ] The cooldown applied to lock file changes in a pull request, which also covers indirect dependencies.
 
 ---
 
-## 1.23: What could a compromised dependency reach?
+## 1.23: What could a hijacked dependency reach? (in progress)
 
 After an incident, the hard question is not "was the package installed?" but "what could it touch?". In a project that handles money or personal data, that decides which credentials to rotate and whether data may have left.
 
-### Capabilities per dependency
-- [ ] For each installed package, what its code can do: network, file system, child processes, environment variables, dynamic code (`eval`, `new Function`). Found by reading the code, deterministically, never guessed by a model.
-- [ ] Changes between versions: a package that never used the network and now does is a fact worth showing (it joins the hijack signals).
+The first plan was to answer with what each package's code does today (network, files, environment variables). Measured on 3,870 package versions from 17 real projects, that answer gives false comfort: 70% of them use none of those, and that includes almost every package hijacked in the September 2025 chalk/debug attack. A hijacked release brings its own code, and in Node.js any loaded module can read every environment variable and use the network. What does differ is **where a package runs**, so 1.23 answers with that.
 
-### Where it runs in your project
-- [ ] Where each dependency is imported, and whether it loads in the same process and code path as your secrets: database credentials, payment keys, `.env` files, cloud SDKs.
-- [ ] A short report per project: the dependencies that can reach both your secrets and the network, which is the path an attacker needs.
+### `depguard reach`: before an incident
+- [ ] For one package or the whole project, where a hijacked release would run: at install, in build and test tools, in the application, or in the browsers of its users. Each with the import path that leads there.
+- [ ] The secrets in that place, by name and kind only: `.env` files and the credential files of the account. Values are never reported.
+- [ ] A package with no import path found is reported as unknown, never as unreachable.
+- [ ] Checked against reality: the packages Node.js loads in Express, Nest, Next.js and Vite projects must all be predicted.
 
-### After an incident
-- [ ] When `exposure` finds a malicious version: when it was installed, what it could reach in that project, and the credentials to rotate in order (npm, GitHub, cloud CLIs, SSH, the `.env` files it could read).
-- [ ] Known indicators that worms leave on disk (for example Shai-Hulud's workflow files and data dumps), checked against the advisory, never guessed.
+### `exposure`: after an incident
+- [ ] For each malicious version found: since when it is on disk, where it could run in that project, and the credentials to rotate in order, starting with isolating the machine. Some worms erase the home folder when a stolen token is revoked.
+
+### A change in what a package can do
+- [ ] A package that never used the network and now does is a fact worth showing. It joins the hijack signals in `guard` once its false-signal rate is measured on the watch.
 
 ---
 
@@ -169,6 +172,7 @@ Trust in a security tool comes from showing what it catches and what it misses.
 
 - [ ] **Replays of past attacks**, published per incident: what the cooldown, the hijack signals and the advisory check would each have done, with times. Misses are published too.
 - [ ] **Incident pages** on depguard.dev, published within hours of a confirmed attack: the affected versions, the one command to check, and what to rotate.
+- [ ] **Traces that worms leave on disk** (for example Shai-Hulud's workflow files), from a reviewed list with a source for each one, never guessed.
 - [ ] **Confirmed cases** on the early warning page, once an official advisory confirms a release that depguard flagged first, with both times and that day's sealed hash.
 - [ ] **Public numbers** with no telemetry: npm downloads, repositories using the GitHub Action, checks run on depguard.dev.
 

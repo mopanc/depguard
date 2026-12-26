@@ -24,6 +24,11 @@ import { execFileSync } from 'node:child_process'
 import { parseLockfilePackages, LOCKFILE_NAMES } from './lockfile.js'
 import { getCompromisedIncidents, getDBVersion, getDBSize } from './advisory-db.js'
 import type { Incident } from './advisory-db.js'
+import { analyzeReach } from './reach.js'
+import type { PackageReach } from './reach.js'
+import { rotationSteps } from './reach-text.js'
+import { accountCredentials } from './secrets.js'
+import type { EnvSecret } from './secrets.js'
 
 export type ExposureLocationKind = 'lockfile' | 'global' | 'npm-cache'
 
@@ -43,6 +48,13 @@ export interface ExposureLocation {
   hasInstallScript?: boolean
   /** npm-cache: when the tarball was downloaded (ISO 8601) */
   downloadedAt?: string
+  /**
+   * When this copy's folder was created (ISO 8601). A reinstall or a copy of the project
+   * creates it again, so the version may have been here earlier, never later.
+   */
+  onDiskSince?: string
+  /** Malicious versions only: where an import path was found in this project. [] = none found. */
+  runsIn?: PackageReach['runsIn']
 }
 
 export interface ExposureFinding {
@@ -83,6 +95,10 @@ export interface ExposureOptions {
   includeCache?: boolean
   /** npm cache directory (the one containing _cacache). Default: $npm_config_cache or ~/.npm */
   cacheDir?: string
+  /** Home folder, for credential files. Tests pass a temporary one. */
+  home?: string
+  /** Put the names of .env variables in the next steps. Off for answers that go to an AI model. Default true. */
+  secretNames?: boolean
 }
 
 /**
@@ -177,6 +193,9 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
   }
   findings.sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version))
 
+  const secrets = findings.length > 0 ? describeReach(findings) : []
+  const shipped = findings.some(f => f.locations.some(l => l.runsIn?.some(x => x.context === 'browser')))
+
   const dbVersion = getDBVersion()
   return {
     scannedAt: new Date().toISOString(),
@@ -186,7 +205,7 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
     stats,
     exposed: findings.length > 0,
     findings,
-    nextSteps: findings.length > 0 ? remediationSteps(findings) : [],
+    nextSteps: findings.length > 0 ? remediationSteps(findings, rotationSteps(accountCredentials(options.home ?? homedir()), secrets, options.secretNames !== false), shipped) : [],
     note:
       `Matches exact installed versions against ${getDBSize()} known-malicious npm packages ` +
       `(advisory DB ${dbVersion}). A clean result means no KNOWN malicious version was found; ` +
@@ -406,7 +425,41 @@ export function parseTarballUrl(url: string): { name: string; version: string } 
   return { name, version }
 }
 
-function remediationSteps(findings: ExposureFinding[]): string[] {
+/**
+ * For each project with a malicious version: when it arrived and where it could run.
+ * Returns the names of the secrets in those projects. A project that cannot be read keeps
+ * its finding without these details: they add to the alarm, they never remove it.
+ */
+function describeReach(findings: ExposureFinding[]): EnvSecret[] {
+  const secrets = new Map<string, EnvSecret[]>()
+  for (const f of findings) {
+    for (const l of f.locations) {
+      if (l.kind === 'npm-cache') continue
+      const projectDir = dirname(l.path)
+      const pkgDir = l.kind === 'global' ? l.path : join(projectDir, l.installPath ?? join('node_modules', f.name))
+      if (l.onDisk) {
+        try {
+          const created = statSync(pkgDir).birthtimeMs
+          if (created > 0) l.onDiskSince = new Date(created).toISOString()
+        } catch { /* no date is better than a wrong one */ }
+      }
+      if (l.kind !== 'lockfile') continue
+      try {
+        const r = analyzeReach(projectDir, { package: f.name })
+        secrets.set(projectDir, r.secrets)
+        if (r.source === 'none') continue
+        const matches = r.query?.matches ?? []
+        const exact = matches.filter(m => m.version === f.version)
+        const runsIn: PackageReach['runsIn'] = []
+        for (const m of exact.length ? exact : matches) for (const x of m.runsIn) if (!runsIn.some(y => y.context === x.context)) runsIn.push(x)
+        l.runsIn = runsIn
+      } catch { /* keep the finding as it is */ }
+    }
+  }
+  return [...secrets.values()].flat()
+}
+
+function remediationSteps(findings: ExposureFinding[], rotate: string[], shipped: boolean): string[] {
   const ranHere = findings.some(f => f.locations.some(l => l.onDisk === true || l.kind === 'global' || l.kind === 'npm-cache'))
   const onDiskUnknown = findings.some(f => f.locations.some(l => l.kind === 'lockfile' && l.onDisk === undefined))
 
@@ -424,9 +477,12 @@ function remediationSteps(findings: ExposureFinding[]): string[] {
 
   return [
     ranHere
-      ? 'A malicious version was installed or downloaded on this machine. Treat the machine as compromised and do the credential steps from a different, clean device where possible.'
+      ? 'A malicious version was installed or downloaded on this machine. Treat the machine as compromised.'
       : 'A malicious version is in lock files and could not be confirmed absent from disk (pnpm/yarn layouts). Assume it was installed and treat the machine as compromised.',
-    'Rotate every credential reachable from this machine: npm tokens (`npm token list`, then revoke), GitHub tokens and SSH keys (`gh auth status`, GitHub Settings > Developer settings / SSH keys), cloud credentials (~/.aws, ~/.config/gcloud, ~/.azure), and secrets in .env files of the affected projects.',
+    'Disconnect this machine from the network before revoking anything, and do the next steps from a different, clean device. Some npm worms leave a process running that erases the home folder when a stolen token is revoked.',
+    ...rotate,
+    'Rotate every credential reachable from this machine, also those not listed here: npm tokens (`npm token list`, then revoke), GitHub tokens and SSH keys, cloud credentials, secrets in the .env files of every project here, and what was exported in your shell.',
+    ...(shipped ? ['The malicious version could have shipped to the browsers of your users. Publish a clean build, clear the CDN cache, and check which pages were live with it.'] : []),
     'Check your GitHub account for repositories, workflows, deploy keys or OAuth apps you did not create, and review recent npm publishes of packages you maintain.',
     ...cleanup,
     'Clear the npm cache so the malicious tarball cannot be reinstalled offline: `npm cache clean --force`.',
