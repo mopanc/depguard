@@ -120,6 +120,8 @@
   </script>
 
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/attacks/attacks.css">
+  <script src="/attacks/attacks.js" defer></script>
   <script>
     // The skip link can get focus on refresh without a Tab press. Keep it hidden until Tab is really pressed.
     (() => {
@@ -144,7 +146,7 @@
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
     <nav class="top" id="main-nav" aria-label="Main">
       <a href="/#how" data-nav data-pt="Como funciona" data-pt-href="/pt#onde">How it works</a>
-      <a href="/attacks" data-pt-hide>Attacks</a>
+      <a href="/attacks" data-pt="Ataques" data-pt-href="/pt/attacks">Attacks</a>
       <a href="/early-warning" data-nav data-page-link="early-warning" data-pt="Alerta precoce" data-pt-href="/pt/early-warning">Early warning</a>
       <a href="/security" data-nav data-page-link="security">Security</a>
       <a href="/docs" data-nav data-page-link="docs">Docs</a>
@@ -197,6 +199,29 @@
     </div>
 
     <div class="eu-band" role="region" aria-label="depguard in numbers"><div class="in"><div><b>112,000+</b><span>known-malicious npm packages</span></div><div><b>Daily</b><span>signed database updates</span></div><div><b>0</b><span>runtime dependencies</span></div><div><b>0</b><span>telemetry, accounts or API keys</span></div></div></div>
+
+    <!-- attack-example:en -->
+    <section class="attack-example">
+      <div class="label">See how it happens</div>
+      <h2>One email poisoned software used all over the web</h2>
+      <p class="intro">This is a real case, from September 2025. No technical knowledge needed: press Play.</p>
+      <div class="player" data-scene="hijack">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;author:bad:fake email"><b>The author gets a trick email</b><p>It looks like it comes from npm, the public shop where developers get free building blocks for their software. It says the account will be locked.</p></li>
+          <li data-flow="author&gt;foe:bad:password" data-state="author:bad"><b>The author signs in on a fake page</b><p>The page belongs to the attacker, who now has the keys to the author's npm account.</p></li>
+          <li data-flow="foe&gt;npm:bad:debug 4.4.2" data-state="npm:bad"><b>A poisoned update goes out</b><p>The attacker publishes a new version under the author's real name. Nothing looks strange.</p></li>
+          <li data-flow="npm&gt;dev:bad:update" data-state="dev:bad"><b>Developers receive it</b><p>Projects around the world pick up the newest version, often without anyone choosing it.</p></li>
+          <li data-flow="dev&gt;users:bad:website" data-state="users:bad"><b>It ends up in websites</b><p>The bad code travels inside the finished website. In this case it waited for people to send cryptocurrency, and swapped the address.</p></li>
+          <li class="guard" data-flow="npm&gt;dev:stop:too new" data-state="dev:ok,users:ok"><b>depguard waits a day</b><p>A version published less than 24 hours ago is held back. This one was gone from npm the same day.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="kpis"><div><b>454,600</b><span>new malicious packages found in 2025. About one every 69 seconds.</span></div><div><b>Over 99%</b><span>of that year's malware was on npm, the shop where websites get their JavaScript parts.</span></div><div><b>1.96 million</b><span>malicious packages found since 2017.</span></div></div>
+      <p class="fine">Source: Sonatype. <a href="/attacks">Details and sources</a>.</p>
+      <p class="more"><a class="ghost" href="/attacks">See the eight kinds of attack, with real cases</a></p>
+    </section>
+    <!-- /attack-example:en -->
 
     <section id="how">
       <div class="label">What it checks</div>
@@ -1224,6 +1249,29 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <div class="eu-band" role="region" aria-label="O depguard em números"><div class="in"><div><b>112 000+</b><span>pacotes npm maliciosos conhecidos</span></div><div><b>Diária</b><span>atualização assinada da base</span></div><div><b>0</b><span>dependências em runtime</span></div><div><b>0</b><span>telemetria, contas ou chaves de API</span></div></div></div>
 
+    <!-- attack-example:pt (written by scripts/attacks-pt.mjs) -->
+    <section class="attack-example">
+      <div class="label">Vê como acontece</div>
+      <h2>Um email envenenou software usado em toda a web</h2>
+      <p class="intro">É um caso real, de setembro de 2025. Não precisas de saber nada de técnico: carrega em Ver.</p>
+      <div class="player" data-scene="hijack">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;author:bad:email falso"><b>O autor recebe um email falso</b><p>Parece vir do npm, a loja pública onde os programadores vão buscar peças gratuitas para o seu software. Diz que a conta vai ser bloqueada.</p></li>
+          <li data-flow="author&gt;foe:bad:password" data-state="author:bad"><b>O autor entra numa página falsa</b><p>A página é do atacante, que fica com as chaves da conta do autor no npm.</p></li>
+          <li data-flow="foe&gt;npm:bad:debug 4.4.2" data-state="npm:bad"><b>Sai uma atualização envenenada</b><p>O atacante publica uma versão nova com o nome verdadeiro do autor. Nada parece estranho.</p></li>
+          <li data-flow="npm&gt;dev:bad:atualização" data-state="dev:bad"><b>Os programadores recebem-na</b><p>Projetos em todo o mundo apanham a versão mais recente, muitas vezes sem ninguém a escolher.</p></li>
+          <li data-flow="dev&gt;users:bad:site" data-state="users:bad"><b>Acaba dentro dos sites</b><p>O código mau viaja dentro do site já pronto. Neste caso, esperava que alguém enviasse criptomoedas e trocava o endereço.</p></li>
+          <li class="guard" data-flow="npm&gt;dev:stop:muito recente" data-state="dev:ok,users:ok"><b>O depguard espera um dia</b><p>Uma versão publicada há menos de 24 horas fica em espera. Esta desapareceu do npm no próprio dia.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Ver</button><button type="button" data-do="prev">Anterior</button><button type="button" data-do="next">Seguinte</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="kpis"><div><b>454 600</b><span>novos pacotes maliciosos encontrados em 2025. Cerca de um a cada 69 segundos.</span></div><div><b>Mais de 99%</b><span>do malware desse ano estava no npm, a loja onde os sites vão buscar as peças de JavaScript.</span></div><div><b>1,96 milhões</b><span>de pacotes maliciosos encontrados desde 2017.</span></div></div>
+      <p class="fine">Fonte: Sonatype. <a href="/pt/attacks">Detalhes e fontes</a>.</p>
+      <p class="more"><a class="ghost" href="/pt/attacks">Vê os oito tipos de ataque, com casos reais</a></p>
+    </section>
+    <!-- /attack-example:pt -->
+
     <section id="onde">
       <div class="label">O que verifica</div>
       <h2>Três perguntas, um comando</h2>
@@ -1427,7 +1475,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <a href="https://github.com/mopanc/depguard" rel="noopener">GitHub</a>
       <a href="https://www.npmjs.com/package/depguard-cli" rel="noopener">npm</a>
       <a href="/docs" data-nav>Docs</a>
-      <a href="/attacks">Attacks</a>
+      <a href="/attacks" data-pt="Ataques" data-pt-href="/pt/attacks">Attacks</a>
       <a href="/early-warning" data-nav data-pt="Alerta precoce" data-pt-href="/pt/early-warning">Early warning</a>
       <a href="/ranking" data-nav>Ranking</a>
       <a href="/security" data-nav>Security</a>

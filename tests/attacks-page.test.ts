@@ -13,4 +13,10 @@ describe('attack pages', () => {
       assert.deepEqual(listed.filter(m => !isVersionCompromised(m[1], m[2])).map(m => m[0]), [])
     })
   }
+
+  it('the Portuguese pages and home example match the English ones, with nothing left to translate', async () => {
+    const { build, outdated } = await import(new URL('../scripts/attacks-pt.mjs', import.meta.url).href)
+    const { out, problems } = build()
+    assert.deepEqual([...problems, ...outdated(out)], [])
+  })
 })

@@ -29,6 +29,15 @@
     interview: { foe: ['foe', 'Fake recruiter', 0, 1], repo: ['folder', 'Test project', 1.5, 0], dev: ['laptop', 'You', 3, 1] },
     aitool: { foe: ['foe', 'Attacker', 0, .5], npm: ['shop', 'npm', 1, .5], ai: ['robot', 'AI assistant', 2, .5], inbox: ['mail', 'Your customer', 3, 0], copy: ['foe', 'Secret copy', 3, 1] },
   }
+  SCENES.invisible = { foe: ['foe', 'Attacker', 0, .5], code: ['folder', 'Program code', 1, .5], rev: ['person', 'Reviewer', 2, 0], dev: ['laptop', 'Your computer', 2, 1], keys: ['key', 'Your passwords', 3, 1] }
+  const PT = {
+    Attacker: 'Atacante', Author: 'Autor', Developer: 'Programador', 'Website visitors': 'Visitantes do site', 'Developer A': 'Programador A', 'Developer B': 'Programador B',
+    'Public page': 'Página pública', 'And so on': 'E assim por diante', 'Your computer': 'O teu computador', 'Your passwords': 'As tuas passwords', You: 'Tu', 'Helpful stranger': 'Desconhecido',
+    'Wallet app': 'App de carteira', 'Wallet owners': 'Donos das carteiras', 'Fake recruiter': 'Falso recrutador', 'Test project': 'Projeto de teste', 'AI assistant': 'Assistente de IA',
+    'Your customer': 'O teu cliente', 'Secret copy': 'Cópia secreta', 'Program code': 'Código', Reviewer: 'Revisor',
+    Play: 'Ver', Pause: 'Pausa', 'Play again': 'Ver outra vez', Copied: 'Copiado', 'Copy command': 'Copiar comando', 'Select and copy': 'Seleciona e copia',
+  }
+  const say = (node, text) => node.closest('[lang]').lang.startsWith('pt') && PT[text] || text
   const NS = 'http://www.w3.org/2000/svg'
   const el = (name, attrs, parent, text) => {
     const n = document.createElementNS(NS, name)
@@ -98,9 +107,11 @@
         const g = el('g', { class: `node ${icon === 'foe' ? 'foe' : state[id] || ''}`, transform: `translate(${x} ${y})` }, nodes)
         el('rect', { class: 'plate', x: -R, y: -R, width: R * 2, height: R * 2, rx: 16 }, g)
         el('path', { class: 'ic', d: ICONS[icon] }, g)
-        el('text', { y: R + 21 }, g, label)
+        el('text', { y: R + 21 }, g, say(root, label))
       }
       steps.forEach((s, i) => s.classList.toggle('on', i === at))
+      // Hidden steps do not count, so start the numbering at the current one.
+      steps[0].parentNode.style.counterReset = `s ${at}`
       ;[...dots.children].forEach((d, i) => d.classList.toggle('done', i <= at))
       prev.disabled = at === 0
       next.disabled = at === steps.length - 1
@@ -125,14 +136,14 @@
       el('path', { class: `edge ${stopAt === b ? cls : ''}`, d: `M${h[0] + n[0]},${h[1] + n[1]}L${b}L${h[0] - n[0]},${h[1] - n[1]}` }, g)
       return [a, b]
     }
-    const stop = () => { clearInterval(timer); timer = null; play.textContent = at === steps.length - 1 ? 'Play again' : 'Play' }
+    const stop = () => { clearInterval(timer); timer = null; play.textContent = say(root, at === steps.length - 1 ? 'Play again' : 'Play') }
     const go = i => { at = Math.max(0, Math.min(steps.length - 1, i)); draw() }
     prev.addEventListener('click', () => { go(at - 1); stop() })
     next.addEventListener('click', () => { go(at + 1); stop() })
     play.addEventListener('click', () => {
       if (timer) return stop()
       if (at === steps.length - 1) go(0)
-      play.textContent = 'Pause'
+      play.textContent = say(root, 'Pause')
       timer = setInterval(() => { go(at + 1); if (at === steps.length - 1) stop() }, 5500)
     })
     narrow.addEventListener('change', draw)
@@ -186,9 +197,11 @@
     b.textContent = on ? b.dataset.off : b.dataset.on
     document.querySelectorAll(`[data-swap-in="${b.dataset.toggle}"]`).forEach(x => { x.innerHTML = on ? x.dataset.b : x.dataset.a })
   }))
+  // The home page has its own copy buttons and menu.
+  if (document.querySelector('[data-page]')) return
   document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied' } catch { b.textContent = 'Select and copy' }
-    setTimeout(() => { b.textContent = 'Copy command' }, 1600)
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = say(b, 'Copied') } catch { b.textContent = say(b, 'Select and copy') }
+    setTimeout(() => { b.textContent = say(b, 'Copy command') }, 1600)
   }))
   const menu = document.querySelector('.menu-btn'), nav = document.getElementById('main-nav')
   menu?.addEventListener('click', () => menu.setAttribute('aria-expanded', String(nav.classList.toggle('open'))))

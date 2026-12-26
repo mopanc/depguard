@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Attacks, explained for everyone:** [depguard.dev/attacks](https://depguard.dev/attacks) shows seven ways npm attacks work, step by step, each with a real case, its sources, and what depguard does and does not do about it. [The chalk and debug case](https://depguard.dev/attacks/chalk-debug) is told hour by hour.
+- **Code pushed out of sight.** The comparison with the previous release now reports code placed after 200 or more spaces on the same line, which editors and code review do not show. On 101,533 files of real packages it matches nothing.
+- **Attacks, explained for everyone:** [depguard.dev/attacks](https://depguard.dev/attacks) shows eight ways npm attacks work, step by step, each with a real case, its sources, and what depguard does and does not do about it. In English and [Portuguese](https://depguard.dev/pt/attacks). The home page shows one of them, with the size of the problem in numbers. [The chalk and debug case](https://depguard.dev/attacks/chalk-debug) is told hour by hour.
 
 ### Fixed
 - **`postmark-mcp` is now recognised as malicious from version 1.0.16** (OSV MAL-2025-47604). It was missing because the GitHub Advisory Database has no entry for it.
