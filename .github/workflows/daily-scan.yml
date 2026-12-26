@@ -15,7 +15,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           # PAT for an admin user — main is protected and the default GITHUB_TOKEN
           # cannot bypass the "require pull request" rule. Admins can (enforce_admins
@@ -24,7 +24,7 @@ jobs:
           # Full history and tags: the signed update diffs against each recent release.
           fetch-depth: 0
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
 
