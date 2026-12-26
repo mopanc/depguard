@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/bin/sh -c 'i=$(cat); case \"$i\" in *npm*|*npx*|*yarn*|*bun*) printf \"%s\" \"$i\" | npx -y depguard-cli@1.23.0 hook ;; esac'",
+            "command": "/bin/sh -c 'i=$(cat); case \"$i\" in *npm*|*npx*|*yarn*|*bun*) printf \"%s\" \"$i\" | npx -y depguard-cli@1.24.0 hook ;; esac'",
             "timeout": 60
           }
         ]
