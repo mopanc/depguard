@@ -9,6 +9,7 @@
  * Zero dependencies — implements the MCP subset needed for tool serving.
  */
 
+import { statSync } from 'node:fs'
 import { cleanupDiskCache } from './disk-cache.js'
 import { audit } from './audit.js'
 import { auditBulk, auditProject } from './bulk.js'
@@ -23,6 +24,8 @@ import { review } from './review.js'
 import { generateSBOM } from './sbom.js'
 import { auditWorkspace } from './workspace-audit.js'
 import { scanExposure } from './exposure.js'
+import { analyzeReach } from './reach.js'
+import { reachForModel } from './reach-text.js'
 import { auditMcpServers } from './mcp-audit.js'
 import { scoreFromReport } from './scorer.js'
 import { calculateSavings } from './tokens.js'
@@ -47,11 +50,11 @@ export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11
 export const SERVER_INSTRUCTIONS = [
   'Call depguard_guard before installing any npm package; on warn or block, tell the user first.',
   'All tools are read-only.',
-  'Also callable, unlisted to save context: depguard_audit, depguard_remediate, depguard_audit_deep, depguard_sweep, depguard_review, depguard_score, depguard_verify, depguard_search, depguard_audit_bulk, depguard_sbom (all take name or path).',
+  'Also callable, unlisted to save context: depguard_audit, depguard_remediate, depguard_audit_deep, depguard_sweep, depguard_review, depguard_score, depguard_verify, depguard_search, depguard_audit_bulk, depguard_sbom, depguard_reach (all take name or path).',
 ].join('\n')
 
 /** Tools that only read the local disk (no network). */
-const LOCAL_TOOLS = new Set(['depguard_review', 'depguard_sweep', 'depguard_audit_workspace', 'depguard_exposure'])
+const LOCAL_TOOLS = new Set(['depguard_review', 'depguard_sweep', 'depguard_audit_workspace', 'depguard_exposure', 'depguard_reach'])
 // depguard_mcp_audit reads local configs but also asks npm and the MCP Registry: open-world.
 
 const TOOL_TITLES: Record<string, string> = {
@@ -70,6 +73,7 @@ const TOOL_TITLES: Record<string, string> = {
   depguard_sbom: 'Generate a CycloneDX SBOM',
   depguard_audit_workspace: 'Check a cloned repo before opening it',
   depguard_exposure: 'Was this machine hit?',
+  depguard_reach: 'Where would a hijacked package run?',
   depguard_mcp_audit: 'Check the MCP servers on this machine',
 }
 
@@ -149,6 +153,15 @@ const TOOLS = [
     },
   },
   // --- listed only with --all-tools (always callable) ---
+  {
+    name: 'depguard_reach',
+    description: 'If a release of this package were hijacked, where would it run (install, tools, app, browser) and which kinds of secret could it read there? Without name: the whole project.',
+    inputSchema: {
+      type: 'object' as const,
+      properties: { path: { type: 'string', description: 'Absolute project root' }, name: { type: 'string', description: 'Package, optionally @version' } },
+      required: ['path'],
+    },
+  },
   {
     name: 'depguard_review',
     description: 'After code changes: finds leftovers such as console.log, empty catch, broken imports, bare TODOs, orphan files.',
@@ -716,6 +729,14 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
               ...(typeof args.maxDepth === 'number' ? { maxDepth: args.maxDepth } : {}),
             })
             return success(req.id, toolResult('depguard_exposure', result))
+          }
+
+          case 'depguard_reach': {
+            const projectPath = args.path as string
+            if (!projectPath) return error(req.id, -32602, 'path is required')
+            if (!statSync(projectPath, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`No such folder: ${projectPath}`)
+            const result = analyzeReach(projectPath, typeof args.name === 'string' && args.name ? { package: args.name } : {})
+            return success(req.id, toolResult('depguard_reach', reachForModel(result)))
           }
 
           case 'depguard_mcp_audit': {

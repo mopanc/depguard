@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **`depguard reach [package] [path]`:** if a release of this package were hijacked, where would it run and what could it read? It shows whether it would run at install, in build and test tools, in the application or in the browsers of its users, with the import path that leads there, and the secrets in reach by name and kind. No secret value is reported, nothing is fetched and nothing is changed. A package with no import path found is said to be unknown, never safe. `--json` for scripts; `analyzeReach` in the API.
+- **MCP tool `depguard_reach`:** the same answer for an AI agent, with kinds and counts of secrets instead of variable names. It is callable but not listed by default, so the context cost stays the same: 17 tools, 6 listed.
 - **`exposure` says when, where and what to rotate.** For each malicious version it now shows since when it is on disk and where it could run in that project, and lists the credentials that exist on the machine in the order to replace them. Through the MCP server, the answer has kinds and counts, not variable names.
 
 ### Changed

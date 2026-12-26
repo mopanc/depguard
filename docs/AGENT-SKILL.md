@@ -8,7 +8,7 @@
 
 depguard is an MCP server for npm security. It answers whether a machine was hit by known npm malware (112,000+ known-malicious packages, updated daily), checks the MCP servers your AI tools start, and checks packages before they are installed: vulnerabilities, supply-chain signals, license compliance, maintenance health and quality. It also generates CycloneDX 1.6 SBOMs.
 
-It has 16 tools. Six are listed by default to keep the context small: `depguard_guard`, `depguard_should_use`, `depguard_audit_project`, `depguard_audit_workspace`, `depguard_exposure` and `depguard_mcp_audit`. The other ten are callable by name, or listed when the server starts with `--mcp --all-tools`.
+It has 17 tools. Six are listed by default to keep the context small: `depguard_guard`, `depguard_should_use`, `depguard_audit_project`, `depguard_audit_workspace`, `depguard_exposure` and `depguard_mcp_audit`. The other eleven are callable by name, or listed when the server starts with `--mcp --all-tools`.
 
 ## When to use depguard
 
@@ -41,6 +41,12 @@ Call this when the user asks whether they were affected by an npm attack. It mat
 ### `depguard_mcp_audit`: are the MCP servers safe?
 
 Call this when the user adds an MCP server or asks whether their AI tools are safe. It reads the MCP configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI and reports malware, the wrong package, unpinned versions, plain-text keys and plain HTTP, each with the exact fix.
+
+### `depguard_reach`: what could a hijacked package reach?
+
+Call this when the user asks what a compromised dependency could touch in a project. It says where the package would run (install, tools, app, browser), the import path that leads there, and the kinds of secret in reach. It is a hypothesis: never present it as a problem with the package, and never read "no import path found" as safe.
+
+**Input:** `{ "path": "/abs/project", "name": "chalk" }` (without `name`, the whole project)
 
 ### 1. `depguard_should_use` — Primary tool. Start here.
 
@@ -124,6 +130,7 @@ Call this when the user asks for an SBOM, a Software Bill of Materials, a Cyclon
 |-----------|-------------|
 | "Was I hit by this npm attack?" | `depguard_exposure` |
 | "Are my MCP servers safe?" | `depguard_mcp_audit` |
+| "If this package were hijacked, what could it reach?" | `depguard_reach` |
 | "I need X functionality" | `depguard_should_use` |
 | "Install package Y" | `depguard_guard` |
 | "I just cloned a repo, safe to open?" | `depguard_audit_workspace` |

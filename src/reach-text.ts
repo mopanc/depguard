@@ -87,6 +87,19 @@ export function formatReach(r: ReachReport): string {
 }
 
 /**
+ * The report for an AI model: where it would run and the import paths, with secrets as kinds and
+ * counts per file. The names of variables stay on the machine.
+ */
+export function reachForModel(r: ReachReport) {
+  const files = [...new Set(r.secrets.map(s => s.file))]
+  return {
+    ...r,
+    secrets: files.map(file => ({ file, kinds: kindCounts(r.secrets.filter(s => s.file === file)) })),
+    note: 'A hypothesis, not a finding: what a hijacked release would get. It says nothing about the package itself. An empty runsIn means no import path was found, not that the package is unreachable.',
+  }
+}
+
+/**
  * Credentials to replace after an incident, in order: first what lets the attack spread to
  * others, then cloud, money and data. Only what exists here is listed. With `names` false the
  * variable names stay out, for answers that go to an AI model.

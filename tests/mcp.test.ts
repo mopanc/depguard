@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -95,9 +95,9 @@ describe('mcp server', () => {
     assert.equal(guard?.annotations?.openWorldHint, true)
   })
 
-  it('lists all 16 tools with --all-tools', async () => {
+  it('lists all 17 tools with --all-tools', async () => {
     const [res] = await session([{ jsonrpc: '2.0', id: 3, method: 'tools/list' }], 1, ['--all-tools'])
-    assert.equal((res.result?.tools as unknown[]).length, 16)
+    assert.equal((res.result?.tools as unknown[]).length, 17)
   })
 
   it('still runs a tool that is not listed', async () => {
@@ -109,6 +109,29 @@ describe('mcp server', () => {
       }], 1)
       assert.equal(res.error, undefined)
       assert.ok(res.result?.content)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('reach: where a package would run, with kinds of secret but no variable names', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-mcp-reach-'))
+    try {
+      mkdirSync(join(dir, 'node_modules', 'a'), { recursive: true })
+      writeFileSync(join(dir, 'package.json'), '{"name":"app","dependencies":{"a":"1.0.0"}}')
+      writeFileSync(join(dir, 'node_modules', 'a', 'package.json'), '{"name":"a","version":"1.0.0"}')
+      writeFileSync(join(dir, 'index.js'), "require('a')")
+      writeFileSync(join(dir, '.env'), 'STRIPE_SECRET_KEY=bait-value-1234567890\n')
+      const call = (id: number, args: object) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'depguard_reach', arguments: args } })
+      const res = await session([call(1, { path: dir, name: 'a' }), call(2, { path: join(dir, 'nope') }), call(3, {})], 3)
+      const byId = (id: number) => res.find(r => r.id === id)
+      const text = (byId(1)?.result?.content as Array<{ text: string }>)[0].text
+      const body = JSON.parse(text) as { query: { matches: Array<{ runsIn: unknown }> }; secrets: unknown }
+      assert.deepEqual(body.query.matches[0].runsIn, [{ context: 'app', path: ['index.js', 'a'] }])
+      assert.deepEqual(body.secrets, [{ file: '.env', kinds: 'payment (1)' }])
+      assert.doesNotMatch(text, /STRIPE_SECRET_KEY|bait-value/)
+      assert.equal(byId(2)?.result?.isError, true)
+      assert.equal(byId(3)?.error?.code, -32602)
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
