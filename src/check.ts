@@ -292,7 +292,7 @@ function checkPrivateNames(dir: string, home: string, lock: string | null): Chec
   for (const m of text.matchAll(/"?resolved"?:?\s+"https?:\/\/([^/"]+)\/([^"#]{1,500})/g)) {
     const host = m[1].replace(/^.*@/, '').toLowerCase()
     if (PUBLIC_HOSTS.has(host)) { fromNpm++; continue }
-    const name = /(?:^|\/)(@[\w.-]+(?:\/|%2f)[\w.-]+|[\w.-]+)\/-\//i.exec(m[2])?.[1].replace(/%2f/i, '/')
+    const name = /(?:^|\/)(@[\w.-]+(?:\/|%2f)[\w.-]+|[\w.-]+)\/-\//i.exec(m[2])?.[1].replace(/%2f/gi, '/')
     if (name) from.set(name, host)
   }
   // Everything from one other host is a mirror of npm, where private names cannot be told apart.
