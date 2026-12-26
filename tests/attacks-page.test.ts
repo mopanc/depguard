@@ -6,7 +6,7 @@ import { isVersionCompromised } from '../src/advisory-db.js'
 // The public case pages promise that `exposure` finds every version they list.
 describe('attack pages', () => {
   const dir = new URL('../docs/attacks/', import.meta.url)
-  for (const file of readdirSync(dir).filter(f => f.endsWith('.html') && f !== 'index.html')) {
+  for (const file of readdirSync(dir).filter(f => f.endsWith('.html'))) {
     it(`${file}: every version listed is in the database`, () => {
       const listed = [...readFileSync(new URL(file, dir), 'utf8').matchAll(/<li><code>([^<]+)@([^<@]+)<\/code>/g)]
       assert.ok(listed.length > 0)

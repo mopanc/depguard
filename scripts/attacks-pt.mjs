@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes the Portuguese version of the attack pages (docs/pt/attacks/) from the English ones
- * (docs/attacks/), with the sentences below, and the Portuguese copy of the example on the home page.
+ * Writes the Portuguese version of the attack pages (docs/pt/) from the English ones
+ * (docs/attacks.html and docs/attacks/), with the sentences below, and the Portuguese copy of the example on the home page.
  * The English text is the source: change it first.
  *
  *   node scripts/attacks-pt.mjs           write the files
@@ -14,7 +14,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const docs = join(dirname(fileURLToPath(import.meta.url)), '..', 'docs')
-const PAGES = ['index.html', 'chalk-debug.html']
+// attacks.html and not attacks/index.html: Netlify would redirect /attacks to /attacks/.
+const PAGES = ['attacks.html', 'attacks/chalk-debug.html']
 
 const T = [
   // Shared
@@ -326,15 +327,15 @@ export function build() {
     for (const t of texts(pt)) if (before.has(t) && !SAME.has(t) && / /.test(t) && !/^\d+ h \d+ min$/.test(t)) problems.push(`${name}: no translation for "${t.slice(0, 90)}"`)
   }
   for (const page of PAGES) {
-    const en = readFileSync(join(docs, 'attacks', page), 'utf8')
-    const path = page === 'index.html' ? '/attacks' : `/attacks/${page.replace('.html', '')}`
+    const en = readFileSync(join(docs, page), 'utf8')
+    const path = `/${page.replace('.html', '')}`
     const pt = translate(en, used)
       .replace('<html lang="en">', '<html lang="pt-PT">')
       .replace(`rel="canonical" href="https://depguard.dev${path}"`, `rel="canonical" href="https://depguard.dev/pt${path}"`)
       .replace(`property="og:url" content="https://depguard.dev${path}"`, `property="og:url" content="https://depguard.dev/pt${path}"`)
       .replace(`href="/pt${path}" hreflang="pt-PT" lang="pt-PT" aria-label="Ler em português">PT<`, `href="${path}" hreflang="en" lang="en" aria-label="Read in English">EN<`)
     untranslated(page, en, pt)
-    out[join('pt', 'attacks', page)] = pt
+    out[join('pt', page)] = pt
   }
   const home = readFileSync(join(docs, 'index.html'), 'utf8')
   const example = /<!-- attack-example:en -->\n([\s\S]*?) *<!-- \/attack-example:en -->/.exec(home)[1]
