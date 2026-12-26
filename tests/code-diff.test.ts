@@ -17,6 +17,26 @@ describe('diffEntries', () => {
     assert.equal(r.injectedLines[0].file, 'index.js')
   })
 
+  it('invisible characters: flags the decoder and the line nobody can see (technique published by Aikido, harmless code)', () => {
+    const code = 'console.log("harmless");'.repeat(50)
+    const hidden = [...Buffer.from(code)].map(b => String.fromCodePoint(b < 16 ? 0xFE00 + b : 0xE0100 + b - 16)).join('')
+    const line = 'eval(Buffer.from(s(`' + hidden + "`)).toString('utf-8'));"
+    const r = diffEntries([e('index.js', SRC)], [e('index.js', SRC + '\n' + line)])
+    assert.equal(r.injectedLines.length, 1)
+    assert.ok(r.newFindings.some(f => f.severity === 'critical'))
+  })
+
+  it('code pushed out of sight by spaces', () => {
+    const push = (code: string, n = 400) => SRC + '\nexport const z = 1' + ' '.repeat(n) + code
+    const [line] = diffEntries([e('index.js', SRC)], [e('index.js', push('; require("x").run()'))]).injectedLines
+    assert.equal(line.hiddenAfter, 400)
+    assert.match(line.preview, /^; require/)
+    // Already there before, a normal gap, or a long run of spaces inside a string: not a signal.
+    assert.equal(diffEntries([e('index.js', push('; a.b()'))], [e('index.js', push('; a.c()'))]).injectedLines.length, 0)
+    assert.equal(diffEntries([e('index.js', SRC)], [e('index.js', push('; a.b()', 60))]).injectedLines.length, 0)
+    assert.equal(diffEntries([e('index.js', SRC)], [e('index.js', SRC + "\nparse('1" + ' '.repeat(400) + "', 'RU').to.equal(1)")]).injectedLines.length, 0)
+  })
+
   it('flags a dangerous pattern that the previous version never had', () => {
     const r = diffEntries([e('index.js', SRC)], [e('index.js', SRC + '\n' + ENV_EXFIL)])
     assert.ok(r.newFindings.some(f => /environment/i.test(f.title)), JSON.stringify(r.newFindings.map(f => f.title)))
