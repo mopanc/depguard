@@ -13,11 +13,16 @@ interface SemVer {
   major: number
   minor: number
   patch: number
+  /** What follows the hyphen: 'beta.1' in 1.2.3-beta.1. Empty for a release. */
+  pre: string
 }
 
 function parse(version: string): SemVer | null {
   // Strip leading 'v' and any pre-release/build suffix
-  const clean = version.replace(/^v/, '').replace(/[-+].*$/, '').trim()
+  const [full] = version.trim().replace(/^v/, '').split('+')
+  const dash = full.indexOf('-')
+  const clean = (dash < 0 ? full : full.slice(0, dash)).trim()
+  const pre = dash < 0 ? '' : full.slice(dash + 1).trim()
   const parts = clean.split('.')
   if (parts.length < 2) return null
 
@@ -26,7 +31,7 @@ function parse(version: string): SemVer | null {
   const patch = parts.length >= 3 ? parseInt(parts[2], 10) : 0
 
   if (isNaN(major) || isNaN(minor) || isNaN(patch)) return null
-  return { major, minor, patch }
+  return { major, minor, patch, pre }
 }
 
 function compare(a: SemVer, b: SemVer): number {
@@ -35,15 +40,35 @@ function compare(a: SemVer, b: SemVer): number {
   return a.patch - b.patch
 }
 
+/** Prerelease order from the semver specification. A release comes after its prereleases. */
+function comparePre(a: string, b: string): number {
+  if (a === b) return 0
+  if (!a || !b) return a ? -1 : 1
+  const x = a.split('.'), y = b.split('.')
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if (x[i] === undefined) return -1
+    if (y[i] === undefined) return 1
+    if (x[i] === y[i]) continue
+    const nx = /^\d+$/.test(x[i]), ny = /^\d+$/.test(y[i])
+    if (nx && ny) return Number(x[i]) - Number(y[i])
+    if (nx !== ny) return nx ? -1 : 1
+    return x[i] < y[i] ? -1 : 1
+  }
+  return 0
+}
+
 function matchComparator(version: SemVer, op: string, target: SemVer): boolean {
-  const cmp = compare(version, target)
+  // 1.2.3-beta.1 and 1.2.3 are different releases: an exact match needs both parts.
+  const same = compare(version, target) === 0
+  if (op === '=') return same && version.pre === target.pre
+  // Prerelease order matters only next to a bound that names one.
+  const cmp = same && target.pre ? comparePre(version.pre, target.pre) : compare(version, target)
   switch (op) {
     case '<': return cmp < 0
     case '<=': return cmp <= 0
     case '>': return cmp > 0
     case '>=': return cmp >= 0
-    case '=': return cmp === 0
-    default: return cmp === 0
+    default: return false
   }
 }
 
@@ -75,7 +100,7 @@ export function matchesCompromisedRange(version: string, range: string): boolean
     const exacts = r.split(',').map(s => s.trim())
     return exacts.some(e => {
       const t = parse(e)
-      return t !== null && compare(ver, t) === 0
+      return t !== null && matchComparator(ver, '=', t)
     })
   }
 
@@ -103,7 +128,7 @@ function matchesCompromisedAndClause(ver: SemVer, clause: string): boolean {
     // No operator → treat as exact version match
     const target = parse(part)
     if (!target) return false  // FP-averse
-    if (compare(ver, target) !== 0) return false
+    if (!matchComparator(ver, '=', target)) return false
     usableComparators++
   }
   return usableComparators > 0  // FP-averse: empty clause → don't flag

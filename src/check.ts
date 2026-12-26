@@ -251,8 +251,8 @@ function checkCi(dir: string, pm: PackageManager): CheckItem {
     for (const cmd of runCommands(read(join(wfDir, f)) ?? '')) {
       for (const part of cmd.split(/&&|\|\||;/).map(s => s.trim())) {
         // A bare `npm install` / `npm i` (flags only) resolves versions anew; `npm install -g x` installs a tool.
-        if (/^npm\s+(?:install|i)(?:\s+--?[\w-]+(?:=\S+)?)*$/.test(part) && !/\s(?:-g|--global)\b/.test(part)) { loose.push(`${f}: ${part}`); installs++ }
-        else if (pm === 'yarn-classic' && /^yarn(?:\s+install)?(?:\s+--?[\w-]+(?:=\S+)?)*$/.test(part) && !/--frozen-lockfile|--immutable/.test(part)) { loose.push(`${f}: ${part}`); installs++ }
+        if (/^npm\s+(?:install|i)(?:\s+-[\w-]+(?:=\S+)?)*$/.test(part) && !/\s(?:-g|--global)\b/.test(part)) { loose.push(`${f}: ${part}`); installs++ }
+        else if (pm === 'yarn-classic' && /^yarn(?:\s+install)?(?:\s+-[\w-]+(?:=\S+)?)*$/.test(part) && !/--frozen-lockfile|--immutable/.test(part)) { loose.push(`${f}: ${part}`); installs++ }
         else if (/^(?:npm\s+ci|pnpm\s+(?:install|i)|yarn(?:\s+install)?|bun\s+(?:install|i))\b/.test(part)) installs++
       }
     }

@@ -718,10 +718,11 @@ function extractXmlOption(xml: string, optionName: string): string {
 
 function decodeXmlEntities(s: string): string {
   return s
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
+    // Last, so that &amp;lt; becomes &lt; and is not decoded twice.
+    .replace(/&amp;/g, '&')
     .replace(/&apos;/g, "'")
 }
 

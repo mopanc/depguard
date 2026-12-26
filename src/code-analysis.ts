@@ -12,6 +12,7 @@
  * Zero dependencies — only Node.js built-ins.
  */
 
+import { hostIn, inOrder, urlHost, type Matcher } from './text-match.js'
 import { gunzipSync } from 'node:zlib'
 import type { FetchFn, SecurityFinding, CodeAnalysis } from './types.js'
 
@@ -34,7 +35,8 @@ function stripComments(source: string): string {
   let result = source.replace(/\/\*[\s\S]*?\*\//g, '')
   // Remove line comments (// ...) but preserve URLs in strings
   // Only strip if // is not inside a quoted string
-  result = result.replace(/^(\s*)\/\/.*$/gm, '$1')
+  // Spaces and tabs only: \s would also take the blank lines above, again from each of them.
+  result = result.replace(/^([ \t]*)\/\/.*$/gm, '$1')
   return result
 }
 
@@ -64,7 +66,7 @@ function isInsideDescriptionString(source: string, matchIndex: number): boolean 
 // ========================
 
 interface CodePattern {
-  regex: RegExp
+  regex: RegExp | Matcher
   severity: SecurityFinding['severity']
   category: SecurityFinding['category']
   title: string
@@ -196,7 +198,7 @@ const CODE_PATTERNS: CodePattern[] = [
 
   // === Child process / shell execution ===
   {
-    regex: new RegExp(`${_cp}.*?exec(?:Sync)?\\s*\\(`),
+    regex: inOrder(new RegExp(_cp), /exec(?:Sync)?\s*\(/),
     severity: 'high',
     category: 'code-execution',
     title: `Shell command execution via ${_cp}`,
@@ -204,7 +206,7 @@ const CODE_PATTERNS: CodePattern[] = [
     recommendation: 'Check what commands are being executed. Fixed commands for build purposes may be acceptable. Dynamic commands constructed from external input are dangerous.',
   },
   {
-    regex: new RegExp(`${_cp}.*?spawn\\s*\\(\\s*['"](?:bash|sh|cmd|powershell|pwsh)['"]`),
+    regex: inOrder(new RegExp(_cp), /spawn\s*\(\s*['"](?:bash|sh|cmd|powershell|pwsh)['"]/),
     severity: 'high',
     category: 'code-execution',
     title: 'Spawning a shell interpreter',
@@ -590,7 +592,7 @@ export function scanEntries(entries: TarEntry[], description: string, keywords: 
       while ((urlMatch = urlRegex.exec(line)) !== null) {
         const url = urlMatch[0]
         // Check if it's a safe/known domain
-        const isSafe = safeUrlDomains.some(domain => url.includes(domain))
+        const isSafe = safeUrlDomains.some(domain => hostIn(urlHost(url), domain))
         if (isSafe) continue
 
         // Check if it looks like an active fetch/request (not just a reference)

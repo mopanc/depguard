@@ -40,7 +40,7 @@ export interface ReleaseAge {
 export function parseMinAge(value: string | number | undefined | null): number | null {
   if (value === undefined || value === null || value === '') return null
   if (typeof value === 'number') return Number.isFinite(value) && value >= 0 ? value : null
-  const m = /^\s*(\d+(?:\.\d+)?)\s*([mhd]?)\s*$/i.exec(value)
+  const m = /^(\d+(?:\.\d+)?)\s*([mhd]?)$/i.exec(value.trim())
   if (!m) return null
   const n = parseFloat(m[1])
   const unit = m[2].toLowerCase()
