@@ -60,6 +60,17 @@ jobs:
         with:
           fetch-depth: 0
       - run: node scripts/sync-plugin.mjs --check
+      # npm accepts a release and then processes it for some minutes. The plugin pins
+      # this exact version, so moving the branch earlier would leave its hook and MCP
+      # server pointing at a version nobody can install.
+      - name: Wait until npm serves this version
+        run: |
+          for _ in $(seq 90); do
+            if curl -fsS "https://registry.npmjs.org/depguard-cli/${GITHUB_REF_NAME#v}" -o /dev/null; then exit 0; fi
+            sleep 20
+          done
+          echo "::error::npm does not serve ${GITHUB_REF_NAME#v} after 30 minutes. Re-run this job once it does."
+          exit 1
       - name: Commit the plugin for this release to the plugin branch
         run: |
           git config user.name "depguard-bot"
