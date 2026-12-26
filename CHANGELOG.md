@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Hijacked versions that GitHub does not list are now recognised.** The database came only from the GitHub Advisory Database. OSV lists 8,255 more malicious versions that npm has removed, among them `posthog-js@1.297.3`, three versions of `posthog-node`, eight of `nx` and two of `node-ipc`. Until now `exposure` answered CLEAN for them. If you use any of these packages, run `npx depguard-cli@latest exposure` again.
+- **OSV is now read every day**, with strict rules: only records that name exact versions, only versions npm no longer serves, never a withdrawn record. A listed version that can still be installed waits and is looked at again the next day.
+- **The Claude Code plugin is updated only once npm serves the new version.** For a few minutes after 1.24.0 it pointed at a version that could not be installed yet.
+
 ## [1.24.0] - 2026-12-26
 
 ### Added

@@ -41,6 +41,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # GitHub does not list every hijack (posthog-js, November 2025). OSV does.
+      # If OSV or npm cannot be reached, the day goes on with GitHub's data and
+      # the next run reads what this one missed.
+      - name: Add malicious versions only OSV lists
+        run: npx tsx scripts/refresh-osv.ts
+        continue-on-error: true
+        timeout-minutes: 20
+
       # A refreshed database must never flag known-clean versions or the most
       # popular packages at their current version. Failing here stops the job
       # before the commit step, so a database with a false positive never
@@ -64,7 +72,7 @@ jobs:
         run: |
           git config user.name "depguard-bot"
           git config user.email "depguard-bot@users.noreply.github.com"
-          git add src/data/advisory-db.json docs/data/daily-scan.json .github/state/daily-scan-state.json
+          git add src/data/advisory-db.json docs/data/daily-scan.json .github/state/daily-scan-state.json .github/state/osv-waiting.json
           git diff --staged --quiet || git commit -m "data: daily security scan $(date -u +%Y-%m-%d)"
           git push
 
