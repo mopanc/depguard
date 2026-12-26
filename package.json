@@ -1,6 +1,6 @@
 {
   "name": "depguard-cli",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "mcpName": "io.github.mopanc/depguard",
   "description": "Was my machine hit by an npm supply-chain attack? Scans every lock file, global install and the npm cache against 117,000+ known-malicious npm packages, with signed daily updates. Checks the MCP servers your AI tools start and every install in Claude Code (plugin or hook). Before you open a repo: what it makes your editor or AI agent run, and hidden instructions. Plus vulnerability audit, SBOM and SARIF. MCP server with 17 tools, zero dependencies, no telemetry.",
   "author": "Jorge Morais",
@@ -63,7 +63,11 @@
     "claude",
     "cursor",
     "vscode",
-    "fake-interview", "prompt-injection", "agent-security", "slopsquatting", "dependency-confusion",
+    "fake-interview",
+    "prompt-injection",
+    "agent-security",
+    "slopsquatting",
+    "dependency-confusion",
     "dependency",
     "license"
   ],

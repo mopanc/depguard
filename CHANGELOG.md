@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-26
+
 ### Added
 - **`audit-workspace` reads what a repository makes AI agents do.** Hooks, helper commands and MCP servers for Claude Code, Cursor, Codex, Gemini CLI, GitHub Copilot, VS Code, Windsurf and Devin, in the repository and its subfolders, and the script each hook runs. It also reports settings that send your conversations to another address or approve every command. With `claude -p`, a repository's hooks and MCP servers run without asking. The rules were tuned on 551 public repositories and then measured on 330 others: no HIGH, and WARN in 16.
 - **Text hidden from people** in the files agents obey (`CLAUDE.md`, `AGENTS.md`, rules, skills) and in package code: invisible Unicode characters, shown decoded. No match in 605 published packages. Visible sentences are never judged.
