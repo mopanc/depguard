@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-25",
+  "version": "2026-12-26",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -365055,6 +365055,20 @@
           "date": "2026-09-02",
           "cve": "GHSA-pcr5-7chx-cphr",
           "description": "Malicious code in awake_tiger_z3n (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "awan-baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.0 || = 1.0.2 || = 1.0.3",
+          "type": "supply-chain",
+          "date": "2026-12-25",
+          "cve": "GHSA-jp4g-3w4m-px43",
+          "description": "Malicious code in awan-baileys (npm)",
           "origin": "ghsa"
         }
       ]
@@ -1424319,6 +1424333,20 @@
         }
       ]
     },
+    "oh-my-gigabytes-win32-x64": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.4.1",
+          "type": "supply-chain",
+          "date": "2026-12-26",
+          "cve": "GHSA-4jfx-7h3v-m2v4",
+          "description": "Malware in oh-my-gigabytes-win32-x64",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "oh-my-got": {
       "compromised": true,
       "severity": "critical",
@@ -1584328,10 +1584356,10 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-25T12:13:44.426Z",
+  "lastRefresh": "2026-12-26T11:41:09.999Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-25T12:13:44.426Z",
-    "reviewed-cwe506": "2026-12-25T12:13:44.426Z"
+    "malware": "2026-12-26T11:41:09.999Z",
+    "reviewed-cwe506": "2026-12-26T11:41:09.999Z"
   },
   "importerVersion": 3
 }
