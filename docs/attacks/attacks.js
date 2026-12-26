@@ -1,0 +1,195 @@
+/* The attack diagrams. The story lives in the HTML (<ol> of steps), so it reads without JavaScript.
+   Each step may carry:  data-flow="from>to:kind:label|..."  (kind: bad, ok, stop)
+                         data-state="node:bad,node:ok"       (stays until a later step changes it) */
+(() => {
+  document.documentElement.classList.add('js')
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const narrow = matchMedia('(max-width: 640px)')
+  const R = 38
+  const ICONS = {
+    foe: 'M-15 -3H15M-9 -3L-6 -15H6L9 -3M-10 6a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 6a4 4 0 1 0 8 0a4 4 0 1 0-8 0M-2 5H2',
+    person: 'M-7 -8a7 7 0 1 0 14 0a7 7 0 1 0-14 0M-15 16c0-9 6-13 15-13s15 4 15 13',
+    people: 'M-12 -6a6 6 0 1 0 12 0a6 6 0 1 0-12 0M-18 14c0-7 5-10 12-10s12 3 12 10M5 -11a5.500 5.500 0 1 1 3 10M10 4c5 1 8 4 8 10',
+    shop: 'M-16 -8L0 -16L16 -8V9L0 17L-16 9ZM-16 -8L0 0L16 -8M0 0V17',
+    laptop: 'M-14 -13H14V7H-14ZM-19 13H19',
+    globe: 'M-16 0a16 16 0 1 0 32 0a16 16 0 1 0-32 0M-16 0H16M0 -16c9 9 9 23 0 32M0 -16c-9 9-9 23 0 32',
+    wallet: 'M-16 -9H14V13H-16ZM-16 -9L8 -15V-9M14 -2H6a4 4 0 0 0 0 8H14',
+    key: 'M-14 4a7 7 0 1 0 14 0a7 7 0 1 0-14 0M-2 0L14 -14M8 -9L13 -4M3 -4L7 0',
+    folder: 'M-16 12V-12H-5L-1 -7H16V12Z',
+    robot: 'M-13 -7H13V13H-13ZM0 -7V-15M-6 1V4M6 1V4M-5 9H5',
+    mail: 'M-16 -10H16V11H-16ZM-16 -9L0 3L16 -9',
+  }
+  // Column 0 to 3, row 0 to 1. On a phone the diagram turns on its side.
+  const SCENES = {
+    hijack: { foe: ['foe', 'Attacker', 0, 0], author: ['person', 'Author', 0, 1], npm: ['shop', 'npm', 1, .5], dev: ['laptop', 'Developer', 2, .5], users: ['people', 'Website visitors', 3, .5] },
+    worm: { foe: ['foe', 'Attacker', 0, .5], npm: ['shop', 'npm', 1, .5], a: ['laptop', 'Developer A', 2, 0], leak: ['globe', 'Public page', 3, 0], b: ['laptop', 'Developer B', 2, 1], c: ['people', 'And so on', 3, 1] },
+    install: { foe: ['foe', 'Attacker', 0, .5], npm: ['shop', 'npm', 1, .5], dev: ['laptop', 'Your computer', 2, .5], keys: ['key', 'Your passwords', 3, .5] },
+    lookalike: { dev: ['laptop', 'You', 0, .5], real: ['shop', 'cross-env', 1.5, 0], fake: ['shop', 'crossenv', 1.5, 1], foe: ['foe', 'Attacker', 3, 1] },
+    stranger: { author: ['person', 'Author', 0, 0], foe: ['foe', 'Helpful stranger', 0, 1], pkg: ['shop', 'event-stream', 1, 0], hid: ['shop', 'flatmap-stream', 1, 1], app: ['wallet', 'Wallet app', 2, .5], users: ['people', 'Wallet owners', 3, .5] },
+    interview: { foe: ['foe', 'Fake recruiter', 0, 1], repo: ['folder', 'Test project', 1.5, 0], dev: ['laptop', 'You', 3, 1] },
+    aitool: { foe: ['foe', 'Attacker', 0, .5], npm: ['shop', 'npm', 1, .5], ai: ['robot', 'AI assistant', 2, .5], inbox: ['mail', 'Your customer', 3, 0], copy: ['foe', 'Secret copy', 3, 1] },
+  }
+  const NS = 'http://www.w3.org/2000/svg'
+  const el = (name, attrs, parent, text) => {
+    const n = document.createElementNS(NS, name)
+    for (const k in attrs) n.setAttribute(k, attrs[k])
+    if (text) n.textContent = text
+    parent?.append(n)
+    return n
+  }
+
+  function player(root) {
+    const scene = SCENES[root.dataset.scene]
+    const steps = [...root.querySelectorAll('ol > li')]
+    const stage = root.querySelector('.stage')
+    const [prev, next, play] = ['prev', 'next', 'play'].map(k => root.querySelector(`[data-do="${k}"]`))
+    const dots = root.querySelector('.dots')
+    steps.forEach(() => dots.append(document.createElement('i')))
+    let at = 0, timer = null, running = []
+
+    const pos = id => {
+      const [, , c, r] = scene[id]
+      return narrow.matches ? [92 + r * 176, 84 + c * 164] : [120 + c * 240, 78 + r * 172]
+    }
+    function draw() {
+      running.forEach(a => a.cancel())
+      running = []
+      stage.textContent = ''
+      const svg = el('svg', { viewBox: narrow.matches ? '0 0 360 660' : '0 0 960 350', role: 'img', 'aria-label': steps[at].querySelector('b').textContent }, stage)
+      const state = {}
+      steps.slice(0, at + 1).forEach(s => (s.dataset.state || '').split(',').filter(Boolean).forEach(x => { const [n, v] = x.split(':'); state[n] = v }))
+      const seen = new Map()
+      steps.slice(0, at).forEach(s => flows(s).forEach(f => { if (f.kind !== 'stop') seen.set(f.from + f.to, f) }))
+      const now = flows(steps[at])
+      const under = el('g', {}, svg), nodes = el('g', {}, svg), over = el('g', {}, svg)
+      // Once depguard stops it, what came after never happened: leave those lines out.
+      const stopped = now.some(f => f.kind === 'stop')
+      for (const f of seen.values()) if (!(stopped && state[f.from] === 'ok')) line(f, under, '')
+      now.forEach((f, i) => {
+        const [a, b] = line(f, under, f.kind)
+        const mid = f.kind === 'stop' ? .5 : 1
+        const end = [a[0] + (b[0] - a[0]) * mid, a[1] + (b[1] - a[1]) * mid]
+        const dot = el('circle', { class: `dot ${f.kind}`, r: 7, cx: end[0], cy: end[1] }, over)
+        if (!calm.matches) {
+          running.push(dot.animate([{ transform: `translate(${a[0] - end[0]}px, ${a[1] - end[1]}px)`, opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { transform: 'none', opacity: 0 }],
+            { duration: 1900, delay: i * 500, iterations: Infinity, easing: 'ease-in-out', fill: 'backwards' }))
+        }
+        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        if (f.kind === 'stop') {
+          const g = el('g', { class: 'shield', transform: `translate(${m[0] - 20} ${m[1] - 20})` }, over)
+          el('rect', { width: 40, height: 40, rx: 10 }, g)
+          el('path', { d: 'M12 21L18 27L29 14' }, g)
+        }
+        if (f.label) {
+          // Beside a steep line, above a flat one, so the label never covers a name.
+          const w = f.label.length * 8.6 + 20, dx = b[0] - a[0], steep = Math.abs(b[1] - a[1]) > Math.abs(dx), halted = f.kind === 'stop'
+          const wide = narrow.matches ? 360 : 960
+          const side = Math.abs(dx) > 5 ? (Math.abs(m[0] - wide / 2) < 5 ? 1 : Math.sign(m[0] - wide / 2)) : m[0] > wide / 2 + 5 ? -1 : 1
+          const dy = steep ? 0 : halted ? 40 : w > Math.abs(dx) ? -(R + 20) : -24
+          const want = steep ? m[0] + side * (w / 2 + (halted ? 26 : 14)) : m[0]
+          const x = Math.min(Math.max(want, w / 2 + 4), wide - 4 - w / 2)
+          const g = el('g', { class: `tag ${f.kind}` }, over)
+          el('rect', { x: x - w / 2, y: m[1] + dy - 14, width: w, height: 28, rx: 6 }, g)
+          el('text', { x, y: m[1] + dy + 5 }, g, f.label)
+        }
+      })
+      for (const id in scene) {
+        const [icon, label] = scene[id], [x, y] = pos(id)
+        const g = el('g', { class: `node ${icon === 'foe' ? 'foe' : state[id] || ''}`, transform: `translate(${x} ${y})` }, nodes)
+        el('rect', { class: 'plate', x: -R, y: -R, width: R * 2, height: R * 2, rx: 16 }, g)
+        el('path', { class: 'ic', d: ICONS[icon] }, g)
+        el('text', { y: R + 21 }, g, label)
+      }
+      steps.forEach((s, i) => s.classList.toggle('on', i === at))
+      ;[...dots.children].forEach((d, i) => d.classList.toggle('done', i <= at))
+      prev.disabled = at === 0
+      next.disabled = at === steps.length - 1
+    }
+    function flows(s) {
+      return (s.dataset.flow || '').split('|').filter(Boolean).map(x => {
+        const [path, kind, label] = x.split(':'), [from, to] = path.split('>')
+        return { from, to, kind, label }
+      })
+    }
+    function line(f, parent, cls) {
+      const p = pos(f.from), q = pos(f.to), d = Math.hypot(q[0] - p[0], q[1] - p[1]), gap = R + 12
+      const u = [(q[0] - p[0]) / d, (q[1] - p[1]) / d]
+      // The name sits under the icon: a line that leaves or arrives from below keeps clear of it.
+      const down = u[1] > .5 ? 20 : 0, up = u[1] < -.5 ? 20 : 0
+      const a = [p[0] + u[0] * (gap + down), p[1] + u[1] * (gap + down)], b = [q[0] - u[0] * (gap + up), q[1] - u[1] * (gap + up)]
+      const g = el('g', {}, parent)
+      const stopAt = f.kind === 'stop' && cls ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : b
+      el('path', { class: `edge ${cls}`, d: `M${a}L${stopAt}` }, g)
+      if (stopAt !== b) el('path', { class: 'edge', d: `M${stopAt}L${b}`, 'stroke-dasharray': '2 9' }, g)
+      const h = [b[0] - u[0] * 11, b[1] - u[1] * 11], n = [-u[1] * 7, u[0] * 7]
+      el('path', { class: `edge ${stopAt === b ? cls : ''}`, d: `M${h[0] + n[0]},${h[1] + n[1]}L${b}L${h[0] - n[0]},${h[1] - n[1]}` }, g)
+      return [a, b]
+    }
+    const stop = () => { clearInterval(timer); timer = null; play.textContent = at === steps.length - 1 ? 'Play again' : 'Play' }
+    const go = i => { at = Math.max(0, Math.min(steps.length - 1, i)); draw() }
+    prev.addEventListener('click', () => { go(at - 1); stop() })
+    next.addEventListener('click', () => { go(at + 1); stop() })
+    play.addEventListener('click', () => {
+      if (timer) return stop()
+      if (at === steps.length - 1) go(0)
+      play.textContent = 'Pause'
+      timer = setInterval(() => { go(at + 1); if (at === steps.length - 1) stop() }, 5500)
+    })
+    narrow.addEventListener('change', draw)
+    stage.hidden = false
+    draw()
+    return stop
+  }
+
+  const stops = new Map([...document.querySelectorAll('.player')].map(p => [p, player(p)]))
+
+  // Tabs. Each attack keeps its own address: /attacks#worm
+  const panels = [...document.querySelectorAll('.atk[id]')]
+  const bar = document.querySelector('.atk-tabs')
+  if (bar && panels.length > 1) {
+    bar.hidden = false
+    const tabs = panels.map(p => {
+      const b = document.createElement('button')
+      b.type = 'button'; b.textContent = p.dataset.tab; b.id = `tab-${p.id}`
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', p.id)
+      p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', b.id)
+      b.addEventListener('click', () => { history.replaceState(null, '', `#${p.id}`); show(p) })
+      bar.append(b)
+      return b
+    })
+    function show(p) {
+      panels.forEach((x, i) => {
+        x.hidden = x !== p
+        tabs[i].setAttribute('aria-selected', String(x === p))
+        tabs[i].tabIndex = x === p ? 0 : -1
+        if (x !== p) x.querySelectorAll('.player').forEach(q => stops.get(q)?.())
+      })
+      const t = tabs[panels.indexOf(p)]
+      bar.scrollTo({ left: t.offsetLeft - bar.offsetLeft - 40 })
+    }
+    bar.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+      if (!step) return
+      e.preventDefault()
+      const t = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length]
+      t.click(); t.focus()
+    })
+    const fromHash = () => panels.find(p => `#${p.id}` === location.hash) || panels[0]
+    addEventListener('hashchange', () => show(fromHash()))
+    show(fromHash())
+  }
+
+  // Case page: reveal buttons, copy buttons and the phone menu
+  document.querySelectorAll('[data-toggle]').forEach(b => b.addEventListener('click', () => {
+    const on = document.getElementById(b.dataset.toggle).classList.toggle(b.dataset.class)
+    b.setAttribute('aria-pressed', String(on))
+    b.textContent = on ? b.dataset.off : b.dataset.on
+    document.querySelectorAll(`[data-swap-in="${b.dataset.toggle}"]`).forEach(x => { x.innerHTML = on ? x.dataset.b : x.dataset.a })
+  }))
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied' } catch { b.textContent = 'Select and copy' }
+    setTimeout(() => { b.textContent = 'Copy command' }, 1600)
+  }))
+  const menu = document.querySelector('.menu-btn'), nav = document.getElementById('main-nav')
+  menu?.addEventListener('click', () => menu.setAttribute('aria-expanded', String(nav.classList.toggle('open'))))
+})()

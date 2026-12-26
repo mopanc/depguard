@@ -1,0 +1,114 @@
+/* Attacks: tabs, the animated diagram and the case pages. Uses the tokens of /style.css. */
+.atk-tabs { display: flex; gap: 6px; margin-top: 44px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: thin; }
+.atk-tabs button { flex: none; font: 500 .95rem var(--sans); color: var(--muted); background: var(--paper-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 16px; cursor: pointer; }
+.atk-tabs button:hover { color: var(--ink); border-color: var(--muted); }
+.atk-tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.atk { padding-block: 28px 0; }
+.atk + .atk { border-top: 1px solid var(--line); margin-top: 64px; }
+.js .atk + .atk { border-top: 0; margin-top: 0; }
+.atk h2 { max-width: 22em; font-size: clamp(1.8rem, 3.6vw, 2.8rem); }
+.atk .like { font-size: 1.18rem; color: var(--muted); max-width: 40em; margin: 14px 0 0; }
+
+/* Player */
+.player { margin-top: 28px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--paper); }
+.stage { background: var(--paper-2); }
+.stage svg { display: block; width: 100%; height: auto; }
+.stage[hidden] { display: none; }
+.player ol { list-style: none; margin: 0; padding: 24px clamp(18px, 3vw, 32px) 4px; counter-reset: s; }
+.player li { counter-increment: s; margin-bottom: 20px; max-width: 46em; }
+.player li b { display: block; font-size: 1.3rem; font-weight: 600; line-height: 1.3; }
+.player li b::before { content: counter(s) ". "; color: var(--muted); font-weight: 500; }
+.player li.guard b { color: var(--accent); }
+.player li p { margin: 6px 0 0; color: var(--muted); }
+.js .player ol { min-height: 9.6em; }
+.js .player li { display: none; }
+.js .player li.on { display: block; }
+.ctl { display: none; align-items: center; gap: 10px; padding: 0 clamp(18px, 3vw, 32px) 22px; flex-wrap: wrap; }
+.js .ctl { display: flex; }
+.ctl button { font: 500 .95rem var(--sans); border-radius: var(--radius); padding: 10px 18px; cursor: pointer; border: 1px solid var(--line); background: var(--paper); color: var(--ink); min-height: 44px; }
+.ctl button.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ctl button:disabled { opacity: .45; cursor: default; }
+.dots { display: flex; gap: 6px; margin-left: auto; }
+.dots i { width: 22px; height: 5px; border-radius: 3px; background: var(--paper-3); }
+.dots i.done { background: var(--accent); }
+
+/* Diagram */
+.edge { stroke: #c5cede; stroke-width: 2.5; fill: none; }
+.edge.bad { stroke: var(--alarm); } .edge.ok { stroke: var(--clean); } .edge.stop { stroke: var(--alarm); }
+.node { transition: opacity .3s; }
+.node .plate { fill: var(--paper); stroke: #b9c4d8; stroke-width: 2; transition: stroke .3s, fill .3s; }
+.node .ic { fill: none; stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+.node.bad .plate { stroke: var(--alarm); fill: var(--alarm-bg); } .node.bad .ic { stroke: var(--alarm); }
+.node.ok .plate { stroke: var(--clean); fill: var(--clean-bg); } .node.ok .ic { stroke: var(--clean); }
+.node.foe .plate { fill: var(--ink); stroke: var(--ink); } .node.foe .ic { stroke: #fff; }
+.node text, .tag text { font: 500 15px var(--sans); fill: var(--ink); text-anchor: middle; }
+.node text { paint-order: stroke; stroke: var(--paper-2); stroke-width: 5px; stroke-linejoin: round; }
+.tag rect { fill: var(--paper); stroke: var(--line); }
+.tag text { font: 500 14px var(--mono); }
+.tag.bad rect { stroke: var(--alarm); } .tag.bad text, .tag.stop text { fill: var(--alarm); } .tag.stop rect { stroke: var(--alarm); }
+.tag.ok rect { stroke: var(--clean); } .tag.ok text { fill: var(--clean); }
+.dot.bad, .dot.stop { fill: var(--alarm); } .dot.ok { fill: var(--clean); }
+.shield rect { fill: var(--accent); } .shield path { fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The real case, and what depguard does and does not do */
+.casegrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; }
+.casegrid > div { border-radius: 14px; padding: 26px 28px; background: var(--paper-2); }
+.casegrid > div.dg { background: var(--wash); }
+.casegrid h3 { margin: 0; font-size: 1.4rem; }
+.casegrid p { margin: 12px 0 0; }
+.yes, .no { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.yes li, .no li { padding-left: 28px; position: relative; }
+.yes li::before, .no li::before { position: absolute; left: 0; font-weight: 600; }
+.yes li::before { content: "\2713"; color: var(--clean); } .no li::before { content: "\2715"; color: var(--alarm); }
+.table-wrap.fit table { min-width: 0; }
+.src { font-size: .88rem; color: var(--muted); }
+.src a { color: var(--muted); }
+.casegrid .btnlink { display: inline-block; margin-top: 16px; font-weight: 500; }
+
+/* Case page */
+.crumb { padding-top: 40px; font-size: .95rem; }
+.facts4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 40px; }
+.facts4 b { display: block; font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.facts4 span { color: var(--muted); font-size: .95rem; }
+.mail { margin-top: 32px; max-width: 720px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mail .hd { background: var(--paper-2); padding: 16px 22px; font-size: .95rem; border-bottom: 1px solid var(--line); }
+.mail .bd { padding: 20px 22px 24px; }
+.mail .bd p { margin: 0 0 12px; }
+.mail .fake { display: inline-block; background: var(--paper-3); color: var(--muted); border-radius: var(--radius); padding: 9px 18px; font-weight: 500; }
+.mail mark { background: none; color: inherit; border-bottom: 2px dotted var(--muted); }
+.mail.reveal mark { background: var(--alarm-bg); color: var(--alarm); border-bottom: 2px solid var(--alarm); font-weight: 600; }
+.mail .why { display: none; margin: 0; padding: 16px 22px 18px 42px; background: var(--alarm-bg); color: var(--ink); }
+.mail.reveal .why { display: block; }
+.mail .why li { margin-bottom: 6px; }
+.act { font: 500 .95rem var(--sans); background: var(--accent); color: #fff; border: 0; border-radius: var(--radius); padding: 11px 20px; margin-top: 16px; cursor: pointer; min-height: 44px; }
+.swap { margin-top: 32px; max-width: 720px; border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+.swap .row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 14px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.swap .row > span { color: var(--muted); }
+.swap code { font-size: .95rem; overflow-wrap: anywhere; }
+.swap.on .sent { color: var(--alarm); } .swap.on .sent u { background: var(--alarm-bg); text-decoration: none; }
+.swap .sent u { text-decoration: none; }
+.tl { margin-top: 36px; }
+.tl svg { width: 100%; height: auto; display: block; }
+.tl ol { list-style: none; margin: 20px 0 0; padding: 0; max-width: 780px; }
+.tl li { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 16px; padding-block: 12px; border-top: 1px solid var(--line); }
+.tl li b { font-family: var(--mono); font-weight: 500; }
+.verlist { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding: 0; list-style: none; }
+.verlist code { display: block; background: var(--alarm-bg); border: 0; border-radius: 6px; padding: 5px 10px; color: var(--alarm); font-size: .88rem; }
+.todo { margin-top: 24px; padding-left: 1.3em; max-width: 46em; }
+.todo li { margin-bottom: 12px; }
+.verd td:nth-child(2) { white-space: nowrap; font-weight: 600; }
+.verd .y { color: var(--clean); } .verd .p { color: var(--warn); } .verd .n { color: var(--alarm); }
+
+@media (max-width: 760px) {
+  .casegrid { grid-template-columns: minmax(0, 1fr); }
+  .facts4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dots { margin-left: 0; width: 100%; order: 3; }
+  .swap .row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .js .player ol { min-height: 13.5em; }
+  /* The list below the line says the same, at a size a phone can show. */
+  .tl svg { display: none; }
+  .verd table { min-width: 0; }
+  .verd thead { display: none; }
+  .verd tr { display: block; padding-block: 14px; border-bottom: 1px solid var(--line); }
+  .verd td { display: block; border: 0; padding: 0 0 4px; }
+}

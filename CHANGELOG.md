@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Attacks, explained for everyone:** [depguard.dev/attacks](https://depguard.dev/attacks) shows seven ways npm attacks work, step by step, each with a real case, its sources, and what depguard does and does not do about it. [The chalk and debug case](https://depguard.dev/attacks/chalk-debug) is told hour by hour.
+
+### Fixed
+- **`postmark-mcp` is now recognised as malicious from version 1.0.16** (OSV MAL-2025-47604). It was missing because the GitHub Advisory Database has no entry for it.
+
 ## [1.23.0] - 2026-12-26
 
 ### Added

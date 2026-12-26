@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>chalk and debug npm attack: what happened, versions, how to check | depguard</title>
+  <meta name="description" content="The September 2025 attack on chalk, debug and other npm packages, hour by hour: the phishing email, the exact bad versions, how to check your computer and what to do.">
+  <meta name="author" content="Jorge Morais">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://depguard.dev/attacks/chalk-debug">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="chalk and debug npm attack: what happened, versions, how to check | depguard">
+  <meta property="og:description" content="The September 2025 attack on chalk, debug and other npm packages, hour by hour: the phishing email, the exact bad versions, how to check your computer and what to do.">
+  <meta property="og:url" content="https://depguard.dev/attacks/chalk-debug">
+  <meta property="og:site_name" content="depguard">
+  <meta property="og:image" content="https://depguard.dev/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23003399' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='52' height='52' rx='13'/%3E%3Cpath d='M20 24 H44'/%3E%3Cpath d='M20 39 L26.5 45.5 L38 34'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/attacks/attacks.css">
+  <script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brand" href="/" aria-label="depguard home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect class="mk" x="8" y="8" width="48" height="48" rx="11"/><path class="mk" d="M19 23 H45 M19 32 H37"/><path class="mk" d="M19 41.5 L23.5 46 L31 38.5"/></svg>
+      depguard
+    </a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>
+    <nav class="top" id="main-nav" aria-label="Main">
+      <a href="/#how">How it works</a>
+      <a href="/attacks" aria-current="page">Attacks</a>
+      <a href="/early-warning">Early warning</a>
+      <a href="/security">Security</a>
+      <a href="/docs">Docs</a>
+      <a class="btn" href="https://github.com/mopanc/depguard" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+
+    <p class="crumb"><a href="/attacks">All attacks</a></p>
+    <div class="page-head" style="padding-top:24px">
+      <h1>The day chalk and debug were poisoned</h1>
+      <p class="lede">On 8 September 2025, one convincing email was enough to slip bad code into some of the most used building blocks of the web.</p>
+      <div class="actions"><div class="run"><code><b>$</b> npx depguard-cli@latest exposure</code><button class="copy" type="button" data-copy="npx depguard-cli@latest exposure">Copy command</button></div></div>
+      <p class="note">Checks if any of these versions is on your computer. Free, and nothing about your projects is sent.</p>
+    </div>
+    <div class="facts4">
+      <div><b>1</b><span>account taken over</span></div>
+      <div><b>19</b><span>of its packages got a bad version, listed below</span></div>
+      <div><b>2 billion+</b><span>downloads a week, all versions together</span></div>
+      <div><b>3 h 58 min</b><span>from the bad chalk to its official warning</span></div>
+    </div>
+
+    <section>
+      <h2>What happened, in six steps</h2>
+      <div class="player" data-scene="hijack">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;author:bad:fake email"><b>The author gets a trick email</b><p>It looks like it comes from npm, the public shop where developers get free building blocks for their software. It says the account will be locked.</p></li>
+          <li data-flow="author&gt;foe:bad:password" data-state="author:bad"><b>The author signs in on a fake page</b><p>The page belongs to the attacker, who now has the keys to the author's npm account.</p></li>
+          <li data-flow="foe&gt;npm:bad:debug 4.4.2" data-state="npm:bad"><b>A poisoned update goes out</b><p>The attacker publishes a new version under the author's real name. Nothing looks strange.</p></li>
+          <li data-flow="npm&gt;dev:bad:update" data-state="dev:bad"><b>Developers receive it</b><p>Projects around the world pick up the newest version, often without anyone choosing it.</p></li>
+          <li data-flow="dev&gt;users:bad:website" data-state="users:bad"><b>It ends up in websites</b><p>The bad code travels inside the finished website. In this case it waited for people to send cryptocurrency, and swapped the address.</p></li>
+          <li class="guard" data-flow="npm&gt;dev:stop:too new" data-state="dev:ok,users:ok"><b>depguard waits a day</b><p>A version published less than 24 hours ago is held back. This one was gone from npm the same day.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+    </section>
+
+    <section id="email">
+      <h2>It started with an email</h2>
+      <p class="intro">Would you have noticed? This is an illustration based on the published descriptions, not a copy of the original.</p>
+      <div class="mail" id="mail">
+        <div class="hd">From: npm Support &lt;support@<mark>npmjs.help</mark>&gt;<br>Subject: Update your two-factor authentication</div>
+        <div class="bd">
+          <p>Your two-factor login details are out of date.</p>
+          <p>Accounts that are not updated <mark>will be locked from 10 September</mark>.</p>
+          <span class="fake">Update now</span>
+        </div>
+        <ul class="why">
+          <li><b>The address.</b> The real site is npmjs.com. The attacker registered npmjs.help.</li>
+          <li><b>The hurry.</b> A deadline of two days makes people act before they think.</li>
+          <li><b>The button.</b> Never sign in from an email. Open the site yourself.</li>
+        </ul>
+      </div>
+      <button class="act" type="button" aria-pressed="false" data-toggle="mail" data-class="reveal" data-on="Show the warning signs" data-off="Hide the warning signs">Show the warning signs</button>
+    </section>
+
+    <section id="payload">
+      <h2>What the bad code did</h2>
+      <p class="intro">It waited inside websites. When someone sent cryptocurrency, it changed the destination to the attacker's address that looked most like the right one.</p>
+      <div class="swap" id="swap">
+        <div class="row"><span>You want to pay</span><code>0x71C7656EC7ab88b098defB751B7401B5f6d8976F</code></div>
+        <div class="row" style="border-bottom:0"><span>The money goes to</span><code class="sent" data-swap-in="swap" data-a="0x71C7&lt;u&gt;656EC7ab88b098defB751B7401B5f6d&lt;/u&gt;8976F" data-b="0x71C9&lt;u&gt;04aB3D51e77F20c96A1d58E3bC42f07e&lt;/u&gt;8916F">0x71C7<u>656EC7ab88b098defB751B7401B5f6d</u>8976F</code></div>
+        <button class="act" type="button" aria-pressed="false" data-toggle="swap" data-class="on" data-on="Turn on the bad code" data-off="Turn it off">Turn on the bad code</button>
+      </div>
+      <p class="fine">Invented addresses, for the demonstration. Almost everyone only checks the first and last characters.</p>
+    </section>
+
+    <section id="timeline">
+      <h2>Hour by hour</h2>
+      <p class="intro">All times in UTC, 8 September 2025.</p>
+      <div class="tl"><svg viewBox="0 0 960 130" role="img" aria-label="From the first bad version at 13:12 to the last removal at 19:59, almost seven hours. The official warning came at 17:11."><path d="M40 70H920" stroke="#dde3ee" stroke-width="6" stroke-linecap="round"/><path d="M65 70H566" stroke="#b3261e" stroke-width="6"/><path d="M566 70H918" stroke="#c98a2b" stroke-width="6"/><circle cx="65" cy="70" r="8" fill="#b3261e"/><circle cx="74" cy="70" r="8" fill="#52607a"/><circle cx="264" cy="70" r="8" fill="#13794b"/><circle cx="365" cy="70" r="8" fill="#52607a"/><circle cx="566" cy="70" r="8" fill="#003399"/><circle cx="918" cy="70" r="8" fill="#13794b"/><g font-family="IBM Plex Sans, sans-serif" font-size="19" fill="#0d1a33"><text x="65" y="38">First bad version</text><text x="566" y="38" text-anchor="middle">Official warning</text><text x="918" y="38" text-anchor="end">All removed</text></g><g font-family="IBM Plex Sans, sans-serif" font-size="17" fill="#52607a"><text x="316" y="108" text-anchor="middle">4 hours without a warning</text><text x="742" y="108" text-anchor="middle">warned, still being removed</text></g></svg>
+        <ol><li><b>13:12</b><span>The bad <code>debug 4.4.2</code> is published. 26 seconds later, <code>chalk 5.6.1</code>.</span></li><li><b>13:16</b><span>An automatic alert at the security company Aikido notices the packages.</span></li><li><b>14:47</b><span>A clean <code>chalk 5.6.2</code> is published.</span></li><li><b>15:35</b><span>The author confirms in public: "Yes, I've been pwned."</span></li><li><b>17:11</b><span>GitHub publishes the official warning for chalk.</span></li><li><b>19:59</b><span>npm tells the author that all affected versions have been taken down.</span></li></ol>
+      </div>
+    </section>
+
+    <section id="versions">
+      <h2>The exact versions</h2>
+      <p class="intro">Only these exact versions. Packages of other authors were hit later that day and in the following days, and <code>exposure</code> checks for those too.</p>
+      <ul class="verlist"><li><code>backslash@0.2.1</code></li><li><code>chalk-template@1.1.1</code></li><li><code>supports-hyperlinks@4.1.1</code></li><li><code>has-ansi@6.0.1</code></li><li><code>simple-swizzle@0.2.3</code></li><li><code>color-string@2.1.1</code></li><li><code>error-ex@1.3.3</code></li><li><code>color-name@2.0.1</code></li><li><code>is-arrayish@0.3.3</code></li><li><code>slice-ansi@7.1.1</code></li><li><code>color-convert@3.1.1</code></li><li><code>wrap-ansi@9.0.1</code></li><li><code>ansi-regex@6.2.1</code></li><li><code>supports-color@10.2.1</code></li><li><code>strip-ansi@7.1.1</code></li><li><code>chalk@5.6.1</code></li><li><code>debug@4.4.2</code></li><li><code>ansi-styles@6.2.2</code></li><li><code>color@5.0.1</code></li></ul>
+    </section>
+
+    <section id="what-to-do">
+      <h2>If you find one of them</h2>
+      <ol class="todo">
+        <li><b>Remove it.</b> Go to a clean version, delete <code>node_modules</code> and install again.</li>
+        <li><b>Clear the npm cache:</b> <code>npm cache clean --force</code>.</li>
+        <li><b>Build your website again and publish it.</b> The bad code can still be inside the files you already published, and in the cache of your CDN.</li>
+        <li><b>Did your website handle cryptocurrency payments?</b> Check the transactions made since 8 September 2025, and warn your users.</li>
+      </ol>
+      <p class="fine">The official advisory for debug says that servers, command-line tools and local environments are not affected: this code acted only inside a browser. The advisory for chalk is more careful and asks you to treat the computer as affected. In other attacks, such as worms, you also have to replace your passwords and keys.</p>
+    </section>
+
+    <section id="depguard">
+      <h2>Would depguard have helped that day?</h2>
+      <p class="intro">depguard did not exist yet. This is what each check does today, applied to that day.</p>
+      <div class="table-wrap verd"><table aria-label="depguard checks applied to 8 September 2025">
+        <thead><tr><th scope="col">Check</th><th scope="col">Result</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr><td>Wait 24 hours for new versions</td><td class="y">Yes</td><td>The bad versions were gone from npm within seven hours.</td></tr>
+          <tr><td>List of known bad versions</td><td class="p">Late</td><td>There was nothing to list before 17:11, and depguard updates its list once a day.</td></tr>
+          <tr><td>Comparison with the previous version</td><td class="p">Not proven</td><td>It looks for this kind of hidden line, but npm deleted the bad files, so we cannot repeat the test with the originals.</td></tr>
+          <tr><td>Search of the whole computer afterwards</td><td class="y">Yes</td><td>All the versions on this page are on the list.</td></tr>
+        </tbody></table></div>
+    </section>
+
+    <section id="sources">
+      <h2>Sources</h2>
+      <ul class="todo">
+        <li><a href="https://registry.npmjs.org/debug" rel="noopener">npm registry</a>: exact publish times of debug and chalk</li>
+        <li>GitHub advisories for <a href="https://github.com/advisories/GHSA-4x49-vf9v-38px" rel="noopener">debug</a> and <a href="https://github.com/advisories/GHSA-2v46-p5h4-248w" rel="noopener">chalk</a></li>
+        <li><a href="https://github.com/debug-js/debug/issues/1005" rel="noopener">The author's own messages</a>, with the list of packages and npm's reply</li>
+        <li><a href="https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised" rel="noopener">Aikido</a>, first alert and download numbers</li>
+        <li><a href="https://socket.dev/blog/npm-author-qix-compromised-in-major-supply-chain-attack" rel="noopener">Socket</a> and <a href="https://vercel.com/blog/critical-npm-supply-chain-attack-response-september-8-2025" rel="noopener">Vercel</a>, the email and the bad code</li>
+        <li><a href="https://www.wiz.io/blog/widespread-npm-supply-chain-attack-breaking-down-impact-scope-across-debug-chalk" rel="noopener">Wiz</a>, how far it spread</li>
+      </ul>
+      <p class="fine">Something wrong or missing? <a href="https://github.com/mopanc/depguard/issues" rel="noopener">Tell us on GitHub</a>.</p>
+    </section>
+
+  </main>
+
+  <footer>
+    <div>
+      <span>depguard is free and open source (Apache-2.0), made by <a href="https://www.jorgemopanc.com" rel="noopener">Jorge Morais</a>. Anonymous visit counts, no cookies.</span><br>
+      <span class="made"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="12" height="20" fill="#046a38"/><rect x="12" width="18" height="20" fill="#da291c"/><circle cx="12" cy="10" r="4" fill="#ffd400"/></svg><span>Made in Portugal, in the European Union</span></span>
+    </div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/mopanc/depguard" rel="noopener">GitHub</a>
+      <a href="https://www.npmjs.com/package/depguard-cli" rel="noopener">npm</a>
+      <a href="/docs">Docs</a>
+      <a href="/attacks">Attacks</a>
+      <a href="/changelog">Changelog</a>
+      <a href="/contact">Contact</a>
+    </nav>
+  </footer>
+</div>
+<script src="/attacks/attacks.js"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "2596edc4aab64cd0b62a2157d42b0f80"}'></script>
+</body>
+</html>
