@@ -31,6 +31,7 @@ const KNOWN_CLEAN: Array<[string, string]> = [
   ['colors', '1.4.0'],
   ['ua-parser-js', '0.7.28'], ['ua-parser-js', '0.7.30'], ['ua-parser-js', '1.0.39'],
   ['event-stream', '3.3.5'], ['event-stream', '4.0.1'],
+  ['postmark-mcp', '1.0.15'],
   ['eslint-scope', '3.7.1'], ['eslint-scope', '3.7.3'],
   ['rc', '1.2.8'], ['coa', '2.0.2'],
   ['axios', '1.14.0'], ['axios', '1.12.2'], ['axios', '0.30.3'],
@@ -53,7 +54,7 @@ const KNOWN_BAD: Array<[string, string]> = [
   ['node-ipc', '10.1.1'], ['node-ipc', '10.1.2'],
   ['debug', '4.4.2'], ['color', '5.0.1'], ['colors', '1.4.1'],
   ['ua-parser-js', '0.7.29'], ['event-stream', '3.3.6'], ['eslint-config-prettier', '10.1.7'],
-  ['opencv.js', '1.0.1'],
+  ['opencv.js', '1.0.1'], ['postmark-mcp', '1.0.16'], ['postmark-mcp', '1.0.18'],
   // a real version of a whole-package malware entry is still flagged
   ['0xhash-utils', '1.0.0'],
 ]
