@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.25.1] - 2026-12-27
+
+### Fixed
+- **`audit-workspace` missed commands inside Claude Code skills, commands and agents**, and said those files looked benign. It now reports the hooks in their first lines, the commands in their text that run before the model reads it, the MCP servers an agent starts, and what stands out in the scripts a skill brings. Hooks in a skill run with `claude -p` in a folder you never trusted; hooks in an agent wait until you trust the folder. Thanks to the reader on dev.to who pointed at these folders. Measured on 330 public repositories the rules had not been tuned on: no new warning.
+- **A skill can approve its own commands** with `allowed-tools`, and the report now says when it does.
+- **Hooks with the program and its arguments apart** (`"command": "sh", "args": [...]`) were judged by the program alone.
+- **Settings depguard cannot read are reported**, not taken as harmless, and the report no longer says that anything "looks benign".
+- `reach` took about 2 seconds on a 200 KB file built to stall it; now it takes a few milliseconds.
+- Text escaped twice in a JetBrains run configuration was decoded twice.
+
 ## [1.25.0] - 2026-12-26
 
 ### Added
