@@ -97,23 +97,17 @@
             m[0] = (s[0] + ends.reduce((t, e) => t + e[0], 0) / ends.length) / 2
             m[1] = (s[1] + ends.reduce((t, e) => t + e[1], 0) / ends.length) / 2
           }
-          // depguard is the eye: it opens on the line and lights up where the attack comes from.
-          const s = pos(f.from), d = Math.hypot(s[0] - m[0], s[1] - m[1]), v = [(s[0] - m[0]) / d, (s[1] - m[1]) / d], w = 46
+          // depguard is the eye: it appears on the line and lights up where the attack comes from.
+          const s = pos(f.from), d = Math.hypot(s[0] - m[0], s[1] - m[1]), v = [(s[0] - m[0]) / d, (s[1] - m[1]) / d], w = 40
           const fade = el('linearGradient', { id: `beam${++beams}`, gradientUnits: 'userSpaceOnUse', x1: m[0], y1: m[1], x2: s[0] + v[0] * R, y2: s[1] + v[1] * R }, light)
           el('stop', { 'stop-color': '#1f7a4d', 'stop-opacity': .2 }, fade)
           el('stop', { offset: 1, 'stop-color': '#1f7a4d', 'stop-opacity': 0 }, fade)
           const far = [s[0] + v[0] * R, s[1] + v[1] * R]
           const beam = el('path', { fill: `url(#beam${beams})`, d: `M${m}L${far[0] - v[1] * w},${far[1] + v[0] * w}L${far[0] + v[1] * w},${far[1] - v[0] * w}Z` }, light)
-          const k = narrow.matches ? .9 : 1
-          const g = el('g', { class: 'mark', transform: `translate(${m[0] - 32 * k} ${m[1] - 32 * k}) scale(${k})` }, top)
-          const lids = el('g', { class: 'lids' }, g)
-          el('path', { class: 'lens', d: 'M4 32Q32 -13 60 32Q32 77 4 32Z' }, lids)
-          const look = el('g', { transform: `translate(${v[0] * 7} ${v[1] * 3})` }, lids)
-          el('circle', { class: 'iris', cx: 32, cy: 32, r: 16 }, look)
-          el('circle', { class: 'pupil', cx: 32, cy: 32, r: 7.5 }, look)
-          el('circle', { class: 'glint', cx: 38, cy: 26, r: 3.4 }, look)
+          const r = 17
+          const mark = el('image', { class: 'mark', href: '/mark.svg', x: m[0] - r, y: m[1] - r, width: r * 2, height: r * 2 }, top)
           if (!calm.matches) {
-            running.push(lids.animate([{ transform: 'scaleY(.04)' }, { transform: 'none' }], { duration: 420, delay: 250, easing: 'ease-out', fill: 'backwards' }))
+            running.push(mark.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 350, delay: 250, easing: 'ease-out', fill: 'backwards' }))
             running.push(beam.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700, easing: 'ease-out', fill: 'backwards' }))
           }
         }
@@ -122,11 +116,11 @@
           const w = f.label.length * 8.6 + 20, dx = b[0] - a[0], twins = f.kind === 'stop' && now.filter(x => x.kind === 'stop' && x.from === f.from).length > 1, steep = twins || Math.abs(b[1] - a[1]) > Math.abs(dx), halted = f.kind === 'stop'
           const wide = narrow.matches ? 360 : 960
           let side = twins ? 1 : Math.abs(dx) > 5 ? (Math.abs(m[0] - wide / 2) < 5 ? 1 : Math.sign(m[0] - wide / 2)) : m[0] > wide / 2 + 5 ? -1 : 1
-          const dy = steep ? 0 : halted ? -44 : w > Math.abs(dx) ? -(R + 20) : -24
+          const dy = steep ? 0 : halted ? -38 : w > Math.abs(dx) ? -(R + 20) : -24
           // No room on that side: the other one, rather than over the eye.
-          const reach = w + (halted ? 38 : 18)
+          const reach = w + (halted ? 29 : 18)
           if (steep && (side > 0 ? m[0] + reach > wide + 8 : m[0] < reach - 8)) side = -side
-          const want = steep ? m[0] + side * (w / 2 + (halted ? 34 : 14)) : m[0]
+          const want = steep ? m[0] + side * (w / 2 + (halted ? 25 : 14)) : m[0]
           const x = Math.min(Math.max(want, w / 2 + 4), wide - 4 - w / 2)
           const g = el('g', { class: `tag ${f.kind}` }, halted ? top : over)
           el('rect', { x: x - w / 2, y: m[1] + dy - 14, width: w, height: 28, rx: 6 }, g)
