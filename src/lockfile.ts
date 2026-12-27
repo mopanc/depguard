@@ -566,11 +566,26 @@ export const LOCKFILE_NAMES = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm
  * over package-lock.json, then pnpm, yarn and bun. [] when there is none.
  */
 export function getInstalledPackages(projectPath: string): InstalledPackage[] {
-  for (const name of ['npm-shrinkwrap.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock']) {
-    const lockPath = join(projectPath, name)
-    if (existsSync(lockPath)) return parseLockfilePackages(lockPath)
+  const name = findLockfile(projectPath)
+  return name ? parseLockfilePackages(join(projectPath, name)) : []
+}
+
+/** Name of the lock file the package manager would use, or undefined when there is none. */
+export function findLockfile(projectPath: string): string | undefined {
+  return ['npm-shrinkwrap.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock']
+    .find(name => existsSync(join(projectPath, name)))
+}
+
+/** True only for an npm lock file that was read and records no package at all. */
+export function isEmptyNpmLock(lockPath: string): boolean {
+  if (!/(?:package-lock|npm-shrinkwrap)\.json$/.test(lockPath)) return false
+  try {
+    const lock = JSON.parse(readFileSync(lockPath, 'utf-8')) as { packages?: Record<string, unknown>; dependencies?: Record<string, unknown> }
+    if (!lock.packages && !lock.dependencies) return false
+    return Object.keys(lock.packages ?? {}).every(key => key === '') && Object.keys(lock.dependencies ?? {}).length === 0
+  } catch {
+    return false
   }
-  return []
 }
 
 /**

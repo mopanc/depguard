@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { scanExposure, parseTarballUrl, readNpmCacheTarballs, walkNodeModules } from '../src/exposure.js'
+import { otherGlobalRoots, scanExposure, parseTarballUrl, readNpmCacheTarballs, walkNodeModules } from '../src/exposure.js'
 import { parseLockfilePackages } from '../src/lockfile.js'
 
 // Curated, hand-verified incidents in src/data/advisory-db.json:
@@ -144,6 +144,23 @@ describe('scanExposure — lock files', () => {
 })
 
 describe('scanExposure — global packages', () => {
+  it('reads the global installs of Yarn, Bun and pnpm, each copy once', { skip: process.platform === 'win32' }, () => {
+    withDir(home => {
+      const pkg = (dir: string, name: string, version: string) => write(join(dir, name, 'package.json'), JSON.stringify({ name, version }))
+      pkg(join(home, '.config', 'yarn', 'global', 'node_modules'), 'event-stream', '3.3.6')
+      pkg(join(home, '.bun', 'install', 'global', 'node_modules'), 'cowsay', '1.6.0')
+      const modules = join(home, '.local', 'share', 'pnpm', 'global', '5', 'node_modules')
+      pkg(join(modules, '.pnpm', 'tool@1.0.0', 'node_modules'), 'tool', '1.0.0')
+      pkg(join(modules, '.pnpm', 'ua-parser-js@0.7.29', 'node_modules'), 'ua-parser-js', '0.7.29')
+      symlinkSync(join(modules, '.pnpm', 'tool@1.0.0', 'node_modules', 'tool'), join(modules, 'tool'))
+      symlinkSync(join(modules, '.pnpm', 'ua-parser-js@0.7.29', 'node_modules', 'ua-parser-js'), join(modules, '.pnpm', 'tool@1.0.0', 'node_modules', 'ua-parser-js'))
+      const r = scanExposure({ roots: [join(home, 'empty')], includeCache: false, globalRoots: otherGlobalRoots(home) })
+      assert.equal(r.stats.globalPackages, 4)
+      assert.deepEqual(r.findings.map(f => `${f.name}@${f.version}`).sort(), ['event-stream@3.3.6', 'ua-parser-js@0.7.29'])
+      assert.deepEqual(otherGlobalRoots(join(home, 'nobody')), [])
+    })
+  })
+
   it('finds malicious versions in a global node_modules tree, nested included', () => {
     withDir(dir => {
       const root = join(dir, 'global', 'node_modules')

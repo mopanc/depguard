@@ -33,6 +33,25 @@ const INSTALL_VERBS: Record<string, Set<string>> = {
   yarn: new Set(['add']),
   bun: new Set(['add', 'install', 'i', 'a']),
 }
+/** Verbs that move an installed package to another version. */
+const UPDATE_VERBS: Record<string, Set<string>> = {
+  npm: new Set(['update', 'up', 'upgrade', 'udpate']),
+  pnpm: new Set(['update', 'up', 'upgrade']),
+  yarn: new Set(['up', 'upgrade']),
+  bun: new Set(['update']),
+}
+/** Verbs that download create-<name> and run it. */
+const CREATE_VERBS: Record<string, Set<string>> = {
+  npm: new Set(['create', 'init', 'innit']),
+  pnpm: new Set(['create']),
+  yarn: new Set(['create']),
+  bun: new Set(['create', 'c']),
+}
+/** Short flags that take a value in npm but are plain switches here (`pnpm add -w react`). */
+const SWITCHES: Record<string, Set<string>> = {
+  pnpm: new Set(['-w', '--workspace']),
+  yarn: new Set(['-w', '-C', '-F']),
+}
 /** Flags that take a separate value, so the value is not read as a package. */
 const VALUE_FLAGS = new Set([
   '--registry', '--prefix', '-w', '--workspace', '--filter', '-F', '--cwd', '-C', '--dir', '--tag', '--cache',
@@ -66,6 +85,51 @@ function isRegistrySpec(spec: string): boolean {
   return /^(@[a-z0-9._~-]+\/)?[a-z0-9._~-]+(@.*)?$/i.test(spec)
 }
 
+const takesValue = (tool: string, flag: string): boolean => VALUE_FLAGS.has(flag) && !SWITCHES[tool]?.has(flag)
+
+/** Drop the flags in front of a verb: `--cwd app add x` becomes `add x`. */
+function skipFlags(tool: string, words: string[], extra: string[] = []): string[] {
+  let i = 0
+  while (i < words.length && words[i].startsWith('-')) i += takesValue(tool, words[i]) || extra.includes(words[i]) ? 2 : 1
+  return words.slice(i)
+}
+
+/** Reduce the many ways to start a package manager to `<tool> <verb> ...`; null when it is not one. */
+function managerCommand(words: string[]): string[] | null {
+  let rest = words
+  const base = (w: string | undefined) => (w ?? '').split('/').pop() ?? ''
+  const manager = (w: string | undefined) => /^(npm|pnpm|yarn|yarnpkg|bun)(?:@[\w.^~-]+)?$/.exec(base(w))?.[1]
+  // `corepack yarn add x` and `npx -y yarn@4 add x`
+  if (base(rest[0]) === 'corepack' && manager(rest[1])) rest = rest.slice(1)
+  else if (base(rest[0]) === 'npx') {
+    const inner = skipFlags('npm', rest.slice(1))
+    if (manager(inner[0]) && inner.length > 1) rest = inner
+  }
+  const found = manager(rest[0])
+  if (!found) return null
+  const tool = found === 'yarnpkg' ? 'yarn' : found
+  const flags = rest.slice(1)
+  rest = skipFlags(tool, flags)
+  // `pnpm --package=x@1.0.0 dlx x` names the package before the verb
+  const named = flags.slice(0, flags.length - rest.length).filter(w => w.startsWith('--package='))
+  if (rest[0] === 'dlx' && named.length) return [tool, 'dlx', ...named, ...rest.slice(1)]
+  if (tool === 'yarn') {
+    if (rest[0] === 'global') rest = skipFlags(tool, rest.slice(1))
+    else if (rest[0] === 'workspace') rest = skipFlags(tool, rest.slice(2))
+    else if (rest[0] === 'workspaces' && rest[1] === 'foreach') rest = skipFlags(tool, rest.slice(2), ['--from', '--exclude', '-j', '--jobs'])
+  }
+  return [tool, ...rest]
+}
+
+/** The package `npm create <name>` downloads and runs. */
+function createPackage(spec: string): string {
+  const { name, requested } = parseSpec(spec)
+  const version = requested ? `@${requested}` : ''
+  if (!name.startsWith('@')) return `create-${name}${version}`
+  const [scope, pkg] = name.split('/')
+  return `${scope}/${pkg ? `create-${pkg}` : 'create'}${version}`
+}
+
 /** The registry packages an (agent-written) shell command would install or run. */
 export function extractInstalls(command: string): InstallTarget[] {
   const out = new Map<string, InstallTarget>()
@@ -73,7 +137,13 @@ export function extractInstalls(command: string): InstallTarget[] {
     let words = shellWords(segment.trim())
     while (words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]) || ['sudo', 'env', 'time', 'command', 'exec'].includes(words[0]))) words = words.slice(1)
     if (!words.length) continue
+    const managed = managerCommand(words)
+    if (managed) words = managed
     const tool = words[0].split('/').pop() ?? ''
+    const add = (spec: string) => {
+      const { name, requested } = parseSpec(spec)
+      out.set(spec, { spec, name, version: requested })
+    }
 
     // npx / pnpm dlx / yarn dlx / bunx run a package: same check as an install.
     const launch = npmLaunch(words[0], words.slice(1))
@@ -84,20 +154,29 @@ export function extractInstalls(command: string): InstallTarget[] {
       if (downloads && isRegistrySpec(launch.spec)) out.set(launch.spec, { spec: launch.spec, name: launch.name, version: launch.requested })
       continue
     }
+    if (!managed) continue
 
-    const verbs = INSTALL_VERBS[tool]
-    if (!verbs) continue
-    let rest = words.slice(1)
-    if (tool === 'yarn' && rest[0] === 'global') rest = rest.slice(1)
-    if (tool === 'pnpm' && (rest[0] === '-g' || rest[0] === '--global')) rest = rest.slice(1)
-    if (!rest.length || !verbs.has(rest[0])) continue
-    rest = rest.slice(1)
+    const verb = words[1] ?? ''
+    const rest = words.slice(2)
+    if (CREATE_VERBS[tool].has(verb)) {
+      // Only the first name is a package; the rest goes to the program it runs.
+      const spec = skipFlags(tool, rest)[0]
+      if (spec && (isRegistrySpec(spec) || /^@[a-z0-9._~-]+(@[\w.-]+)?$/i.test(spec))) add(createPackage(spec))
+      continue
+    }
+    const update = UPDATE_VERBS[tool].has(verb)
+    if (!update && !INSTALL_VERBS[tool].has(verb)) continue
+    // An update stays inside the range of package.json, so a bare name does not say which version
+    // comes. `yarn up` and --latest do move to the latest one.
+    const toLatest = (tool === 'yarn' && verb === 'up') || rest.includes('--latest') || (tool === 'pnpm' && rest.includes('-L'))
     for (let i = 0; i < rest.length; i++) {
       const w = rest[i]
-      if (w.startsWith('-')) { if (VALUE_FLAGS.has(w)) i++; continue }
-      if (!isRegistrySpec(w)) continue
-      const { name, requested } = parseSpec(w)
-      out.set(w, { spec: w, name, version: requested })
+      if (w.startsWith('-')) { if (takesValue(tool, w)) i++; continue }
+      // `foo@npm:bar@1` installs bar under the name foo: bar is what has to be checked.
+      const spec = /^(?:@[^/]+\/)?[^@/]+@npm:(.+)$/.exec(w)?.[1] ?? w
+      if (!isRegistrySpec(spec)) continue
+      if (update && !toLatest && parseSpec(spec).requested === null) continue
+      add(spec)
     }
   }
   return [...out.values()].slice(0, 10)

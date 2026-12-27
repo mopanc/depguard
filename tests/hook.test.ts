@@ -21,6 +21,30 @@ describe('extractInstalls', () => {
     assert.deepEqual(specs('sudo npm install -g "typescript@5.4.0"'), ['typescript@5.4.0'])
   })
 
+  it('finds packages in workspaces, behind flags and through corepack', () => {
+    for (const cmd of [
+      'yarn workspace app add react@19.0.0', 'yarn --cwd app add react@19.0.0', 'yarn workspaces foreach -A --from app add react@19.0.0',
+      'corepack yarn add react@19.0.0', 'npx -y yarn@4 add react@19.0.0', 'yarnpkg add react@19.0.0', 'yarn add -C react@19.0.0',
+      'pnpm -r add react@19.0.0', 'pnpm --filter web add react@19.0.0', 'pnpm add -w react@19.0.0', 'pnpm -g add react@19.0.0', 'corepack pnpm@9 add react@19.0.0',
+      'npm --prefix app install react@19.0.0', 'npm -w app i react@19.0.0', 'npm install -w app react@19.0.0', 'bun --cwd app add react@19.0.0',
+      'yarn workspace app dlx react@19.0.0', 'pnpm --package=react@19.0.0 dlx react',
+    ]) assert.deepEqual(specs(cmd), ['react@19.0.0'], cmd)
+  })
+
+  it('checks an update only when it says which version comes', () => {
+    for (const cmd of ['yarn up a@2.0.0', 'yarn upgrade a@2.0.0', 'npm update a@2.0.0', 'pnpm up a@2.0.0', 'bun update a@2.0.0']) assert.deepEqual(specs(cmd), ['a@2.0.0'], cmd)
+    for (const cmd of ['yarn up a', 'yarn upgrade a --latest', 'pnpm up -L a', 'bun update --latest a']) assert.deepEqual(specs(cmd), ['a'], cmd)
+    for (const cmd of ['npm update a', 'yarn upgrade a', 'pnpm up', 'yarn upgrade-interactive', 'yarn', 'yarn install', 'yarn run up', 'yarn npm audit', 'npm run add x', 'pnpm --filter web test', 'npx yarn', 'yarn workspace app build', "yarn up '@babel/*'"]) assert.deepEqual(specs(cmd), [], cmd)
+  })
+
+  it('checks the package behind an alias, and the one a create command runs', () => {
+    assert.deepEqual(specs('npm install foo@npm:bar@1.0.0 @a/b@npm:@c/d@2.0.0'), ['bar@1.0.0', '@c/d@2.0.0'])
+    assert.deepEqual(specs('npm create vite@latest my-app -- --template vue'), ['create-vite@latest'])
+    assert.deepEqual(specs('yarn create next-app web'), ['create-next-app'])
+    assert.deepEqual(specs('pnpm create @scope/app x && npm init @other'), ['@scope/create-app', '@other/create'])
+    assert.deepEqual(specs('npm init -y'), [])
+  })
+
   it('checks npx only when it downloads', () => {
     assert.deepEqual(specs('npx -y create-vite@5.0.0 app'), ['create-vite@5.0.0'])
     assert.deepEqual(specs('npx --yes cowsay hi'), ['cowsay'])
@@ -32,7 +56,7 @@ describe('extractInstalls', () => {
     assert.deepEqual(specs('npm install'), [])
     assert.deepEqual(specs('npm ci'), [])
     assert.deepEqual(specs('pnpm install --frozen-lockfile'), [])
-    assert.deepEqual(specs('npm install ./pkg ../x.tgz file:../y git+https://g/x.git github:a/b user/repo foo@npm:bar@1'), [])
+    assert.deepEqual(specs('npm install ./pkg ../x.tgz file:../y git+https://g/x.git github:a/b user/repo'), [])
     assert.deepEqual(specs('git commit -m "npm install express"'), [])
     assert.deepEqual(specs('echo npm install express'), [])
   })
