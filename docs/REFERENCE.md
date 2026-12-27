@@ -127,7 +127,7 @@ depguard-cli audit <package[@version]> [--target-license MIT] [--json|--format s
 depguard-cli audit-project <path/package.json> [--include-dev] [--json|--format sarif]
 depguard-cli audit-workspace [path] [--json|--format sarif]
 depguard-cli audit-deep <package> [--json]
-depguard-cli guard <package[@version]> [--threshold 60] [--block] [--json]
+depguard-cli guard <package[@version]> [--threshold <n>] [--block] [--json]
 depguard-cli should-use <intent...> [--threshold 60] [--json]
 depguard-cli sweep [path] [--include-dev] [--json]
 depguard-cli review [path] [--full] [--json]
@@ -239,13 +239,17 @@ Pre-install guardian in action:
 ```bash
 $ depguard-cli guard expresss
 [WARN] expresss
-  Possible typosquat of: express
-  Score: 45/100 is below threshold 60
+  Quality score: 45/100
+  - Possible typosquat of: express
 
 $ depguard-cli guard ai-made-up-package
 [BLOCK] ai-made-up-package
-  Package does NOT exist on npm!
+  - Package does not exist on npm — possible AI hallucination
 ```
+
+Only security changes the decision: known malware, a name that does not exist or looks like another, critical or high vulnerabilities, a suspicious install script, an unusual or very new release. The quality score and "deprecated" are shown as facts. To refuse low scores too, set a minimum: `--threshold 60`.
+
+`allow` means "no known malware and no critical or high vulnerabilities found", never "safe". When npm does not answer, `guard` says what it could not check and returns `warn`. `audit-project` then lists those packages in `unchecked`, does not count them as clean, and exits with code 3 when it found nothing else (2 for critical or high, 1 for moderate or low).
 
 ### GitHub Code Scanning (SARIF v2.1.0)
 

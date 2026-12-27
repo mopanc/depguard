@@ -5,7 +5,7 @@
  * circular dependency detection, and configurable depth limit.
  *
  * Reuses existing fetchPackage (with caching), fetchAdvisories, and
- * fetchGitHubAdvisories from registry.ts. Never throws on network errors.
+ * lookupGitHubAdvisories from registry.ts. Never throws on network errors.
  *
  * Zero dependencies — only Node.js built-ins + depguard internals.
  */
@@ -18,7 +18,7 @@ import type {
   TransitiveDepNode,
   VulnerabilitySummary,
 } from './types.js'
-import { fetchPackage, fetchAdvisories, fetchGitHubAdvisories, isGitHubRateLimited } from './registry.js'
+import { fetchPackage, fetchAdvisories, lookupGitHubAdvisories, isGitHubRateLimited } from './registry.js'
 import { mergeAdvisories } from './audit.js'
 
 /** Maximum total packages to fetch (safety cap) */
@@ -65,6 +65,7 @@ export async function auditTransitive(
   const queue: QueueItem[] = []
   const circularDeps: Array<{ from: string; to: string }> = []
   const warnings: string[] = []
+  const unchecked: string[] = []
   let totalFetches = 0
 
   // Step 1: Fetch root package
@@ -140,6 +141,7 @@ export async function auditTransitive(
     for (const { item, pkg } of results) {
       if (!pkg) {
         // Record as node with no data
+        unchecked.push(item.name)
         visited.set(item.name, {
           name: item.name,
           version: 'unknown',
@@ -162,10 +164,11 @@ export async function auditTransitive(
       let advisories: NpmAdvisory[] = []
       try {
         const [npmAdv, ghAdv] = await Promise.all([
-          fetchAdvisories(item.name, version, fetcher).catch(() => [] as NpmAdvisory[]),
-          fetchGitHubAdvisories(item.name, fetcher).catch(() => []),
+          fetchAdvisories(item.name, version, fetcher).catch(() => null),
+          lookupGitHubAdvisories(item.name, fetcher),
         ])
-        advisories = mergeAdvisories(npmAdv, ghAdv, version, item.name)
+        if (npmAdv === null && ghAdv === null) unchecked.push(item.name)
+        advisories = mergeAdvisories(npmAdv ?? [], ghAdv ?? [], version, item.name)
       } catch {
         warnings.push(`Could not fetch advisories for "${item.name}"`)
       }
@@ -190,6 +193,10 @@ export async function auditTransitive(
         }
       }
     }
+  }
+
+  if (unchecked.length > 0) {
+    warnings.push(`Known vulnerabilities could not be checked for ${unchecked.length} package(s): ${unchecked.slice(0, 5).join(', ')}${unchecked.length > 5 ? ', ...' : ''}. This is not a clean result`)
   }
 
   // Step 3: Aggregate results
@@ -247,6 +254,7 @@ export async function auditTransitive(
       low: totalLow,
       byPackage,
     },
+    ...(unchecked.length > 0 ? { unchecked } : {}),
     warnings,
   }
 }

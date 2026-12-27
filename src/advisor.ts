@@ -110,7 +110,7 @@ function buildReasoning(
 ): string {
   switch (action) {
     case 'install':
-      return `"${name}" scores ${bestScore}/100 (≥${threshold}) — safe to install`
+      return `"${name}" scores ${bestScore}/100 (minimum ${threshold}): the best match found. The score is about quality, so check it with guard before installing`
     case 'caution':
       return `"${name}" scores ${bestScore}/100 — below threshold (${threshold}) but may be acceptable with review`
     case 'write-from-scratch':

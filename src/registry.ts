@@ -237,7 +237,10 @@ export async function searchPackages(
   }
 }
 
-/** Fetch security advisories for a package via the bulk endpoint */
+/**
+ * Fetch security advisories for a package via the bulk endpoint.
+ * Throws when npm does not answer, so callers can tell "unknown" from "none".
+ */
 export async function fetchAdvisories(
   name: string,
   version: string,
@@ -247,20 +250,16 @@ export async function fetchAdvisories(
   const cached = getCached<NpmAdvisory[]>(key)
   if (cached) return cached
 
-  try {
-    const res = await fetchWithRetry(fetcher, ADVISORIES_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ [name]: [version] }),
-    })
-    if (!res.ok) return []
-    const data = (await res.json()) as Record<string, NpmAdvisory[]>
-    const advisories = data[name] ?? []
-    setCache(key, advisories)
-    return advisories
-  } catch {
-    return []
-  }
+  const res = await fetchWithRetry(fetcher, ADVISORIES_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ [name]: [version] }),
+  })
+  if (!res.ok) throw new Error(`npm advisories API returned HTTP ${res.status} for ${name}`)
+  const data = (await res.json()) as Record<string, NpmAdvisory[]>
+  const advisories = data[name] ?? []
+  setCache(key, advisories)
+  return advisories
 }
 
 /**
@@ -270,10 +269,14 @@ export async function fetchAdvisories(
  *
  * This is far more efficient than calling fetchAdvisories per package —
  * the npm bulk endpoint is designed for exactly this use case.
+ *
+ * A name absent from the map has no known advisory, unless it was added to `unchecked`:
+ * npm did not answer for it, which is not the same as clean.
  */
 export async function fetchBulkAdvisories(
   packages: Map<string, string>,
   fetcher: FetchFn = globalThis.fetch,
+  unchecked?: Set<string>,
 ): Promise<Map<string, NpmAdvisory[]>> {
   const result = new Map<string, NpmAdvisory[]>()
   if (packages.size === 0) return result
@@ -309,7 +312,7 @@ export async function fetchBulkAdvisories(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       })
-      if (!res.ok) continue
+      if (!res.ok) throw new Error(`npm advisories API returned HTTP ${res.status}`)
 
       const data = (await res.json()) as Record<string, NpmAdvisory[]>
 
@@ -322,7 +325,7 @@ export async function fetchBulkAdvisories(
         }
       }
     } catch {
-      // Network error for this batch — skip, individual audits can retry
+      for (const [name] of batch) unchecked?.add(name)
     }
   }
 
@@ -348,11 +351,16 @@ export function getGitHubRateLimit(): { remaining: number; resetAt: number; exha
   }
 }
 
-/** Fetch security advisories from GitHub Advisory Database */
-export async function fetchGitHubAdvisories(
+/** Fetch security advisories from GitHub Advisory Database. Empty when GitHub does not answer. */
+export async function fetchGitHubAdvisories(name: string, fetcher: FetchFn = globalThis.fetch): Promise<GitHubAdvisory[]> {
+  return (await lookupGitHubAdvisories(name, fetcher)) ?? []
+}
+
+/** Same lookup, but null when GitHub did not answer, so "unknown" is not read as "none". */
+export async function lookupGitHubAdvisories(
   name: string,
   fetcher: FetchFn = globalThis.fetch,
-): Promise<GitHubAdvisory[]> {
+): Promise<GitHubAdvisory[] | null> {
   const key = `ghsa:${name}`
   const cached = getCached<GitHubAdvisory[]>(key)
   if (cached) return cached
@@ -360,7 +368,7 @@ export async function fetchGitHubAdvisories(
   // Skip GitHub if rate limited (reserve 5 requests as buffer)
   if (githubRateLimitRemaining <= 5 && Date.now() / 1000 < githubRateLimitReset) {
     githubRateLimitExhausted = true
-    return []
+    return null
   }
 
   try {
@@ -387,11 +395,12 @@ export async function fetchGitHubAdvisories(
       if (!isNaN(parsed)) githubRateLimitReset = parsed
     }
 
-    if (!res.ok) return []
+    if (!res.ok) return null
     const data = (await res.json()) as GitHubAdvisory[]
+    if (!Array.isArray(data)) return null
     setCache(key, data)
     return data
   } catch {
-    return []
+    return null
   }
 }

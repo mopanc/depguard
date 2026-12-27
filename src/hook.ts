@@ -10,7 +10,8 @@
  *         package), a possible typosquat, critical or high vulnerabilities, suspicious install
  *         scripts, an unusual recent release, or a release younger than the wait for new
  *         releases (default 24 hours, DEPGUARD_MIN_AGE). The user decides;
- * - silent otherwise, and on any error or timeout (fail open: never break a workflow).
+ * - silent otherwise. On an error or timeout the install goes on (fail open: never break a
+ *   workflow), with a message that says it was not checked.
  *
  * Low quality scores and deprecation are not reasons to interrupt: they are not security.
  */
@@ -18,7 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { guard } from './guard.js'
+import { guard, REMOVED_MALWARE, NOT_CHECKED, REGISTRY_UNREACHABLE } from './guard.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
@@ -108,6 +109,7 @@ export interface HookVerdict { decision: 'deny' | 'ask' | null; reason: string }
 export function verdictFor(results: Array<{ target: InstallTarget; result: GuardResult; missing: boolean }>): HookVerdict {
   const deny: string[] = []
   const ask: string[] = []
+  let removedMalware = false
   for (const { target, result, missing } of results) {
     const r = result
     const known = r.reasons.find(x => x.startsWith('KNOWN COMPROMISED'))
@@ -115,7 +117,10 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     const why: string[] = []
     const n = (x: number) => x.toLocaleString('en-US')
     const ver = r.version ? `${target.name}@${r.version}` : target.spec
-    if (missing) why.push('not on the public npm registry. A private package of yours: allow it. Otherwise the name was probably made up: do not install it')
+    const removed = missing && r.reasons.includes(REMOVED_MALWARE)
+    if (removed) removedMalware = true
+    if (removed) why.push('npm no longer has this package, and versions of it are on record as malware. Do not install it, unless it is a private package of yours with the same name')
+    else if (missing) why.push('not on the public npm registry. A private package of yours: allow it. Otherwise the name was probably made up: do not install it')
     if (r.possibleTyposquat && r.similarTo.length) {
       const facts = [
         r.auditSummary?.weeklyDownloads !== undefined ? `${n(r.auditSummary.weeklyDownloads)} downloads last week` : null,
@@ -145,8 +150,13 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
   }
   if (deny.length) return { decision: 'deny', reason: `depguard: ${deny.join(' | ')}. Do not install it; pick another version or package.` }
-  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. Nothing is confirmed malicious; you decide.` }
+  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. ${removedMalware ? 'You decide' : 'Nothing is confirmed malicious; you decide'}.` }
   return { decision: null, reason: '' }
+}
+
+/** The install goes on, but the person sees that nobody checked it: silence would look like a pass. */
+function notChecked(specs: string[]): string {
+  return JSON.stringify({ systemMessage: `depguard could not check ${specs.join(', ')}: npm did not answer. The install was not stopped.` })
 }
 
 /** Run the checks for a Claude Code PreToolUse payload. Returns the JSON to print, or null to stay silent. */
@@ -164,10 +174,13 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
   }))
   const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), options.budgetMs ?? 45_000).unref())
   const results = await Promise.race([work, timeout]).catch(() => null)
-  if (!results) return null
+  if (!results) return notChecked(targets.map(t => t.spec))
 
   const v = verdictFor(results)
-  if (!v.decision) return null
+  if (!v.decision) {
+    const unknown = results.filter(({ result }) => result.reasons.some(r => r === NOT_CHECKED || r === REGISTRY_UNREACHABLE))
+    return unknown.length ? notChecked(unknown.map(r => r.target.spec)) : null
+  }
   return JSON.stringify({
     hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: v.decision, permissionDecisionReason: v.reason },
   })

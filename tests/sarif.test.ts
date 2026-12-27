@@ -222,6 +222,13 @@ describe('auditProjectToSarif', () => {
     }
   }
 
+  it('an incomplete audit is marked as such, not as a run with no findings', () => {
+    assert.equal(auditProjectToSarif(bulkReport(), './package.json').runs[0].invocations, undefined)
+    const run = auditProjectToSarif(bulkReport({ results: [], unchecked: ['left-pad'] }), './package.json').runs[0]
+    assert.equal(run.invocations?.[0].executionSuccessful, false)
+    assert.match(run.invocations?.[0].toolExecutionNotifications[0].message.text ?? '', /left-pad/)
+  })
+
   it('emits direct-dep advisories at the package.json location', () => {
     const log = auditProjectToSarif(bulkReport(), './package.json')
     assert.equal(log.runs[0].results.length, 1)

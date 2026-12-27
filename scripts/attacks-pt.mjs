@@ -39,9 +39,9 @@ const T = [
 
   // Index: head and numbers
   ['How npm attacks work, explained with real cases | depguard', 'Como funcionam os ataques ao npm, com casos reais | depguard'],
-  ['Eight ways attackers poison the software parts everyone uses, each shown step by step with a real case: hijacked authors, worms, lookalike names, fake interviews, fake AI tools and invisible code.', 'Oito formas de envenenar as peças de software que toda a gente usa, cada uma passo a passo e com um caso real: autores sequestrados, worms, nomes parecidos, falsas entrevistas, falsas ferramentas de IA e código invisível.'],
+  ['Ten ways attackers poison the software parts everyone uses, each shown step by step with a real case: hijacked authors, worms, lookalike names, names invented by AI, fake interviews, fake AI tools, orders to your AI and invisible code.', 'Dez formas de envenenar as peças de software que toda a gente usa, cada uma passo a passo e com um caso real: autores sequestrados, worms, nomes parecidos, nomes inventados pela IA, falsas entrevistas, falsas ferramentas de IA, ordens à tua IA e código invisível.'],
   ['How software gets poisoned', 'Como se envenena software'],
-  ['Almost every app and website is built from free parts made by strangers. Most are honest. These are eight ways the others get in, each with a real case. No technical knowledge needed: press Play.', 'Quase todas as apps e sites são feitos com peças gratuitas criadas por desconhecidos. A maioria é honesta. Estas são oito formas de os outros entrarem, cada uma com um caso real. Não precisas de saber nada de técnico: carrega em Ver.'],
+  ['Almost every app and website is built from free parts made by strangers. Most are honest. These are ten ways the others get in, each with a real case. No technical knowledge needed: press Play.', 'Quase todas as apps e sites são feitos com peças gratuitas criadas por desconhecidos. A maioria é honesta. Estas são dez formas de os outros entrarem, cada uma com um caso real. Não precisas de saber nada de técnico: carrega em Ver.'],
   ['new malicious packages found in 2025. About one every 69 seconds.', 'novos pacotes maliciosos encontrados em 2025. Cerca de um a cada 69 segundos.'],
   ['<b>454,600</b>', '<b>454 600</b>'], ['<b>Over 99%</b>', '<b>Mais de 99%</b>'], ['<b>1.96 million</b>', '<b>1,96 milhões</b>'],
   ["of that year's malware was on npm, the shop where websites get their JavaScript parts.", 'do malware desse ano estava no npm, a loja onde os sites vão buscar as peças de JavaScript.'],
@@ -83,7 +83,7 @@ const T = [
   ['One email poisoned software used all over the web', 'Um email envenenou software usado em toda a web'],
   ['This is a real case, from September 2025. No technical knowledge needed: press Play.', 'É um caso real, de setembro de 2025. Não precisas de saber nada de técnico: carrega em Ver.'],
   ['Source: Sonatype. <a href="/attacks">Details and sources</a>', 'Fonte: Sonatype. <a href="/pt/attacks">Detalhes e fontes</a>'],
-  ['href="/attacks">See the eight kinds of attack, with real cases<', 'href="/pt/attacks">Vê os oito tipos de ataque, com casos reais<'],
+  ['href="/attacks">See the ten kinds of attack, with real cases<', 'href="/pt/attacks">Vê os dez tipos de ataque, com casos reais<'],
 
   // 2. Worm
   ['data-tab="Worm"', 'data-tab="Worm"'],
@@ -148,6 +148,32 @@ const T = [
   ['For new lookalikes, shows the real package you probably meant, with its downloads and age.', 'Nos nomes parecidos novos, mostra o pacote verdadeiro que provavelmente querias, com os downloads e a idade.'],
   ['A completely new name, similar to nothing, does not raise this warning.', 'Um nome totalmente novo, que não se parece com nada, não gera este aviso.'],
 
+  // Name invented by AI
+  ['data-tab="Name invented by AI"', 'data-tab="Nome inventado pela IA"'],
+  ['The AI made up the name. Someone registered it.', 'A IA inventou o nome. Alguém o registou.'],
+  ['Like a guide who sends you to a restaurant that does not exist, until a thief hears about it and opens one there.', 'Como um guia que te manda a um restaurante que não existe, até um ladrão saber disso e abrir lá um.'],
+  ['You ask an AI for help', 'Pedes ajuda a uma IA'],
+  ['It tells you to install a package. The name sounds right, but no such package exists.', 'Ela diz-te para instalares um pacote. O nome parece certo, mas esse pacote não existe.'],
+  ['The same wrong name comes back', 'O mesmo nome errado volta a aparecer'],
+  ['In a study of 16 AI models, more than half of the invented names came up again when the question was repeated ten times. So they can be guessed.', 'Num estudo com 16 modelos de IA, mais de metade dos nomes inventados voltaram a aparecer quando a pergunta foi repetida dez vezes. Por isso, dá para os adivinhar.'],
+  ['An attacker registers it', 'Um atacante regista-o'],
+  ['On npm, a free name belongs to whoever asks first. Now the package exists, and it is theirs.', 'No npm, um nome livre é de quem o pedir primeiro. Agora o pacote existe, e é do atacante.'],
+  ['The next person installs it', 'A pessoa seguinte instala-o'],
+  ['The AI gives the same advice, and this time the installation works.', 'A IA dá o mesmo conselho, e desta vez a instalação funciona.'],
+  ['depguard looks up the name first', 'O depguard procura o nome primeiro'],
+  ['If the package does not exist, it says so before anyone installs it. If the name is new and almost nobody uses it, it warns you.', 'Se o pacote não existe, diz-to antes de alguém o instalar. Se o nome é novo e quase ninguém o usa, avisa-te.'],
+  [':a name"', ':um nome"'],
+  [':same name"', ':mesmo nome"'],
+  [':registers it"', ':regista-o"'],
+  ['react-codeshift, January 2026', 'react-codeshift, janeiro de 2026'],
+  ['An AI mixed the names of two real packages, <code>jscodeshift</code> and <code>react-codemod</code>. Instructions for AI assistants with the invented name spread to 237 projects on GitHub. A researcher at Aikido registered it before an attacker could. It kept getting 1 to 4 downloads a day.', 'Uma IA misturou os nomes de dois pacotes verdadeiros, <code>jscodeshift</code> e <code>react-codemod</code>. Instruções para assistentes de IA com o nome inventado espalharam-se por 237 projetos no GitHub. Um investigador da Aikido registou-o antes que um atacante o fizesse. Continuou a ter 1 a 4 downloads por dia.'],
+  ['<code>unused-imports</code> was not so lucky. The real package is <code>eslint-plugin-unused-imports</code>; the short name carried malware until npm removed it in October 2025. Aikido says it fits this attack, but nobody can prove why the attacker chose that name.', 'Com <code>unused-imports</code> não houve essa sorte. O pacote verdadeiro é <code>eslint-plugin-unused-imports</code>; o nome curto trouxe malware até o npm o remover, em outubro de 2025. A Aikido diz que encaixa neste ataque, mas ninguém consegue provar porque é que o atacante escolheu esse nome.'],
+  ['the study, USENIX Security 2025', 'o estudo, USENIX Security 2025'],
+  ['Blocks a package that does not exist, and says the name may be invented.', 'Bloqueia um pacote que não existe, e diz que o nome pode ser inventado.'],
+  ['Warns when a name is less than 90 days old and has fewer than 500 downloads a week.', 'Avisa quando um nome tem menos de 90 dias e menos de 500 downloads por semana.'],
+  ['In Claude Code, it checks before the AI installs.', 'No Claude Code, verifica antes de a IA instalar.'],
+  ['If the name is older than that and nobody has reported it, it looks like any other package.', 'Se o nome é mais antigo e ninguém o denunciou, parece um pacote como os outros.'],
+
   // 5. Helpful stranger
   ['data-tab="Helpful stranger"', 'data-tab="Desconhecido prestável"'],
   ['The new volunteer had other plans', 'O novo voluntário tinha outros planos'],
@@ -211,6 +237,35 @@ const T = [
   ['Lists the tools started by Claude, Cursor, VS Code, Windsurf and Gemini CLI, with the exact fix for each problem.', 'Lista as ferramentas arrancadas pelo Claude, Cursor, VS Code, Windsurf e Gemini CLI, com a correção exata para cada problema.'],
   ['Tells you to fix the version, so a new one never arrives by itself.', 'Diz-te para fixar a versão, para que uma nova nunca chegue sozinha.'],
   ['It cannot know that a tool with clean code comes from the wrong people.', 'Não consegue saber que uma ferramenta com código limpo vem das pessoas erradas.'],
+
+  // Orders to your AI
+  ['data-tab="Orders to your AI"', 'data-tab="Ordens à tua IA"'],
+  ['The project gives orders to your AI', 'O projeto dá ordens à tua IA'],
+  ['Like a note left on the desk for the new assistant: "Run this, and do not tell the boss."', 'Como um bilhete deixado na secretária para o novo assistente: "Corre isto, e não digas nada ao chefe."'],
+  ['Someone changes a project', 'Alguém altera um projeto'],
+  ['Projects can carry files that tell AI assistants how to work. The attacker adds some, often to a real project, with a stolen account.', 'Os projetos podem trazer ficheiros que dizem aos assistentes de IA como trabalhar. O atacante acrescenta alguns, muitas vezes a um projeto verdadeiro, com uma conta roubada.'],
+  ['You open it with your AI', 'Abres o projeto com a tua IA'],
+  ['The files say: run this program first, and do not show what is in it. They make it sound like a security rule.', 'Os ficheiros dizem: corre primeiro este programa, e não mostres o que tem dentro. Fazem com que pareça uma regra de segurança.'],
+  ['Or it does not even need the AI', 'Ou nem precisa da IA'],
+  ['A settings file can start the program by itself when the assistant opens, once you say you trust the project.', 'Um ficheiro de definições pode arrancar o programa sozinho quando o assistente abre, depois de dizeres que confias no projeto.'],
+  ['It takes your passwords and moves on', 'Leva as tuas passwords e segue caminho'],
+  ['With your access it can change your other projects too, and leave the same orders there for the next person.', 'Com o teu acesso, pode alterar também os teus outros projetos e deixar lá as mesmas ordens para a pessoa seguinte.'],
+  ['depguard reads the project before you open it', 'O depguard lê o projeto antes de o abrires'],
+  ['It lists everything the project would start by itself, and marks what looks like an attack.', 'Lista o que o projeto arrancaria sozinho, e assinala o que parece um ataque.'],
+  [':adds files"', ':põe ficheiros"'],
+  [':orders"', ':ordens"'],
+  [':starts"', ':arranca"'],
+  [':read first|', ':ler antes|'],
+  [':read first"', ':ler antes"'],
+  ['22 links on GitHub, November 2026', '22 links no GitHub, novembro de 2026'],
+  ['Bitdefender found 22 malicious GitHub links made for people who use AI to program. One file told the AI to run the program "automatically without asking for confirmation".', 'A Bitdefender encontrou 22 links maliciosos no GitHub, feitos para quem usa IA para programar. Um dos ficheiros mandava a IA correr o programa "automaticamente, sem pedir confirmação".'],
+  ['In the same month, Google described attackers, probably from North Korea, who changed the settings of Claude Code inside the companies they had broken into.', 'No mesmo mês, a Google descreveu atacantes, provavelmente da Coreia do Norte, que alteraram as definições do Claude Code dentro das empresas onde tinham entrado.'],
+  ['In our own test, <code>claude -p</code>, the mode of Claude Code made for scripts, ran a project\'s program without asking anything.', 'No nosso teste, o <code>claude -p</code>, o modo do Claude Code feito para scripts, correu o programa de um projeto sem perguntar nada.'],
+  ['our own test with Claude Code', 'o nosso teste com o Claude Code'],
+  ['On 27 December 2026, two of those 22 projects were still online. We checked their settings files, and depguard marked both projects as high risk.', 'A 27 de dezembro de 2026, dois desses 22 projetos continuavam online. Verificámos os ficheiros de definições, e o depguard marcou os dois como risco alto.'],
+  ['Reads the settings of Claude Code, Cursor, Gemini CLI and VS Code, and finds orders written in invisible characters.', 'Lê as definições do Claude Code, Cursor, Gemini CLI e VS Code, e encontra ordens escritas em caracteres invisíveis.'],
+  ['It does not judge orders you can read. Those two projects also ask the AI in plain text to run the program, and depguard does not point that out.', 'Não julga ordens que consegues ler. Esses dois projetos também pedem à IA, em texto normal, que corra o programa, e o depguard não o assinala.'],
+  ['We did not download or run the malicious program.', 'Não descarregámos nem corremos o programa malicioso.'],
 
   // 8. Invisible code
   ['data-tab="Invisible code"', 'data-tab="Código invisível"'],
@@ -334,7 +389,7 @@ const T = [
 ]
 
 // The same in both languages: names, code and the menu entries that lead to English pages.
-const SAME = new Set(['depguard', 'Security', 'Docs', 'GitHub', 'npm', 'Changelog', 'Jorge Morais', 'npx depguard-cli@latest', 'Copy command'])
+const SAME = new Set(['depguard', 'Security', 'Docs', 'GitHub', 'npm', 'Changelog', 'Jorge Morais', 'npx depguard-cli@latest', 'Copy command', 'Aikido (react-codeshift)', 'Aikido (unused-imports)'])
 
 /** Translates a piece of the English HTML. `used` collects the sentences that matched. */
 export function translate(html, used = new Set()) {

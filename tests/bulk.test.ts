@@ -454,4 +454,24 @@ describe('auditProject', () => {
 
     assert.strictEqual(report.packageManagerAudit, undefined)
   })
+
+  it('says the audit is incomplete when npm does not answer, instead of calling it clean', async () => {
+    writeFileSync(join(tmpDir, 'package.json'), JSON.stringify({ name: 't', license: 'MIT', dependencies: { 'pkg-a': '^1.0.0', 'my-private': '^1.0.0' } }))
+    writeFileSync(join(tmpDir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: {
+      '': { dependencies: { 'pkg-a': '^1.0.0', 'my-private': '^1.0.0' } },
+      'node_modules/pkg-a': { version: '1.0.0' }, 'node_modules/my-private': { version: '1.0.0' }, 'node_modules/deep': { version: '2.0.0' },
+    } }))
+    const inner = createMockFetch(['pkg-a'])
+    const down = ((input: string | URL | Request, init?: RequestInit) => /security\/advisories|api\.github\.com/.test(String(input))
+      ? Promise.resolve({ ok: false, status: 403 } as Response) : inner(input, init)) as FetchFn
+    const report = await auditProject(join(tmpDir, 'package.json'), { fetcher: down })
+    // A private package is not on npm: nothing to look up, so it does not make the audit incomplete
+    assert.deepEqual(report.unchecked, ['pkg-a', 'deep'])
+    assert.equal(report.clean, 1)
+    assert.ok(report.warnings?.some(w => w.includes('incomplete, not clean')))
+    clearCache()
+    const fine = await auditProject(join(tmpDir, 'package.json'), { fetcher: inner })
+    assert.equal(fine.unchecked, undefined)
+    assert.equal(fine.clean, 2)
+  })
 })

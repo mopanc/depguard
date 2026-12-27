@@ -1,5 +1,5 @@
 import type { AuditReport, FetchFn, FixSuggestion, NpmAdvisory, SecurityFinding, VulnerabilitySummary } from './types.js'
-import { fetchPackage, fetchDownloads, fetchAdvisories, fetchGitHubAdvisories, isGitHubRateLimited } from './registry.js'
+import { fetchPackage, fetchDownloads, fetchAdvisories, lookupGitHubAdvisories, packageExists, isGitHubRateLimited } from './registry.js'
 import { checkLicenseCompatibility } from './license.js'
 import { analyzeScripts, scriptRisksToFindings } from './script-analysis.js'
 import { analyzeCode } from './code-analysis.js'
@@ -35,7 +35,7 @@ function mapGitHubSeverity(severity: string): NpmAdvisory['severity'] {
  */
 export function mergeAdvisories(
   npmAdvisories: NpmAdvisory[],
-  ghAdvisories: Awaited<ReturnType<typeof fetchGitHubAdvisories>>,
+  ghAdvisories: NonNullable<Awaited<ReturnType<typeof lookupGitHubAdvisories>>>,
   currentVersion: string,
   name: string,
 ): NpmAdvisory[] {
@@ -101,6 +101,8 @@ export function mergeAdvisories(
 export const PACKAGE_UNAVAILABLE_WARNING = 'Could not fetch package data from npm registry'
 /** Warning emitted when the weekly download count is unknown (weeklyDownloads is then 0) */
 export const DOWNLOADS_UNAVAILABLE_WARNING = 'Could not fetch download counts'
+/** Warning emitted when no source of known vulnerabilities answered (vulnerabilities is then empty) */
+export const ADVISORIES_UNAVAILABLE_WARNING = 'Known vulnerabilities could not be checked: npm and GitHub did not answer. This is not a clean result'
 
 /**
  * Produce a full audit report for an npm package.
@@ -118,7 +120,10 @@ export async function audit(
   const pkg = await fetchPackage(name, fetcher)
 
   if (!pkg) {
+    // A private package (404) has nothing to look up; anything else was simply not checked.
+    const unchecked = (await packageExists(name, fetcher)) !== false
     return {
+      ...(unchecked ? { unchecked } : {}),
       name,
       version: version ?? 'unknown',
       license: null,
@@ -147,20 +152,20 @@ export async function audit(
   }
 
   // Fetch downloads, npm advisories, and GitHub advisories concurrently
-  const [downloads, npmAdvisories, ghAdvisories] = await Promise.all([
+  const [downloads, npmAnswer, ghAnswer] = await Promise.all([
     fetchDownloads(name, fetcher).catch(() => {
       warnings.push(DOWNLOADS_UNAVAILABLE_WARNING)
       return 0
     }),
-    fetchAdvisories(name, auditVersion, fetcher).catch(() => {
-      warnings.push('Could not fetch npm security advisories')
-      return []
-    }),
-    fetchGitHubAdvisories(name, fetcher).catch(() => {
-      warnings.push('Could not fetch GitHub security advisories')
-      return []
-    }),
+    fetchAdvisories(name, auditVersion, fetcher).catch(() => null),
+    lookupGitHubAdvisories(name, fetcher),
   ])
+
+  // Both sources carry the same reviewed advisories, so one answer is enough.
+  const unchecked = npmAnswer === null && ghAnswer === null
+  if (unchecked) warnings.push(ADVISORIES_UNAVAILABLE_WARNING)
+  const npmAdvisories = npmAnswer ?? []
+  const ghAdvisories = ghAnswer ?? []
 
   const advisories = mergeAdvisories(npmAdvisories, ghAdvisories, auditVersion, name)
   const disputedUrls = new Set([
@@ -267,6 +272,7 @@ export async function audit(
     hasInstallScripts,
     deprecated,
     vulnerabilities,
+    ...(unchecked ? { unchecked } : {}),
     scriptAnalysis: scriptResult,
     fixSuggestions,
     licenseCompatibility: licenseCompat,

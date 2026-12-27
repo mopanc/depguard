@@ -91,7 +91,7 @@ const TOOLS = [
       type: 'object' as const,
       properties: {
         name: { type: 'string', description: 'Package, optionally @version' },
-        threshold: { type: 'number', description: 'Allow threshold 0-100 (default 60)' },
+        threshold: { type: 'number', description: 'Minimum quality score 0-100. Default: none' },
         targetLicense: LIC,
       },
       required: ['name'],
@@ -415,6 +415,7 @@ function condenseResult(data: Record<string, unknown>, toolName: string): Record
       }))
       return {
         ...data,
+        ...(Array.isArray(data.unchecked) ? { unchecked: data.unchecked.slice(0, 50) } : {}),
         results: condensedResults,
         _condensed: true,
         _note: 'Response was condensed to fit MCP limits. Use depguard_audit on individual packages for full details.',
@@ -648,7 +649,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
             const name = args.name as string
             if (!name) return error(req.id, -32602, 'name is required')
             const result = await guard(name, {
-              threshold: (args.threshold as number) ?? 60,
+              threshold: args.threshold as number | undefined,
               targetLicense: (args.targetLicense as string) ?? 'MIT',
             })
             const out = toolResult('depguard_guard', result) as { content: Array<{ type: string; text: string }> }

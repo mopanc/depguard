@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'no
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { extractInstalls, shellWords, verdictFor, runHook, installHook, uninstallHook, hookCommand } from '../src/hook.js'
+import { REMOVED_MALWARE } from '../src/guard.js'
 import type { GuardResult } from '../src/types.js'
 
 const specs = (cmd: string) => extractInstalls(cmd).map(t => t.spec)
@@ -81,6 +82,13 @@ describe('verdictFor', () => {
     const fix = verdictFor([{ target: t('lib'), result: { ...base, releaseAge: { ...releaseAge, fixesVulnerabilities: 2 } }, missing: false }])
     assert.equal(fix.decision, null)
   })
+
+  it('a package npm deleted for malware is not offered as "allow it"', () => {
+    const v = verdictFor([{ target: t('gone'), result: { ...base, decision: 'block', exists: false, reasons: [REMOVED_MALWARE] }, missing: true }])
+    assert.equal(v.decision, 'ask')
+    assert.match(v.reason, /on record as malware/)
+    assert.doesNotMatch(v.reason, /allow it|made up|Nothing is confirmed/)
+  })
 })
 
 describe('runHook', () => {
@@ -100,7 +108,11 @@ describe('runHook', () => {
 
   it('fails open: offline, an ordinary package is not reported as missing', async () => {
     const offline = (async () => { throw new Error('offline') }) as unknown as typeof fetch
-    assert.equal(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }), null)
+    const out = JSON.parse(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }) ?? '{}')
+    assert.equal(out.hookSpecificOutput, undefined, 'no decision: the install goes on')
+    assert.match(out.systemMessage, /could not check some-package/)
+    const slow = (() => new Promise((_, no) => setTimeout(() => no(new Error('late')), 300))) as unknown as typeof fetch
+    assert.match(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: slow, budgetMs: 20 }) ?? '', /could not check/)
   })
 })
 

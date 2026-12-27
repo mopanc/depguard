@@ -36,7 +36,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     'target-license': { type: 'string', default: 'MIT' },
-    'threshold': { type: 'string', default: '60' },
+    'threshold': { type: 'string' },
     'limit': { type: 'string', default: '10' },
     'json': { type: 'boolean', default: false },
     'format': { type: 'string' },
@@ -439,7 +439,7 @@ async function main() {
         process.exit(1)
       }
       const result = await guard(name, {
-        threshold,
+        threshold: values.threshold === undefined ? undefined : threshold,
         targetLicense,
         block: values.block ?? false,
         minAgeHours: minAge,
@@ -453,9 +453,7 @@ async function main() {
       } else {
         const icon = result.decision === 'allow' ? 'ALLOW' : result.decision === 'warn' ? 'WARN' : 'BLOCK'
         console.log(`\n[${icon}] ${result.package}`)
-        if (!result.exists) console.log('  Package does NOT exist on npm!')
-        if (result.possibleTyposquat) console.log(`  Possible typosquat of: ${result.similarTo.join(', ')}`)
-        if (result.score !== null) console.log(`  Score: ${result.score}/100`)
+        if (result.score !== null) console.log(`  Quality score: ${result.score}/100`)
         for (const reason of result.reasons) console.log(`  - ${reason}`)
         if (result.releaseSignals?.level === 'notice') {
           for (const s of result.releaseSignals.signals) console.log(`  i ${result.releaseSignals.version}: ${s.fact} (often an honest change)`)
@@ -637,9 +635,12 @@ async function main() {
       } else {
         output(report, json)
       }
+      if (report.unchecked) process.stderr.write(`depguard: this audit is incomplete. Known vulnerabilities could not be checked for ${report.unchecked.length} package(s).\n`)
       // Exit code matches severity so CI fails on high/critical findings.
       if (report.summary.critical > 0 || report.summary.high > 0) process.exit(2)
       if (report.summary.moderate > 0 || report.summary.low > 0) process.exit(1)
+      // Nothing found, but not everything was checked: a green build would be a false promise.
+      if (report.unchecked) process.exit(3)
       break
     }
 
