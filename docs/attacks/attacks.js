@@ -30,7 +30,10 @@
     aitool: { foe: ['foe', 'Attacker', 0, .5], npm: ['shop', 'npm', 1, .5], ai: ['robot', 'AI assistant', 2, .5], inbox: ['mail', 'Your customer', 3, 0], copy: ['foe', 'Secret copy', 3, 1] },
   }
   SCENES.invisible = { foe: ['foe', 'Attacker', 0, .5], code: ['folder', 'Program code', 1, .5], rev: ['person', 'Reviewer', 2, 0], dev: ['laptop', 'Your computer', 2, 1], keys: ['key', 'Your passwords', 3, 1] }
+  SCENES.invented = { ai: ['robot', 'AI assistant', 0, 0], foe: ['foe', 'Attacker', 0, 1], npm: ['shop', 'npm', 1.5, 1], dev: ['laptop', 'Your computer', 3, .5] }
+  SCENES.agent = { foe: ['foe', 'Attacker', 0, .5], repo: ['folder', 'A project', 1, .5], ai: ['robot', 'AI assistant', 2, 0], dev: ['laptop', 'Your computer', 2, 1], keys: ['key', 'Your passwords', 3, 1] }
   const PT = {
+    'A project': 'Um projeto',
     Attacker: 'Atacante', Author: 'Autor', Developer: 'Programador', 'Website visitors': 'Visitantes do site', 'Developer A': 'Programador A', 'Developer B': 'Programador B',
     'Public page': 'Página pública', 'And so on': 'E assim por diante', 'Your computer': 'O teu computador', 'Your passwords': 'As tuas passwords', You: 'Tu', 'Helpful stranger': 'Desconhecido',
     'Wallet app': 'App de carteira', 'Wallet owners': 'Donos das carteiras', 'Fake recruiter': 'Falso recrutador', 'Test project': 'Projeto de teste', 'AI assistant': 'Assistente de IA',

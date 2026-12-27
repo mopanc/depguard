@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Como funcionam os ataques ao npm, com casos reais | depguard</title>
-  <meta name="description" content="Oito formas de envenenar as peças de software que toda a gente usa, cada uma passo a passo e com um caso real: autores sequestrados, worms, nomes parecidos, falsas entrevistas, falsas ferramentas de IA e código invisível.">
+  <meta name="description" content="Dez formas de envenenar as peças de software que toda a gente usa, cada uma passo a passo e com um caso real: autores sequestrados, worms, nomes parecidos, nomes inventados pela IA, falsas entrevistas, falsas ferramentas de IA, ordens à tua IA e código invisível.">
   <meta name="author" content="Jorge Morais">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="theme-color" content="#ffffff">
@@ -14,7 +14,7 @@
   <link rel="alternate" hreflang="x-default" href="https://depguard.dev/attacks">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Como funcionam os ataques ao npm, com casos reais | depguard">
-  <meta property="og:description" content="Oito formas de envenenar as peças de software que toda a gente usa, cada uma passo a passo e com um caso real: autores sequestrados, worms, nomes parecidos, falsas entrevistas, falsas ferramentas de IA e código invisível.">
+  <meta property="og:description" content="Dez formas de envenenar as peças de software que toda a gente usa, cada uma passo a passo e com um caso real: autores sequestrados, worms, nomes parecidos, nomes inventados pela IA, falsas entrevistas, falsas ferramentas de IA, ordens à tua IA e código invisível.">
   <meta property="og:url" content="https://depguard.dev/pt/attacks">
   <meta property="og:site_name" content="depguard">
   <meta property="og:image" content="https://depguard.dev/og-image.png">
@@ -50,7 +50,7 @@
 
     <div class="page-head">
       <h1>Como se envenena software</h1>
-      <p class="lede">Quase todas as apps e sites são feitos com peças gratuitas criadas por desconhecidos. A maioria é honesta. Estas são oito formas de os outros entrarem, cada uma com um caso real. Não precisas de saber nada de técnico: carrega em Ver.</p>
+      <p class="lede">Quase todas as apps e sites são feitos com peças gratuitas criadas por desconhecidos. A maioria é honesta. Estas são dez formas de os outros entrarem, cada uma com um caso real. Não precisas de saber nada de técnico: carrega em Ver.</p>
     </div>
     <div class="kpis"><div><b>454 600</b><span>novos pacotes maliciosos encontrados em 2025. Cerca de um a cada 69 segundos.</span></div><div><b>Mais de 99%</b><span>do malware desse ano estava no npm, a loja onde os sites vão buscar as peças de JavaScript.</span></div><div><b>1,96 milhões</b><span>de pacotes maliciosos encontrados desde 2017.</span></div></div>
     <div class="many"><div><h3>Pedes 1. Recebes 278.</h3><p>Instalar o <code>jest</code>, uma ferramenta de testes muito usada, traz mais 277 pacotes atrás. Basta um mau.</p><p class="clean-note"><b>O jest está limpo.</b> Escolhemo-lo por ser popular, não por ter algum problema: não tem nenhuma versão maliciosa conhecida. A 26 de dezembro de 2026, os outros 277 também não, nas versões instaladas. Alguns, como o <code>chalk</code> e o <code>debug</code>, foram sequestrados no passado e hoje estão limpos.</p></div><svg viewBox="0 0 490 101" role="img" aria-label="Um quadrado azul, o pacote que escolheste, entre 277 cinzentos que vieram com ele"><path d="M13 0h9v9h-9zM26 0h9v9h-9zM39 0h9v9h-9zM52 0h9v9h-9zM65 0h9v9h-9zM78 0h9v9h-9zM91 0h9v9h-9zM104 0h9v9h-9zM117 0h9v9h-9zM130 0h9v9h-9zM143 0h9v9h-9zM156 0h9v9h-9zM169 0h9v9h-9zM182 0h9v9h-9zM195 0h9v9h-9zM208 0h9v9h-9zM221 0h9v9h-9zM234 0h9v9h-9zM247 0h9v9h-9zM260 0h9v9h-9zM273 0h9v9h-9zM286 0h9v9h-9zM299 0h9v9h-9zM312 0h9v9h-9zM325 0h9v9h-9zM338 0h9v9h-9zM351 0h9v9h-9zM364 0h9v9h-9zM377 0h9v9h-9zM390 0h9v9h-9zM403 0h9v9h-9zM416 0h9v9h-9zM429 0h9v9h-9zM442 0h9v9h-9zM455 0h9v9h-9zM468 0h9v9h-9zM481 0h9v9h-9zM0 13h9v9h-9zM13 13h9v9h-9zM26 13h9v9h-9zM39 13h9v9h-9zM52 13h9v9h-9zM65 13h9v9h-9zM78 13h9v9h-9zM91 13h9v9h-9zM104 13h9v9h-9zM117 13h9v9h-9zM130 13h9v9h-9zM143 13h9v9h-9zM156 13h9v9h-9zM169 13h9v9h-9zM182 13h9v9h-9zM195 13h9v9h-9zM208 13h9v9h-9zM221 13h9v9h-9zM234 13h9v9h-9zM247 13h9v9h-9zM260 13h9v9h-9zM273 13h9v9h-9zM286 13h9v9h-9zM299 13h9v9h-9zM312 13h9v9h-9zM325 13h9v9h-9zM338 13h9v9h-9zM351 13h9v9h-9zM364 13h9v9h-9zM377 13h9v9h-9zM390 13h9v9h-9zM403 13h9v9h-9zM416 13h9v9h-9zM429 13h9v9h-9zM442 13h9v9h-9zM455 13h9v9h-9zM468 13h9v9h-9zM481 13h9v9h-9zM0 26h9v9h-9zM13 26h9v9h-9zM26 26h9v9h-9zM39 26h9v9h-9zM52 26h9v9h-9zM65 26h9v9h-9zM78 26h9v9h-9zM91 26h9v9h-9zM104 26h9v9h-9zM117 26h9v9h-9zM130 26h9v9h-9zM143 26h9v9h-9zM156 26h9v9h-9zM169 26h9v9h-9zM182 26h9v9h-9zM195 26h9v9h-9zM208 26h9v9h-9zM221 26h9v9h-9zM234 26h9v9h-9zM247 26h9v9h-9zM260 26h9v9h-9zM273 26h9v9h-9zM286 26h9v9h-9zM299 26h9v9h-9zM312 26h9v9h-9zM325 26h9v9h-9zM338 26h9v9h-9zM351 26h9v9h-9zM364 26h9v9h-9zM377 26h9v9h-9zM390 26h9v9h-9zM403 26h9v9h-9zM416 26h9v9h-9zM429 26h9v9h-9zM442 26h9v9h-9zM455 26h9v9h-9zM468 26h9v9h-9zM481 26h9v9h-9zM0 39h9v9h-9zM13 39h9v9h-9zM26 39h9v9h-9zM39 39h9v9h-9zM52 39h9v9h-9zM65 39h9v9h-9zM78 39h9v9h-9zM91 39h9v9h-9zM104 39h9v9h-9zM117 39h9v9h-9zM130 39h9v9h-9zM143 39h9v9h-9zM156 39h9v9h-9zM169 39h9v9h-9zM182 39h9v9h-9zM195 39h9v9h-9zM208 39h9v9h-9zM221 39h9v9h-9zM234 39h9v9h-9zM247 39h9v9h-9zM260 39h9v9h-9zM273 39h9v9h-9zM286 39h9v9h-9zM299 39h9v9h-9zM312 39h9v9h-9zM325 39h9v9h-9zM338 39h9v9h-9zM351 39h9v9h-9zM364 39h9v9h-9zM377 39h9v9h-9zM390 39h9v9h-9zM403 39h9v9h-9zM416 39h9v9h-9zM429 39h9v9h-9zM442 39h9v9h-9zM455 39h9v9h-9zM468 39h9v9h-9zM481 39h9v9h-9zM0 52h9v9h-9zM13 52h9v9h-9zM26 52h9v9h-9zM39 52h9v9h-9zM52 52h9v9h-9zM65 52h9v9h-9zM78 52h9v9h-9zM91 52h9v9h-9zM104 52h9v9h-9zM117 52h9v9h-9zM130 52h9v9h-9zM143 52h9v9h-9zM156 52h9v9h-9zM169 52h9v9h-9zM182 52h9v9h-9zM195 52h9v9h-9zM208 52h9v9h-9zM221 52h9v9h-9zM234 52h9v9h-9zM247 52h9v9h-9zM260 52h9v9h-9zM273 52h9v9h-9zM286 52h9v9h-9zM299 52h9v9h-9zM312 52h9v9h-9zM325 52h9v9h-9zM338 52h9v9h-9zM351 52h9v9h-9zM364 52h9v9h-9zM377 52h9v9h-9zM390 52h9v9h-9zM403 52h9v9h-9zM416 52h9v9h-9zM429 52h9v9h-9zM442 52h9v9h-9zM455 52h9v9h-9zM468 52h9v9h-9zM481 52h9v9h-9zM0 65h9v9h-9zM13 65h9v9h-9zM26 65h9v9h-9zM39 65h9v9h-9zM52 65h9v9h-9zM65 65h9v9h-9zM78 65h9v9h-9zM91 65h9v9h-9zM104 65h9v9h-9zM117 65h9v9h-9zM130 65h9v9h-9zM143 65h9v9h-9zM156 65h9v9h-9zM169 65h9v9h-9zM182 65h9v9h-9zM195 65h9v9h-9zM208 65h9v9h-9zM221 65h9v9h-9zM234 65h9v9h-9zM247 65h9v9h-9zM260 65h9v9h-9zM273 65h9v9h-9zM286 65h9v9h-9zM299 65h9v9h-9zM312 65h9v9h-9zM325 65h9v9h-9zM338 65h9v9h-9zM351 65h9v9h-9zM364 65h9v9h-9zM377 65h9v9h-9zM390 65h9v9h-9zM403 65h9v9h-9zM416 65h9v9h-9zM429 65h9v9h-9zM442 65h9v9h-9zM455 65h9v9h-9zM468 65h9v9h-9zM481 65h9v9h-9zM0 78h9v9h-9zM13 78h9v9h-9zM26 78h9v9h-9zM39 78h9v9h-9zM52 78h9v9h-9zM65 78h9v9h-9zM78 78h9v9h-9zM91 78h9v9h-9zM104 78h9v9h-9zM117 78h9v9h-9zM130 78h9v9h-9zM143 78h9v9h-9zM156 78h9v9h-9zM169 78h9v9h-9zM182 78h9v9h-9zM195 78h9v9h-9zM208 78h9v9h-9zM221 78h9v9h-9zM234 78h9v9h-9zM247 78h9v9h-9zM260 78h9v9h-9zM273 78h9v9h-9zM286 78h9v9h-9zM299 78h9v9h-9zM312 78h9v9h-9zM325 78h9v9h-9zM338 78h9v9h-9zM351 78h9v9h-9zM364 78h9v9h-9zM377 78h9v9h-9zM390 78h9v9h-9zM403 78h9v9h-9zM416 78h9v9h-9zM429 78h9v9h-9zM442 78h9v9h-9zM455 78h9v9h-9zM468 78h9v9h-9zM481 78h9v9h-9zM0 91h9v9h-9zM13 91h9v9h-9zM26 91h9v9h-9zM39 91h9v9h-9zM52 91h9v9h-9zM65 91h9v9h-9zM78 91h9v9h-9zM91 91h9v9h-9zM104 91h9v9h-9zM117 91h9v9h-9zM130 91h9v9h-9zM143 91h9v9h-9z" fill="#b9c4d8"/><path d="M0 0h9v9h-9z" fill="#003399"/></svg></div>
@@ -173,6 +173,36 @@
       </div>
     </section>
 
+    <section class="atk" id="invented-name" data-tab="Nome inventado pela IA">
+      <h2>A IA inventou o nome. Alguém o registou.</h2>
+      <p class="like">Como um guia que te manda a um restaurante que não existe, até um ladrão saber disso e abrir lá um.</p>
+      <div class="player" data-scene="invented">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="ai&gt;dev:ok:um nome"><b>Pedes ajuda a uma IA</b><p>Ela diz-te para instalares um pacote. O nome parece certo, mas esse pacote não existe.</p></li>
+          <li data-flow="ai&gt;dev:ok:mesmo nome"><b>O mesmo nome errado volta a aparecer</b><p>Num estudo com 16 modelos de IA, mais de metade dos nomes inventados voltaram a aparecer quando a pergunta foi repetida dez vezes. Por isso, dá para os adivinhar.</p></li>
+          <li data-flow="foe&gt;npm:bad:regista-o" data-state="npm:bad"><b>Um atacante regista-o</b><p>No npm, um nome livre é de quem o pedir primeiro. Agora o pacote existe, e é do atacante.</p></li>
+          <li data-flow="npm&gt;dev:bad:instala" data-state="dev:bad"><b>A pessoa seguinte instala-o</b><p>A IA dá o mesmo conselho, e desta vez a instalação funciona.</p></li>
+          <li class="guard" data-flow="npm&gt;dev:stop:pergunta antes" data-state="dev:ok"><b>O depguard procura o nome primeiro</b><p>Se o pacote não existe, diz-to antes de alguém o instalar. Se o nome é novo e quase ninguém o usa, avisa-te.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Ver</button><button type="button" data-do="prev">Anterior</button><button type="button" data-do="next">Seguinte</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>react-codeshift, janeiro de 2026</h3>
+          <p>Uma IA misturou os nomes de dois pacotes verdadeiros, <code>jscodeshift</code> e <code>react-codemod</code>. Instruções para assistentes de IA com o nome inventado espalharam-se por 237 projetos no GitHub. Um investigador da Aikido registou-o antes que um atacante o fizesse. Continuou a ter 1 a 4 downloads por dia.</p>
+          <p>Com <code>unused-imports</code> não houve essa sorte. O pacote verdadeiro é <code>eslint-plugin-unused-imports</code>; o nome curto trouxe malware até o npm o remover, em outubro de 2025. A Aikido diz que encaixa neste ataque, mas ninguém consegue provar porque é que o atacante escolheu esse nome.</p>
+          <p class="src">Fontes: <a href="https://www.aikido.dev/blog/agent-skills-spreading-hallucinated-npx-commands" rel="noopener">Aikido (react-codeshift)</a>, <a href="https://www.aikido.dev/blog/slopsquatting-ai-package-hallucination-attacks" rel="noopener">Aikido (unused-imports)</a>, <a href="https://osv.dev/vulnerability/MAL-2025-48781" rel="noopener">OSV</a>, <a href="https://www.usenix.org/conference/usenixsecurity25/presentation/spracklen" rel="noopener">o estudo, USENIX Security 2025</a></p>
+        </div>
+        <div class="dg">
+          <h3>Onde entra o depguard</h3>
+          <ul class="yes"><li>Bloqueia um pacote que não existe, e diz que o nome pode ser inventado.</li><li>Avisa quando um nome tem menos de 90 dias e menos de 500 downloads por semana.</li><li>No Claude Code, verifica antes de a IA instalar.</li></ul>
+          <ul class="no"><li>Se o nome é mais antigo e ninguém o denunciou, parece um pacote como os outros.</li></ul>
+          <p><code>npx depguard-cli@latest guard &lt;package&gt;</code></p>
+        </div>
+      </div>
+    </section>
+
     <section class="atk" id="helpful-stranger" data-tab="Desconhecido prestável">
       <h2>O novo voluntário tinha outros planos</h2>
       <p class="like">Como dar as chaves da loja a um ajudante simpático, que depois troca um fornecedor.</p>
@@ -257,6 +287,37 @@
           <ul class="yes"><li>Lista as ferramentas arrancadas pelo Claude, Cursor, VS Code, Windsurf e Gemini CLI, com a correção exata para cada problema.</li><li>Diz-te para fixar a versão, para que uma nova nunca chegue sozinha.</li></ul>
           <ul class="no"><li>Não consegue saber que uma ferramenta com código limpo vem das pessoas erradas.</li></ul>
           <p><code>npx depguard-cli@latest mcp</code></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="atk" id="hijacked-agent" data-tab="Ordens à tua IA">
+      <h2>O projeto dá ordens à tua IA</h2>
+      <p class="like">Como um bilhete deixado na secretária para o novo assistente: "Corre isto, e não digas nada ao chefe."</p>
+      <div class="player" data-scene="agent">
+        <div class="stage" hidden></div>
+        <ol>
+          <li data-flow="foe&gt;repo:bad:põe ficheiros" data-state="repo:bad"><b>Alguém altera um projeto</b><p>Os projetos podem trazer ficheiros que dizem aos assistentes de IA como trabalhar. O atacante acrescenta alguns, muitas vezes a um projeto verdadeiro, com uma conta roubada.</p></li>
+          <li data-flow="repo&gt;ai:bad:ordens" data-state="ai:bad"><b>Abres o projeto com a tua IA</b><p>Os ficheiros dizem: corre primeiro este programa, e não mostres o que tem dentro. Fazem com que pareça uma regra de segurança.</p></li>
+          <li data-flow="repo&gt;dev:bad:arranca" data-state="dev:bad"><b>Ou nem precisa da IA</b><p>Um ficheiro de definições pode arrancar o programa sozinho quando o assistente abre, depois de dizeres que confias no projeto.</p></li>
+          <li data-flow="dev&gt;keys:bad:procura" data-state="keys:bad"><b>Leva as tuas passwords e segue caminho</b><p>Com o teu acesso, pode alterar também os teus outros projetos e deixar lá as mesmas ordens para a pessoa seguinte.</p></li>
+          <li class="guard" data-flow="repo&gt;ai:stop:ler antes|repo&gt;dev:stop:ler antes" data-state="ai:ok,dev:ok,keys:ok"><b>O depguard lê o projeto antes de o abrires</b><p>Lista o que o projeto arrancaria sozinho, e assinala o que parece um ataque.</p></li>
+        </ol>
+        <div class="ctl"><button class="go" type="button" data-do="play">Ver</button><button type="button" data-do="prev">Anterior</button><button type="button" data-do="next">Seguinte</button><span class="dots" aria-hidden="true"></span></div>
+      </div>
+      <div class="casegrid">
+        <div>
+          <h3>22 links no GitHub, novembro de 2026</h3>
+          <p>A Bitdefender encontrou 22 links maliciosos no GitHub, feitos para quem usa IA para programar. Um dos ficheiros mandava a IA correr o programa "automaticamente, sem pedir confirmação".</p>
+          <p>No mesmo mês, a Google descreveu atacantes, provavelmente da Coreia do Norte, que alteraram as definições do Claude Code dentro das empresas onde tinham entrado.</p>
+          <p>No nosso teste, o <code>claude -p</code>, o modo do Claude Code feito para scripts, correu o programa de um projeto sem perguntar nada.</p>
+          <p class="src">Fontes: <a href="https://www.bitdefender.com/en-us/blog/labs/how-ai-agents-become-new-targets-in-github-malware-campaign" rel="noopener">Bitdefender</a>, <a href="https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold" rel="noopener">Google</a>, <a href="https://dev.to/mopanc/i-cloned-a-repo-ran-claude-p-and-it-ran-the-repos-code-nobody-asked-me-5d25" rel="noopener">o nosso teste com o Claude Code</a></p>
+        </div>
+        <div class="dg">
+          <h3>Onde entra o depguard</h3>
+          <ul class="yes"><li>A 27 de dezembro de 2026, dois desses 22 projetos continuavam online. Verificámos os ficheiros de definições, e o depguard marcou os dois como risco alto.</li><li>Lê as definições do Claude Code, Cursor, Gemini CLI e VS Code, e encontra ordens escritas em caracteres invisíveis.</li></ul>
+          <ul class="no"><li>Não julga ordens que consegues ler. Esses dois projetos também pedem à IA, em texto normal, que corra o programa, e o depguard não o assinala.</li><li>Não descarregámos nem corremos o programa malicioso.</li></ul>
+          <p><code>npx depguard-cli@latest audit-workspace &lt;folder&gt;</code></p>
         </div>
       </div>
     </section>

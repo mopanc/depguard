@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Two more attacks explained** at [depguard.dev/attacks](https://depguard.dev/attacks): names that AI invents and attackers register, and projects that give orders to your AI agent.
+
+### Fixed
+- **`guard` said "safe to install" about packages npm had emptied after removing malware**, such as `unused-imports`. It now says the package is an empty placeholder and that earlier versions were malware. Names npm only reserves, such as `fs`, are still allowed.
+
 ## [1.25.1] - 2026-12-27
 
 ### Fixed
