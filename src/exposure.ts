@@ -151,8 +151,9 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
 
   // 2. Global installs
   if (options.includeGlobal !== false) {
+    const visited = new Set<string>()
     for (const root of options.globalRoots ?? defaultGlobalRoots()) {
-      for (const pkg of walkNodeModules(root)) {
+      for (const pkg of walkNodeModules(root, visited)) {
         stats.globalPackages++
         record(pkg.name, pkg.version, { kind: 'global', path: pkg.dir, onDisk: true })
       }
@@ -278,18 +279,37 @@ function onDiskState(projectDir: string, name: string, version: string, installP
 }
 
 function defaultGlobalRoots(): string[] {
+  const roots = otherGlobalRoots(homedir())
   try {
     const root = execFileSync('npm', ['root', '-g'], { encoding: 'utf-8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim()
-    return root && existsSync(root) ? [root] : []
-  } catch {
-    return []
+    if (root && existsSync(root)) roots.unshift(root)
+  } catch { /* npm is not installed: the others are still read */ }
+  return roots
+}
+
+/** Where Yarn 1, Bun and pnpm keep global installs, at their default locations. */
+export function otherGlobalRoots(home: string): string[] {
+  const roots = [
+    join(home, '.config', 'yarn', 'global', 'node_modules'),
+    join(home, 'AppData', 'Local', 'Yarn', 'Data', 'global', 'node_modules'),
+    join(home, '.bun', 'install', 'global', 'node_modules'),
+  ]
+  for (const base of [join(home, 'Library', 'pnpm', 'global'), join(home, '.local', 'share', 'pnpm', 'global'), join(home, 'AppData', 'Local', 'pnpm', 'global')]) {
+    let layouts: string[] = []
+    try { layouts = readdirSync(base) } catch { continue }
+    for (const layout of layouts) {
+      // pnpm links the packages asked for, and keeps every real copy in .pnpm/<name>/node_modules
+      const modules = join(base, layout, 'node_modules')
+      roots.push(modules)
+      try { for (const entry of readdirSync(join(modules, '.pnpm'))) roots.push(join(modules, '.pnpm', entry, 'node_modules')) } catch { /* flat layout */ }
+    }
   }
+  return roots.filter(r => existsSync(r))
 }
 
 /** Every package (name, version) in a node_modules tree, nested copies included. */
-export function walkNodeModules(root: string): Array<{ name: string; version: string; dir: string }> {
+export function walkNodeModules(root: string, visited = new Set<string>()): Array<{ name: string; version: string; dir: string }> {
   const out: Array<{ name: string; version: string; dir: string }> = []
-  const visited = new Set<string>()
 
   const visitPackage = (dir: string, depth: number): void => {
     let real: string

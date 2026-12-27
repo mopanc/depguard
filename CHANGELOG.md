@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`audit-project` said "No lock file found" when there was one.** A project with no dependencies no longer gets a warning, and an empty or damaged lock file is named.
+- **The Claude Code hook missed installs written in other ways**: `yarn workspace app add x`, `yarn --cwd app add x`, `corepack yarn add x`, `pnpm -r add x`, `pnpm add -w x`, `npm --prefix app install x`, updates to a named version, and the package behind an alias (`foo@npm:bar@1`). They are now checked like any other install.
+- **`exposure` read only npm's global installs.** It now reads those of Yarn 1, pnpm and Bun too, at their default locations.
+
+### Added
+- **`npm create x`, `yarn create x` and `pnpm create x` are checked** by the hook, because they download `create-x` and run it.
 
 ## [1.26.0] - 2026-12-27
 
