@@ -53,7 +53,7 @@ export interface WorkspaceAuditResult {
 
 const MAX_FILE_BYTES = 256 * 1024
 const MAX_COMMAND_DISPLAY = 200
-const NOTE = 'Pre-open audit. Open this repo in your IDE only after you understand what each surface will execute. INFO findings are auto-exec surfaces that look benign; WARN/HIGH require active review.'
+const NOTE = 'Pre-open audit. Open this repo in your IDE only after you understand what each surface will execute. INFO findings matched no known attack pattern, which does not make them safe: read them. WARN/HIGH require active review.'
 
 // --- Pattern classifier ----------------------------------------------------
 
@@ -729,9 +729,9 @@ function decodeXmlEntities(s: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
     // Last, so that &amp;lt; becomes &lt; and is not decoded twice.
     .replace(/&amp;/g, '&')
-    .replace(/&apos;/g, "'")
 }
 
 // --- Detector: Makefile default target -------------------------------------
@@ -896,11 +896,21 @@ function detectAgentConfig(repoPath: string, findings: AutoExecFinding[], checke
     exists: file => existsSync(join(repoPath, file)),
   })
   checked.push(...result.checked)
-  for (const { atLeast, command, reasons, ...entry } of result.entries) {
+  const together = new Map<string, AutoExecFinding>()
+  for (const { atLeast, command, reasons, groupable, ...entry } of result.entries) {
     // Hidden text is judged by what hides it, never by the words in it.
     const c = entry.source === 'agent-config' ? classify(command, true) : { severity: 'INFO' as const, reasons: [] }
     const severity = atLeast && rankSeverity(atLeast) > rankSeverity(c.severity) ? atLeast : c.severity
-    findings.push({ ...entry, command: truncate(command), severity, reasons: [...reasons, ...c.reasons] })
+    const finding = { ...entry, command: truncate(command), severity, reasons: [...reasons, ...c.reasons] }
+    const key = groupable && severity === 'INFO' ? `${entry.file}\n${entry.trigger}` : ''
+    const same = key ? together.get(key) : undefined
+    if (same) {
+      same.command = truncate(`${same.command}; ${command}`)
+      same.reasons = [...new Set([...same.reasons, ...finding.reasons])]
+      continue
+    }
+    if (key) together.set(key, finding)
+    findings.push(finding)
   }
 }
 
