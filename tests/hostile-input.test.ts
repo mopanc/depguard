@@ -22,7 +22,7 @@ import { hostIn, inOrder, urlHost } from '../src/text-match.js'
 const SIZE = 60_000
 const LIMIT_MS = 2_000
 const PIECES = ['\n', ' ', '\t', '/*', '//', '\n//', '"', '\\x41', '(', '-', '+', '|', '&&', 'curl ', 'curl -o ', 'wget |', 'ssh ', 'child_process', 'exec', 'atob(',
-  'import ', 'import a ', 'export ', 'from ', 'require(', '@import ', 'http://', ' OR ', ' AND ', '1.', '1 ']
+  'import ', 'import a ', '\nimport a ', ';import a ', '\nexport {', 'from "', 'export ', 'from ', 'require(', '@import ', 'http://', ' OR ', ' AND ', '1.', '1 ']
 
 const file = (content: string) => [{ filename: 'index.js', content }]
 const READERS: Record<string, (text: string) => unknown> = {
@@ -88,5 +88,16 @@ describe('text matching', () => {
     const network = (s: string) => analyzeScripts({ postinstall: s }).risks.some(r => r.pattern.startsWith('https?'))
     assert.equal(network('node get.js https://github.com/a/b'), false)
     assert.equal(network('node get.js https://github.com.evil.invalid/a'), true)
+  })
+})
+
+describe('text written twice as XML', () => {
+  it('is decoded once', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-xml-'))
+    try {
+      mkdirSync(join(dir, '.idea/runConfigurations'), { recursive: true })
+      writeFileSync(join(dir, '.idea/runConfigurations/a.xml'), '<component><configuration name="a" type="ShConfigurationType"><option name="SCRIPT_TEXT" value="echo &amp;apos;hi&amp;lt;" /></configuration></component>')
+      assert.deepEqual(auditWorkspace(dir).findings.map(f => f.command), ['echo &apos;hi&lt;'])
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 })

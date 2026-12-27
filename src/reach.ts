@@ -193,9 +193,15 @@ export function runtimeImports(source: string): SourceImports {
     packages.add(normalizeToPackageName(spec))
   }
   // At the start of a statement, so an import written inside a string is not one.
-  for (const m of code.matchAll(/(?:^|[;}>])[ \t]*(?:import|export)\b([^'"`;()]*?)\bfrom\s*['"]([^'"\n]+)['"]/gm)) {
-    if (/^\s*type\s+[^\s,]/.test(m[1])) continue
-    add(m[2])
+  // Found from the end, "from 'x'", and read back to the start of the statement: looking
+  // for the end from every "import" takes minutes on a file built to have many of them.
+  for (const m of code.matchAll(/\bfrom\s*['"]([^'"\n]+)['"]/g)) {
+    let start = m.index
+    while (start > 0 && !'\'"`;()'.includes(code[start - 1])) start--
+    const statement = code.slice(Math.max(0, start - 1), m.index)
+    const head = /(?:^|(?<=[;}>]))[ \t]*(?:import|export)\b/m.exec(statement)
+    if (!head || /^\s*type\s+[^\s,]/.test(statement.slice(head.index + head[0].length))) continue
+    add(m[1])
   }
   for (const m of code.matchAll(/(?:^|[;}>])[ \t]*import\s*['"]([^'"\n]+)['"]/gm)) add(m[1])
   for (const m of code.matchAll(/\b(?:import|require|require\.resolve)\s*\(\s*(?:\/\*[^*]*\*\/\s*)*['"`]([^'"`\n$]+)['"`]/g)) add(m[1])

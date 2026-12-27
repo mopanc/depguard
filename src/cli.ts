@@ -207,7 +207,7 @@ function printWorkspaceAudit(result: WorkspaceAuditResult): void {
     if (result.surfacesChecked.length === 0) {
       console.log('  No auto-execution surfaces present in this repo.')
     } else {
-      console.log('  No actionable findings. All surfaces above look benign.')
+      console.log('  Nothing found that runs by itself, and no hidden text. Instructions you can read are not judged: read them.')
     }
     console.log('')
     console.log(`  Note: ${result.note}`)
