@@ -108,7 +108,11 @@ function managerCommand(words: string[]): string[] | null {
   const found = manager(rest[0])
   if (!found) return null
   const tool = found === 'yarnpkg' ? 'yarn' : found
-  rest = skipFlags(tool, rest.slice(1))
+  const flags = rest.slice(1)
+  rest = skipFlags(tool, flags)
+  // `pnpm --package=x@1.0.0 dlx x` names the package before the verb
+  const named = flags.slice(0, flags.length - rest.length).filter(w => w.startsWith('--package='))
+  if (rest[0] === 'dlx' && named.length) return [tool, 'dlx', ...named, ...rest.slice(1)]
   if (tool === 'yarn') {
     if (rest[0] === 'global') rest = skipFlags(tool, rest.slice(1))
     else if (rest[0] === 'workspace') rest = skipFlags(tool, rest.slice(2))

@@ -27,7 +27,7 @@ describe('extractInstalls', () => {
       'corepack yarn add react@19.0.0', 'npx -y yarn@4 add react@19.0.0', 'yarnpkg add react@19.0.0', 'yarn add -C react@19.0.0',
       'pnpm -r add react@19.0.0', 'pnpm --filter web add react@19.0.0', 'pnpm add -w react@19.0.0', 'pnpm -g add react@19.0.0', 'corepack pnpm@9 add react@19.0.0',
       'npm --prefix app install react@19.0.0', 'npm -w app i react@19.0.0', 'npm install -w app react@19.0.0', 'bun --cwd app add react@19.0.0',
-      'yarn workspace app dlx react@19.0.0',
+      'yarn workspace app dlx react@19.0.0', 'pnpm --package=react@19.0.0 dlx react',
     ]) assert.deepEqual(specs(cmd), ['react@19.0.0'], cmd)
   })
 
