@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-26",
+  "version": "2026-12-27",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -114102,6 +114102,14 @@
           "cve": "GHSA-m72c-vwr4-86vf",
           "description": "Malware in @tfnb666/taffy-ver",
           "origin": "ghsa"
+        },
+        {
+          "version": "= 1.0.50",
+          "type": "supply-chain",
+          "date": "2026-12-25",
+          "cve": "MAL-2026-22353",
+          "description": "Malware in @tfnb666/taffy-ver",
+          "origin": "osv"
         }
       ]
     },
@@ -356605,6 +356613,20 @@
           "date": "2025-07-03",
           "cve": "GHSA-mgcg-3hvm-r727",
           "description": "Malware in ati-requisites-form",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "ati-scrolls-popups": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 9.10.10",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-wm36-fvp3-grhg",
+          "description": "Malicious code in ati-scrolls-popups (npm)",
           "origin": "ghsa"
         }
       ]
@@ -832335,6 +832357,20 @@
         }
       ]
     },
+    "epismo": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.42.0",
+          "type": "supply-chain",
+          "date": "2026-12-26",
+          "cve": "GHSA-h7vp-6jqg-xxgm",
+          "description": "Malware in epismo",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "episode-free-gems-and-passes-300": {
       "compromised": true,
       "severity": "critical",
@@ -914487,6 +914523,20 @@
           "date": "2022-06-20",
           "cve": "GHSA-r39r-fmqq-q484",
           "description": "Malware in fantasy-react-native",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "fanza-baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 7.3.2 || = 7.3.3",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-fqff-3m83-4w6f",
+          "description": "Malicious code in fanza-baileys (npm)",
           "origin": "ghsa"
         }
       ]
@@ -1510759,6 +1510809,20 @@
         }
       ]
     },
+    "relax.7": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.15 || = 0.1.11 || = 0.1.12 || = 0.1.10 || = 0.1.13 || = 0.1.14 || = 0.1.9",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-qf6r-r246-gfr3",
+          "description": "Malicious code in relax.7 (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "relay-github-root": {
       "compromised": true,
       "severity": "critical",
@@ -1562875,6 +1562939,20 @@
         }
       ]
     },
+    "supunfernando-bail": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.0.27 || = 0.0.28",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-9498-gm39-h39q",
+          "description": "Malicious code in supunfernando-bail (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "supunfernando-baileys": {
       "compromised": true,
       "severity": "critical",
@@ -1614767,6 +1614845,20 @@
         }
       ]
     },
+    "vega-player-demos": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 4.7.13",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-g52w-j2q8-43v6",
+          "description": "Malicious code in vega-player-demos (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "vehicle-data-store-connection": {
       "compromised": true,
       "severity": "critical",
@@ -1659958,11 +1660050,11 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-26T15:26:32.211Z",
+  "lastRefresh": "2026-12-27T11:47:42.470Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-26T15:26:32.211Z",
-    "reviewed-cwe506": "2026-12-26T15:26:32.211Z",
-    "osv": "2026-12-26T15:26:34.070Z"
+    "malware": "2026-12-27T11:47:42.470Z",
+    "reviewed-cwe506": "2026-12-27T11:47:42.470Z",
+    "osv": "2026-12-27T11:47:44.858Z"
   },
   "importerVersion": 3
 }
