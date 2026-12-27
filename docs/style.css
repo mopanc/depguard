@@ -575,3 +575,6 @@ footer::before { height: 3px; opacity: 1; background: linear-gradient(90deg, var
 
 .places.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 760px) { .places.four { grid-template-columns: minmax(0, 1fr); } }
+
+/* The mark: an open eye. One drawing everywhere: header, tab icon, attack diagrams. */
+.mark .lens { fill: #fff; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; } .mark .iris { fill: #1f7a4d; } .mark .pupil { fill: #060c1a; } .mark .glint { fill: #fff; }

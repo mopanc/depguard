@@ -33,7 +33,7 @@
   SCENES.invented = { ai: ['robot', 'AI assistant', 0, 0], foe: ['foe', 'Attacker', 0, 1], npm: ['shop', 'npm', 1.5, 1], dev: ['laptop', 'Your computer', 3, .5] }
   SCENES.agent = { foe: ['foe', 'Attacker', 0, .5], repo: ['folder', 'A project', 1, .5], ai: ['robot', 'AI assistant', 2, 0], dev: ['laptop', 'Your computer', 2, 1], keys: ['key', 'Your passwords', 3, 1] }
   const PT = {
-    'A project': 'Um projeto',
+    'A project': 'Um projeto', 'Look before you install.': 'Olha antes de instalar.',
     Attacker: 'Atacante', Author: 'Autor', Developer: 'Programador', 'Website visitors': 'Visitantes do site', 'Developer A': 'Programador A', 'Developer B': 'Programador B',
     'Public page': 'Página pública', 'And so on': 'E assim por diante', 'Your computer': 'O teu computador', 'Your passwords': 'As tuas passwords', You: 'Tu', 'Helpful stranger': 'Desconhecido',
     'Wallet app': 'App de carteira', 'Wallet owners': 'Donos das carteiras', 'Fake recruiter': 'Falso recrutador', 'Test project': 'Projeto de teste', 'AI assistant': 'Assistente de IA',
@@ -41,6 +41,7 @@
     Play: 'Ver', Pause: 'Pausa', 'Play again': 'Ver outra vez', Copied: 'Copiado', 'Copy command': 'Copiar comando', 'Select and copy': 'Seleciona e copia',
   }
   const say = (node, text) => node.closest('[lang]').lang.startsWith('pt') && PT[text] || text
+  let beams = 0
   const NS = 'http://www.w3.org/2000/svg'
   const el = (name, attrs, parent, text) => {
     const n = document.createElementNS(NS, name)
@@ -73,7 +74,7 @@
       const seen = new Map()
       steps.slice(0, at).forEach(s => flows(s).forEach(f => { if (f.kind !== 'stop') seen.set(f.from + f.to, f) }))
       const now = flows(steps[at])
-      const under = el('g', {}, svg), nodes = el('g', {}, svg), over = el('g', {}, svg)
+      const light = el('g', {}, svg), under = el('g', {}, svg), nodes = el('g', {}, svg), over = el('g', {}, svg), top = el('g', {}, svg)
       // Once depguard stops it, what came after never happened: leave those lines out.
       const stopped = now.some(f => f.kind === 'stop')
       for (const f of seen.values()) if (!(stopped && state[f.from] === 'ok')) line(f, under, '')
@@ -87,20 +88,47 @@
             { duration: 1900, delay: i * 500, iterations: Infinity, easing: 'ease-in-out', fill: 'backwards' }))
         }
         const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        // Two lines stopped at the same source are one look: a single eye, between them.
         if (f.kind === 'stop') {
-          const g = el('g', { class: 'shield', transform: `translate(${m[0] - 20} ${m[1] - 20})` }, over)
-          el('rect', { width: 40, height: 40, rx: 10 }, g)
-          el('path', { d: 'M12 21L18 27L29 14' }, g)
+          const twin = now.filter(x => x.kind === 'stop' && x.from === f.from)
+          if (twin[0] !== f) return
+          if (twin.length > 1) {
+            const ends = twin.map(x => pos(x.to)), s = pos(f.from)
+            m[0] = (s[0] + ends.reduce((t, e) => t + e[0], 0) / ends.length) / 2
+            m[1] = (s[1] + ends.reduce((t, e) => t + e[1], 0) / ends.length) / 2
+          }
+          // depguard is the eye: it opens on the line and lights up where the attack comes from.
+          const s = pos(f.from), d = Math.hypot(s[0] - m[0], s[1] - m[1]), v = [(s[0] - m[0]) / d, (s[1] - m[1]) / d], w = 46
+          const fade = el('linearGradient', { id: `beam${++beams}`, gradientUnits: 'userSpaceOnUse', x1: m[0], y1: m[1], x2: s[0] + v[0] * R, y2: s[1] + v[1] * R }, light)
+          el('stop', { 'stop-color': '#1f7a4d', 'stop-opacity': .2 }, fade)
+          el('stop', { offset: 1, 'stop-color': '#1f7a4d', 'stop-opacity': 0 }, fade)
+          const far = [s[0] + v[0] * R, s[1] + v[1] * R]
+          const beam = el('path', { fill: `url(#beam${beams})`, d: `M${m}L${far[0] - v[1] * w},${far[1] + v[0] * w}L${far[0] + v[1] * w},${far[1] - v[0] * w}Z` }, light)
+          const k = narrow.matches ? .9 : 1
+          const g = el('g', { class: 'mark', transform: `translate(${m[0] - 32 * k} ${m[1] - 32 * k}) scale(${k})` }, top)
+          const lids = el('g', { class: 'lids' }, g)
+          el('path', { class: 'lens', d: 'M4 32Q32 -13 60 32Q32 77 4 32Z' }, lids)
+          const look = el('g', { transform: `translate(${v[0] * 7} ${v[1] * 3})` }, lids)
+          el('circle', { class: 'iris', cx: 32, cy: 32, r: 16 }, look)
+          el('circle', { class: 'pupil', cx: 32, cy: 32, r: 7.5 }, look)
+          el('circle', { class: 'glint', cx: 38, cy: 26, r: 3.4 }, look)
+          if (!calm.matches) {
+            running.push(lids.animate([{ transform: 'scaleY(.04)' }, { transform: 'none' }], { duration: 420, delay: 250, easing: 'ease-out', fill: 'backwards' }))
+            running.push(beam.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700, easing: 'ease-out', fill: 'backwards' }))
+          }
         }
         if (f.label) {
           // Beside a steep line, above a flat one, so the label never covers a name.
-          const w = f.label.length * 8.6 + 20, dx = b[0] - a[0], steep = Math.abs(b[1] - a[1]) > Math.abs(dx), halted = f.kind === 'stop'
+          const w = f.label.length * 8.6 + 20, dx = b[0] - a[0], twins = f.kind === 'stop' && now.filter(x => x.kind === 'stop' && x.from === f.from).length > 1, steep = twins || Math.abs(b[1] - a[1]) > Math.abs(dx), halted = f.kind === 'stop'
           const wide = narrow.matches ? 360 : 960
-          const side = Math.abs(dx) > 5 ? (Math.abs(m[0] - wide / 2) < 5 ? 1 : Math.sign(m[0] - wide / 2)) : m[0] > wide / 2 + 5 ? -1 : 1
-          const dy = steep ? 0 : halted ? 40 : w > Math.abs(dx) ? -(R + 20) : -24
-          const want = steep ? m[0] + side * (w / 2 + (halted ? 26 : 14)) : m[0]
+          let side = twins ? 1 : Math.abs(dx) > 5 ? (Math.abs(m[0] - wide / 2) < 5 ? 1 : Math.sign(m[0] - wide / 2)) : m[0] > wide / 2 + 5 ? -1 : 1
+          const dy = steep ? 0 : halted ? -44 : w > Math.abs(dx) ? -(R + 20) : -24
+          // No room on that side: the other one, rather than over the eye.
+          const reach = w + (halted ? 38 : 18)
+          if (steep && (side > 0 ? m[0] + reach > wide + 8 : m[0] < reach - 8)) side = -side
+          const want = steep ? m[0] + side * (w / 2 + (halted ? 34 : 14)) : m[0]
           const x = Math.min(Math.max(want, w / 2 + 4), wide - 4 - w / 2)
-          const g = el('g', { class: `tag ${f.kind}` }, over)
+          const g = el('g', { class: `tag ${f.kind}` }, halted ? top : over)
           el('rect', { x: x - w / 2, y: m[1] + dy - 14, width: w, height: 28, rx: 6 }, g)
           el('text', { x, y: m[1] + dy + 5 }, g, f.label)
         }
@@ -113,6 +141,14 @@
         el('text', { y: R + 21 }, g, say(root, label))
       }
       steps.forEach((s, i) => s.classList.toggle('on', i === at))
+      if (stopped) {
+        const sign = document.createElement('p')
+        sign.className = 'sign'
+        const b = document.createElement('b'), t = document.createElement('span')
+        b.textContent = 'depguard'; t.textContent = say(root, 'Look before you install.')
+        sign.append(b, t)
+        stage.append(sign)
+      }
       // Hidden steps do not count, so start the numbering at the current one.
       steps[0].parentNode.style.counterReset = `s ${at}`
       ;[...dots.children].forEach((d, i) => d.classList.toggle('done', i <= at))
