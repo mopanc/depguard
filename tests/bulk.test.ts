@@ -199,6 +199,26 @@ describe('auditProject', () => {
     assert.strictEqual(report.transitiveSummary, undefined)
   })
 
+  it('says nothing is missing when a project without dependencies has an empty lock file', async () => {
+    const filePath = join(tmpDir, 'package.json')
+    writeFileSync(filePath, JSON.stringify({ name: 'no-deps', license: 'MIT' }))
+    writeFileSync(join(tmpDir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: { '': { name: 'no-deps' } } }))
+    const report = await auditProject(filePath, { fetcher: async () => new Response('{}') })
+    assert.strictEqual(report.warnings, undefined)
+  })
+
+  it('names the lock file it could not read instead of saying there is none', async () => {
+    const filePath = join(tmpDir, 'package.json')
+    writeFileSync(filePath, JSON.stringify({ name: 'broken', license: 'MIT' }))
+    for (const lock of ['{ not json', '{}', JSON.stringify({ packages: { '': {} } })]) {
+      writeFileSync(join(tmpDir, 'package-lock.json'), lock)
+      if (lock.includes('packages')) writeFileSync(filePath, JSON.stringify({ name: 'broken', devDependencies: { a: '^1.0.0' } }))
+      const report = await auditProject(filePath, { fetcher: async () => new Response('{}') })
+      assert.ok(report.warnings?.some(w => w.includes('could be read from package-lock.json')), lock)
+      assert.ok(!report.warnings?.some(w => w.includes('No lock file found')), lock)
+    }
+  })
+
   it('audits transitive deps from lock file and merges into summary', async () => {
     const pkg = {
       name: 'test-project',

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`audit-project` said "No lock file found" when there was one.** A project with no dependencies no longer gets a warning, and an empty or damaged lock file is named.
+
 ## [1.26.0] - 2026-12-27
 
 ### Changed

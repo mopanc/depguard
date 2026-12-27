@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { AuditReport, FetchFn, NpmAdvisory } from './types.js'
 import { audit } from './audit.js'
-import { getInstalledPackages, getDependencyParents } from './lockfile.js'
+import { findLockfile, getInstalledPackages, getDependencyParents, isEmptyNpmLock } from './lockfile.js'
 import type { InstalledPackage } from './lockfile.js'
 import { fetchBulkAdvisories } from './registry.js'
 import { disputedAdvisoryReason } from './advisory-db.js'
@@ -156,6 +156,8 @@ export async function auditProject(
   const pkg = JSON.parse(raw) as {
     dependencies?: Record<string, string>
     devDependencies?: Record<string, string>
+    optionalDependencies?: Record<string, string>
+    workspaces?: unknown
     license?: string
     packageManager?: string
   }
@@ -192,13 +194,22 @@ export async function auditProject(
   const installed = getInstalledPackages(projectDir)
 
   if (installed.length === 0) {
-    warnings.push(
-      'No lock file found (package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock or bun.lock). ' +
-      'Direct dependencies were audited at their latest published version, which may differ from what you would install, ' +
-      'and transitive dependencies were not checked. Run your package manager\'s install to generate a lock file for full coverage.',
-    )
+    const lockfile = findLockfile(projectDir)
+    const declared = [pkg.dependencies, pkg.devDependencies, pkg.optionalDependencies].some(d => Object.keys(d ?? {}).length > 0)
+    // A project with no dependencies has an empty lock file, and nothing is missing from the audit.
+    const nothingToAudit = lockfile !== undefined && !declared && !pkg.workspaces && isEmptyNpmLock(join(projectDir, lockfile))
+    if (!nothingToAudit) {
+      warnings.push(
+        (lockfile
+          ? `No installed package could be read from ${lockfile}: it is empty, out of date or damaged. `
+          : 'No lock file found (package-lock.json, npm-shrinkwrap.json, pnpm-lock.yaml, yarn.lock or bun.lock). ') +
+        'Direct dependencies were audited at their latest published version, which may differ from what you would install, ' +
+        'and transitive dependencies were not checked. Run your package manager\'s install to generate a lock file for full coverage.',
+      )
+    }
     const directOnly = await auditBulk(directPackages, bulkOptions)
-    return { ...directOnly, packageManagerAudit, warnings: [...warnings, ...(directOnly.warnings ?? [])] }
+    const all = [...warnings, ...(directOnly.warnings ?? [])]
+    return { ...directOnly, packageManagerAudit, ...(all.length > 0 ? { warnings: all } : {}) }
   }
 
   const directVersions = new Map<string, string>()
