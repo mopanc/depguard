@@ -73,7 +73,7 @@ Pre-open repository audit. Lists every file that executes automatically when a c
 ### depguard_guard
 Pre-install guardian. Before installing any package, verify it exists on npm, check for typosquatting, run security audit, and return allow/warn/block decision. **Use this before every npm install.**
 - Input: `{ name: string, threshold?: number, targetLicense?: string }`
-- Output: `{ decision: "allow"|"warn"|"block", exists: boolean, possibleTyposquat: boolean, score: number, reasons: string[] }`
+- Output: `{ decision: "allow"|"warn"|"block", exists: boolean, possibleTyposquat: boolean, score: number | null, reasons: string[] }` (`allow` means nothing known was found, not "safe"; `score` is about quality and is null when vulnerabilities could not be checked)
 
 ### depguard_verify
 AI hallucination guard. Check if a package name actually exists on npm. Detects typosquatting via Levenshtein distance against 100+ popular packages.

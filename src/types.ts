@@ -127,6 +127,11 @@ export interface AuditReport {
   securityFindings?: SecurityFinding[]
   /** Code analysis metadata */
   codeAnalysis?: CodeAnalysis
+  /**
+   * True when known vulnerabilities could not be looked up (npm and GitHub did not answer).
+   * `vulnerabilities` is then empty because nothing was checked, not because it is clean.
+   */
+  unchecked?: boolean
   warnings: string[]
 }
 
@@ -416,6 +421,8 @@ export interface TransitiveAuditResult {
     low: number
     byPackage: Array<{ name: string; depth: number; total: number; critical: number; high: number }>
   }
+  /** Packages whose known vulnerabilities could not be looked up. They are not clean, just unknown. */
+  unchecked?: string[]
   warnings: string[]
 }
 

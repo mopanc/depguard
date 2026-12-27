@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'no
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { extractInstalls, shellWords, verdictFor, runHook, installHook, uninstallHook, hookCommand } from '../src/hook.js'
+import { REMOVED_MALWARE } from '../src/guard.js'
 import type { GuardResult } from '../src/types.js'
 
 const specs = (cmd: string) => extractInstalls(cmd).map(t => t.spec)
@@ -80,6 +81,13 @@ describe('verdictFor', () => {
     assert.match(v.reason, /2\.0\.1 was published 3 hours ago, inside depguard's 24-hour wait .*Safer: pin lib@2\.0\.0/)
     const fix = verdictFor([{ target: t('lib'), result: { ...base, releaseAge: { ...releaseAge, fixesVulnerabilities: 2 } }, missing: false }])
     assert.equal(fix.decision, null)
+  })
+
+  it('a package npm deleted for malware is not offered as "allow it"', () => {
+    const v = verdictFor([{ target: t('gone'), result: { ...base, decision: 'block', exists: false, reasons: [REMOVED_MALWARE] }, missing: true }])
+    assert.equal(v.decision, 'ask')
+    assert.match(v.reason, /on record as malware/)
+    assert.doesNotMatch(v.reason, /allow it|made up|Nothing is confirmed/)
   })
 })
 

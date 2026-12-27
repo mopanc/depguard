@@ -1,5 +1,5 @@
 import type { AuditReport, FetchFn, ScoreResult, ScoreWeights } from './types.js'
-import { audit } from './audit.js'
+import { audit, DOWNLOADS_UNAVAILABLE_WARNING } from './audit.js'
 import { isVersionCompromised } from './advisory-db.js'
 
 const DEFAULT_WEIGHTS: ScoreWeights = {
@@ -20,6 +20,8 @@ export async function score(
     targetLicense?: string
     weights?: Partial<ScoreWeights>
     fetcher?: FetchFn
+    /** Version to score. Default: the latest. */
+    version?: string
   } = {},
 ): Promise<ScoreResult> {
   const {
@@ -28,8 +30,8 @@ export async function score(
     fetcher = globalThis.fetch,
   } = options
 
-  const weights = { ...DEFAULT_WEIGHTS, ...customWeights }
-  const report = await audit(name, targetLicense, fetcher)
+  const report = await audit(name, targetLicense, fetcher, options.version)
+  const weights = knownWeights(report, { ...DEFAULT_WEIGHTS, ...customWeights })
 
   const breakdown = {
     security: computeSecurityScore(report),
@@ -69,12 +71,17 @@ export async function score(
   }
 }
 
+/** An unknown download count is left out of the score instead of being read as zero users. */
+function knownWeights(report: AuditReport, weights: ScoreWeights): ScoreWeights {
+  return report.warnings.includes(DOWNLOADS_UNAVAILABLE_WARNING) ? { ...weights, popularity: 0 } : weights
+}
+
 /**
  * Compute a score from an existing AuditReport without fetching again.
  * Used by bulk/project audit to include scores in condensed output.
  */
 export function scoreFromReport(report: AuditReport): number {
-  const weights = DEFAULT_WEIGHTS
+  const weights = knownWeights(report, DEFAULT_WEIGHTS)
   const breakdown = {
     security: computeSecurityScore(report),
     maintenance: computeMaintenanceScore(report),

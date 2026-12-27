@@ -18,7 +18,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { guard } from './guard.js'
+import { guard, REMOVED_MALWARE } from './guard.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
@@ -108,6 +108,7 @@ export interface HookVerdict { decision: 'deny' | 'ask' | null; reason: string }
 export function verdictFor(results: Array<{ target: InstallTarget; result: GuardResult; missing: boolean }>): HookVerdict {
   const deny: string[] = []
   const ask: string[] = []
+  let removedMalware = false
   for (const { target, result, missing } of results) {
     const r = result
     const known = r.reasons.find(x => x.startsWith('KNOWN COMPROMISED'))
@@ -115,7 +116,10 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     const why: string[] = []
     const n = (x: number) => x.toLocaleString('en-US')
     const ver = r.version ? `${target.name}@${r.version}` : target.spec
-    if (missing) why.push('not on the public npm registry. A private package of yours: allow it. Otherwise the name was probably made up: do not install it')
+    const removed = missing && r.reasons.includes(REMOVED_MALWARE)
+    if (removed) removedMalware = true
+    if (removed) why.push('npm no longer has this package, and versions of it are on record as malware. Do not install it, unless it is a private package of yours with the same name')
+    else if (missing) why.push('not on the public npm registry. A private package of yours: allow it. Otherwise the name was probably made up: do not install it')
     if (r.possibleTyposquat && r.similarTo.length) {
       const facts = [
         r.auditSummary?.weeklyDownloads !== undefined ? `${n(r.auditSummary.weeklyDownloads)} downloads last week` : null,
@@ -145,7 +149,7 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
   }
   if (deny.length) return { decision: 'deny', reason: `depguard: ${deny.join(' | ')}. Do not install it; pick another version or package.` }
-  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. Nothing is confirmed malicious; you decide.` }
+  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. ${removedMalware ? 'You decide' : 'Nothing is confirmed malicious; you decide'}.` }
   return { decision: null, reason: '' }
 }
 

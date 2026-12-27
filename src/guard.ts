@@ -9,7 +9,7 @@
 
 import type { GuardResult, GuardOptions, VerifyResult, VerifyOptions, NpmPackageData } from './types.js'
 import { fetchPackage, packageExists } from './registry.js'
-import { audit } from './audit.js'
+import { audit, DOWNLOADS_UNAVAILABLE_WARNING } from './audit.js'
 import { score } from './scorer.js'
 import { getCompromisedIncidents, getIncidents, isSecurityPlaceholder } from './advisory-db.js'
 import { releaseSignals } from './release-signals.js'
@@ -97,20 +97,33 @@ export function levenshtein(a: string, b: string): number {
   return dp[m][n]
 }
 
+/** Two neighbouring letters in the wrong order (`axois`): one typing mistake, though two edits. */
+function lettersSwapped(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  const i = [...a].findIndex((c, k) => c !== b[k])
+  return i >= 0 && a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2)
+}
+
 /**
  * Find popular packages within edit distance of the given name.
  * Returns empty array if the name is itself in the popular list.
+ *
+ * The distance allowed depends on the length: two letters out of six is a typo, two letters
+ * out of two (`d3`, `pg`) is just another name.
  */
-export function findSimilarPackages(name: string, maxDistance = 2): string[] {
+export function findSimilarPackages(name: string): string[] {
   const lower = name.toLowerCase()
   // If it's an exact match to a popular package, no typosquatting
   if (POPULAR_PACKAGES.includes(lower)) return []
 
   const similar: Array<{ name: string; distance: number }> = []
   for (const pkg of POPULAR_PACKAGES) {
+    const shortest = Math.min(pkg.length, lower.length)
+    if (shortest < 4) continue
+    const maxDistance = shortest < 6 ? 1 : 2
     // Skip if length difference is too large (quick filter)
     if (Math.abs(pkg.length - lower.length) > maxDistance) continue
-    const dist = levenshtein(lower, pkg)
+    const dist = lettersSwapped(lower, pkg) ? 1 : levenshtein(lower, pkg)
     if (dist > 0 && dist <= maxDistance) {
       similar.push({ name: pkg, distance: dist })
     }
@@ -184,19 +197,27 @@ export function fixedVersion(patched: string | null | undefined, vulnerable: str
   return le ? `>${le[1]}` : null
 }
 
+/** The package is gone from npm, and versions of it are on record as malicious. */
+export const REMOVED_MALWARE = 'Package no longer exists on npm, and versions of it are on record as malware'
+
 const NEW_NAME_DAYS = 90
 const FEW_DOWNLOADS = 500
+
+/** What an allow means. Never "safe": depguard can only say what it looked for and did not find. */
+const NOTHING_FOUND = 'No known malware and no critical or high vulnerabilities found'
+
+const plural = (n: number) => n === 1 ? 'vulnerability' : 'vulnerabilities'
 
 /**
  * Slopsquatting: AI models repeat the same invented names, and people register them.
  * A new name that almost nobody installs is stated as a fact, never as an accusation.
  */
-export function unfamiliarName(pkg: Pick<NpmPackageData, 'time'> | null, weeklyDownloads: number, now = Date.now()): string | null {
+export function unfamiliarName(pkg: Pick<NpmPackageData, 'time'> | null, weeklyDownloads: number | null, now = Date.now()): string | null {
   const created = Date.parse(pkg?.time?.created ?? '')
-  if (Number.isNaN(created) || weeklyDownloads >= FEW_DOWNLOADS) return null
+  if (Number.isNaN(created) || (weeklyDownloads ?? 0) >= FEW_DOWNLOADS) return null
   const days = Math.floor((now - created) / 86_400_000)
   if (days < 0 || days >= NEW_NAME_DAYS) return null
-  return `This name was first published ${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} ago`} and has ${weeklyDownloads} weekly downloads. AI assistants sometimes invent package names that others then register: check that this is the package you meant`
+  return `This name was first published ${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} ago`} and ${weeklyDownloads === null ? 'npm did not say how many people use it' : `has ${weeklyDownloads} weekly downloads`}. AI assistants sometimes invent package names that others then register: check that this is the package you meant`
 }
 
 /**
@@ -207,7 +228,6 @@ export async function guard(
   packageName: string,
   options: GuardOptions = {},
 ): Promise<GuardResult> {
-  const threshold = options.threshold ?? 60
   const targetLicense = options.targetLicense ?? 'MIT'
   const blockMode = options.block ?? false
   const minAgeHours = resolveMinAgeHours(options.minAgeHours)
@@ -251,7 +271,16 @@ export async function guard(
   }
 
   if (!verifyResult.exists) {
-    reasons.push('Package does not exist on npm — possible AI hallucination')
+    // npm deletes some malicious packages completely. Without this, known malware reads as an invented name.
+    const incidents = requested ? getCompromisedIncidents(name, requested.replace(/^v/, '')) : []
+    if (incidents.length > 0) {
+      reasons.push(`KNOWN COMPROMISED: ${incidents[0].description}`)
+      reasons.push('npm removed this package, but a private registry or a mirror may still serve it')
+    } else if (getIncidents(name).length > 0) {
+      reasons.push(REMOVED_MALWARE)
+    } else {
+      reasons.push('Package does not exist on npm — possible AI hallucination')
+    }
     if (verifyResult.possibleTyposquat) {
       reasons.push(`Possible typosquat of: ${verifyResult.similarTo.join(', ')}`)
     }
@@ -326,10 +355,12 @@ export async function guard(
   try {
     const [auditReport, scoreReport] = await Promise.all([
       audit(name, targetLicense, fetcher, targetVersion ?? undefined),
-      score(name, { targetLicense, fetcher }),
+      score(name, { targetLicense, fetcher, version: targetVersion ?? undefined }),
     ])
 
-    scoreResult = scoreReport.total
+    // A score computed without the vulnerability data would look better than it is
+    scoreResult = auditReport.unchecked ? null : scoreReport.total
+    const downloads = auditReport.warnings.includes(DOWNLOADS_UNAVAILABLE_WARNING) ? null : auditReport.weeklyDownloads
     auditSummary = {
       vulnerabilities: auditReport.vulnerabilities.total,
       critical: auditReport.vulnerabilities.critical,
@@ -338,7 +369,7 @@ export async function guard(
       hasInstallScripts: auditReport.hasInstallScripts,
       scriptAnalysisSuspicious: auditReport.scriptAnalysis.suspicious,
       license: auditReport.license,
-      weeklyDownloads: auditReport.weeklyDownloads,
+      ...(downloads === null ? {} : { weeklyDownloads: downloads }),
     }
     const rank = (sev: string) => sev === 'critical' ? 2 : sev === 'high' ? 1 : 0
     const top = [...auditReport.vulnerabilities.advisories].filter(a => rank(a.severity) > 0).sort((a, b) => rank(b.severity) - rank(a.severity))[0]
@@ -349,8 +380,10 @@ export async function guard(
 
     if (verifyResult.possibleTyposquat) {
       const created = Date.parse((await fetchPackage(name, fetcher))?.time?.created ?? '')
-      const established = auditReport.weeklyDownloads >= ESTABLISHED_WEEKLY_DOWNLOADS && !Number.isNaN(created) && Date.now() - created > 365 * 86_400_000
-      if (established) {
+      const overAYear = !Number.isNaN(created) && Date.now() - created > 365 * 86_400_000
+      if (overAYear && (downloads === null || downloads >= ESTABLISHED_WEEKLY_DOWNLOADS)) {
+        // Without the count nobody can tell an old popular package from an old lookalike: say so, accuse nobody
+        if (downloads === null) reasons.push(`The name is close to ${verifyResult.similarTo.join(', ')}, and npm did not say how many people use it. Check that this is the name you meant`)
         verifyResult.possibleTyposquat = false
         verifyResult.similarTo = []
       } else {
@@ -359,7 +392,7 @@ export async function guard(
       }
     }
 
-    const unfamiliar = unfamiliarName(await fetchPackage(name, fetcher), auditReport.weeklyDownloads)
+    const unfamiliar = unfamiliarName(await fetchPackage(name, fetcher), downloads)
     if (unfamiliar && !isExcludedFromMinAge(name)) {
       reasons.push(unfamiliar)
       decision = 'warn'
@@ -367,17 +400,21 @@ export async function guard(
 
     // Decision logic based on audit results
     if (auditReport.vulnerabilities.critical > 0) {
-      reasons.push(`${auditReport.vulnerabilities.critical} critical vulnerabilities`)
+      reasons.push(`${auditReport.vulnerabilities.critical} critical ${plural(auditReport.vulnerabilities.critical)}`)
       decision = 'warn'
     }
     if (auditReport.vulnerabilities.high > 0) {
-      reasons.push(`${auditReport.vulnerabilities.high} high severity vulnerabilities`)
+      reasons.push(`${auditReport.vulnerabilities.high} high severity ${plural(auditReport.vulnerabilities.high)}`)
       decision = 'warn'
     }
-    if (auditReport.deprecated) {
-      reasons.push('Package is deprecated')
+    const lesser = auditReport.vulnerabilities.total - auditReport.vulnerabilities.critical - auditReport.vulnerabilities.high
+    if (lesser > 0) reasons.push(`${lesser} less severe ${plural(lesser)}`)
+    if (auditReport.unchecked) {
+      reasons.push('Known vulnerabilities could not be checked, because npm did not answer. Nothing is known to be wrong, but nothing was checked either')
       decision = 'warn'
     }
+    // Worth knowing, but not a security problem: it never changes the decision
+    if (auditReport.deprecated) reasons.push('Package is deprecated: its authors no longer recommend it')
     if (auditReport.scriptAnalysis.suspicious) {
       reasons.push('Suspicious install scripts detected')
       decision = 'warn'
@@ -391,16 +428,15 @@ export async function guard(
       if (malware) decision = 'warn'
     }
 
-    // Score-based decision (can escalate to block)
-    if (scoreResult < threshold - 20) {
-      reasons.push(`Score ${scoreResult}/100 is critically below threshold ${threshold}`)
-      decision = 'block'
-    } else if (scoreResult < threshold) {
-      reasons.push(`Score ${scoreResult}/100 is below threshold ${threshold}`)
-      if (decision === 'allow') decision = 'warn'
-    } else if (reasons.length === 0) {
-      reasons.push(`Score ${scoreResult}/100 — safe to install`)
+    // The score is about quality, not safety: it decides only when the user asked for a minimum
+    const { threshold } = options
+    if (threshold !== undefined && scoreResult !== null && scoreResult < threshold) {
+      const far = scoreResult < threshold - 20
+      reasons.push(`Score ${scoreResult}/100 is ${far ? 'far ' : ''}below the minimum you set (${threshold})`)
+      if (far) decision = 'block'
+      else if (decision === 'allow') decision = 'warn'
     }
+    if (decision === 'allow') reasons.unshift(NOTHING_FOUND)
   } catch {
     if (verifyResult.possibleTyposquat) {
       reasons.push(`Possible typosquat of: ${verifyResult.similarTo.join(', ')}`)
@@ -421,6 +457,8 @@ export async function guard(
       releaseSignalsResult = await releaseSignals(pkg, targetVersion, { fetcher })
       if (releaseSignalsResult?.level === 'review') {
         reasons.push(`Unusual release, not confirmed as malicious: ${releaseSignalsResult.signals.map(s => s.fact).join('; ')}. Check the changes before installing, or pin the previous version (${releaseSignalsResult.previous}).`)
+        const idx = reasons.indexOf(NOTHING_FOUND)
+        if (idx !== -1) reasons.splice(idx, 1)
         if (decision === 'allow') { decision = 'warn'; warnedBySignalsOnly = true }
       }
     }
@@ -447,7 +485,7 @@ export async function guard(
       if (releaseAgeResult.fixesVulnerabilities) {
         reasons.push(`Published ${age} ago, inside the ${wait} wait for new releases, but it fixes ${releaseAgeResult.fixesVulnerabilities} critical or high vulnerabilit${releaseAgeResult.fixesVulnerabilities === 1 ? 'y' : 'ies'} of ${prev}: installing it is the safer choice`)
       } else {
-        const idx = reasons.findIndex(r => r.endsWith('safe to install'))
+        const idx = reasons.indexOf(NOTHING_FOUND)
         if (idx !== -1) reasons.splice(idx, 1)
         reasons.push(`Published ${age} ago, inside the ${wait} wait for new releases (most hijacked releases are caught within hours). ${prev ? `Pin ${name}@${prev}, or wait` : 'Wait, or review the changes first'}`)
         if (decision === 'allow') decision = 'warn'

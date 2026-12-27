@@ -1,6 +1,6 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { levenshtein, findSimilarPackages, verify, guard, parsePackageSpec, fixedVersion } from '../src/guard.js'
+import { levenshtein, findSimilarPackages, verify, guard, parsePackageSpec, fixedVersion, REMOVED_MALWARE } from '../src/guard.js'
 import { clearCache, disableDiskCache } from '../src/registry.js'
 import type { FetchFn } from '../src/types.js'
 
@@ -398,5 +398,85 @@ describe('guard: release signals', () => {
     const result = await guard('test-lib', { fetcher: createMockFetch({ 'registry.npmjs.org/test-lib': pkg }) })
     assert.equal(result.releaseSignals, null)
     assert.equal(result.decision, 'allow')
+  })
+})
+
+describe('guard: only security decides, and unknown is never clean', () => {
+  const YEARS_AGO = '2015-01-01T00:00:00.000Z'
+  const named = (name: string, created = YEARS_AGO, version = {}) => ({
+    ...FIXTURE_PKG, name, time: { ...FIXTURE_PKG.time, created },
+    versions: { '2.5.0': { ...FIXTURE_PKG.versions['2.5.0'], name, ...version } },
+  })
+  /** Answers like the mock, but the given services refuse. */
+  const refusing = (inner: FetchFn, ...down: string[]): FetchFn => ((input: string | URL | Request, init?: RequestInit) =>
+    down.some(d => String(input).includes(d)) ? Promise.resolve({ ok: false, status: 403 } as Response) : inner(input, init)) as FetchFn
+
+  it('a deprecated package with a low score is allowed, and both facts are shown', async () => {
+    const pkg = named('test-lib', YEARS_AGO, { deprecated: 'no longer maintained' })
+    pkg.time['2.5.0'] = YEARS_AGO
+    const fetcher = createMockFetch({ 'registry.npmjs.org/test-lib': pkg, 'api.npmjs.org/downloads': { downloads: 5 } })
+    for (const block of [false, true]) {
+      const r = await guard('test-lib', { fetcher, block })
+      assert.equal(r.decision, 'allow', r.reasons.join())
+      assert.ok(r.score !== null && r.score < 60)
+      assert.ok(r.reasons.some(x => x.includes('deprecated')))
+    }
+    const asked = await guard('test-lib', { fetcher, threshold: 95 })
+    assert.equal(asked.decision, 'block')
+    assert.ok(asked.reasons.some(x => x.includes('the minimum you set (95)')))
+  })
+
+  it('mentions a moderate vulnerability without warning about it', async () => {
+    const adv = { 'test-lib': [{ id: 1, title: 'SSRF', severity: 'moderate', url: 'https://example.com', vulnerable_versions: '<3.0.0', patched_versions: '>=3.0.0' }] }
+    const r = await guard('test-lib', { fetcher: createMockFetch({ 'security/advisories/bulk': adv }) })
+    assert.equal(r.decision, 'allow')
+    assert.ok(r.reasons.includes('1 less severe vulnerability'), r.reasons.join())
+  })
+
+  it('never says a package is safe', async () => {
+    const r = await guard('test-lib', { fetcher: createMockFetch() })
+    assert.equal(r.decision, 'allow')
+    assert.ok(!r.reasons.some(x => /\bsafe\b/i.test(x)))
+    assert.match(r.reasons[0], /^No known malware/)
+  })
+
+  it('warns, with no score, when known vulnerabilities could not be checked', async () => {
+    const r = await guard('test-lib', { fetcher: refusing(createMockFetch(), 'security/advisories', 'api.github.com') })
+    assert.equal(r.decision, 'warn')
+    assert.equal(r.score, null)
+    assert.ok(r.reasons.some(x => x.includes('could not be checked')))
+    assert.ok(!r.reasons.some(x => x.startsWith('No known malware')))
+  })
+
+  it('an old package is not called a typosquat because npm hid its downloads', async () => {
+    const inner = createMockFetch({ 'registry.npmjs.org/reakt': named('reakt') })
+    const r = await guard('reakt', { fetcher: refusing(inner, 'api.npmjs.org/downloads') })
+    assert.equal(r.possibleTyposquat, false)
+    assert.equal(r.decision, 'allow')
+    assert.equal(r.auditSummary?.weeklyDownloads, undefined)
+    assert.ok(r.reasons.some(x => x.includes('npm did not say how many people use it')))
+    const young = createMockFetch({ 'registry.npmjs.org/reakt': named('reakt', new Date(Date.now() - 5 * 86_400_000).toISOString()) })
+    clearCache()
+    const y = await guard('reakt', { fetcher: refusing(young, 'api.npmjs.org/downloads') })
+    assert.equal(y.decision, 'warn')
+    assert.equal(y.possibleTyposquat, true)
+    assert.ok(!y.reasons.some(x => x.includes('0 weekly downloads')))
+  })
+
+  it('compares names by length: short names are not typos of each other', () => {
+    for (const name of ['d3', 'pg2', 'ms', 'qs', 'ink']) assert.deepEqual(findSimilarPackages(name), [], name)
+    for (const [typo, real] of [['expres', 'express'], ['axois', 'axios'], ['chlak', 'chalk'], ['loadsh', 'lodash'], ['raect', 'react'], ['recat-dom', 'react-dom'], ['eslnt', 'eslint']]) {
+      assert.ok(findSimilarPackages(typo).includes(real), typo)
+    }
+  })
+
+  it('malware that npm deleted is called malware, not an invented name', async () => {
+    const gone = (() => Promise.resolve({ ok: false, status: 404 } as Response)) as FetchFn
+    const exact = await guard('unused-imports@9.9.0', { fetcher: gone })
+    assert.equal(exact.decision, 'block')
+    assert.ok(exact.reasons[0].startsWith('KNOWN COMPROMISED'))
+    const bare = await guard('unused-imports', { fetcher: gone })
+    assert.equal(bare.decision, 'block')
+    assert.deepEqual(bare.reasons, [REMOVED_MALWARE])
   })
 })

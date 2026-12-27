@@ -221,9 +221,10 @@ describe('fetchAdvisories', () => {
     assert.strictEqual(result[0].severity, 'high')
   })
 
-  it('returns empty array on network error', async () => {
-    const result = await fetchAdvisories('test', '1.0.0', failingFetch())
-    assert.deepStrictEqual(result, [])
+  it('throws when npm does not answer: unknown is not the same as no advisories', async () => {
+    await assert.rejects(fetchAdvisories('test', '1.0.0', failingFetch()))
+    const refused = (() => Promise.resolve({ ok: false, status: 403 } as Response)) as FetchFn
+    await assert.rejects(fetchAdvisories('test', '1.0.0', refused))
   })
 })
 
@@ -317,7 +318,9 @@ describe('fetchBulkAdvisories', () => {
 
   it('handles network errors gracefully', async () => {
     const packages = new Map([['express', '3.0.0']])
-    const result = await fetchBulkAdvisories(packages, failingFetch())
+    const unchecked = new Set<string>()
+    const result = await fetchBulkAdvisories(packages, failingFetch(), unchecked)
     assert.strictEqual(result.size, 0)
+    assert.deepEqual([...unchecked], ['express'])
   })
 })

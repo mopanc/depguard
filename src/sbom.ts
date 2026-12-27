@@ -145,10 +145,12 @@ export async function generateSBOM(
 
   // Optional: VEX section
   let vulnerabilities: Vulnerability[] | undefined
+  let unchecked: string[] = []
   if (includeVex) {
     const audit = await auditProject(packageJsonPath, options)
     const vex = buildVexFromAudit(audit, refByName)
     if (vex.length > 0) vulnerabilities = vex
+    unchecked = audit.unchecked ?? []
   }
 
   const bom: CycloneDXBom = {
@@ -171,6 +173,8 @@ export async function generateSBOM(
         }],
       },
       component: rootComponent,
+      // A reader must not take a missing vulnerability list as a clean one
+      ...(unchecked.length > 0 ? { properties: [{ name: 'depguard:vulnerabilitiesNotChecked', value: unchecked.join(',') }] } : {}),
     },
     components,
     dependencies,

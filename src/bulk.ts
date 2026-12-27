@@ -55,6 +55,8 @@ export interface BulkAuditReport {
   }
   /** Audit of the packageManager specified in package.json (e.g. yarn, pnpm) */
   packageManagerAudit?: AuditReport
+  /** Packages whose known vulnerabilities could not be looked up: unknown, and not counted as clean. */
+  unchecked?: string[]
   warnings?: string[]
 }
 
@@ -107,14 +109,22 @@ export async function auditBulk(
     if (r.deprecated) deprecated++
   }
 
+  const unchecked = results.filter(r => r.unchecked && r.vulnerabilities.total === 0).map(r => r.name)
+
   return {
     total: results.length,
-    clean: results.length - vulnerable,
+    clean: results.length - vulnerable - unchecked.length,
     vulnerable,
     deprecated,
     results,
     summary,
+    ...(unchecked.length > 0 ? { unchecked, warnings: [uncheckedWarning(unchecked)] } : {}),
   }
+}
+
+function uncheckedWarning(names: string[]): string {
+  return `Known vulnerabilities could not be checked for ${names.length} package(s), because npm did not answer: ` +
+    `${names.slice(0, 5).join(', ')}${names.length > 5 ? ', ...' : ''}. This audit is incomplete, not clean: run it again.`
 }
 
 /** Options for project audit */
@@ -188,7 +198,7 @@ export async function auditProject(
       'and transitive dependencies were not checked. Run your package manager\'s install to generate a lock file for full coverage.',
     )
     const directOnly = await auditBulk(directPackages, bulkOptions)
-    return { ...directOnly, packageManagerAudit, warnings }
+    return { ...directOnly, packageManagerAudit, warnings: [...warnings, ...(directOnly.warnings ?? [])] }
   }
 
   const directVersions = new Map<string, string>()
@@ -231,8 +241,9 @@ export async function auditProject(
 
   const fetcher = bulkOptions.fetcher ?? globalThis.fetch
   const transitiveFindings: Array<{ name: string; version: string; advisories: NpmAdvisory[] }> = []
+  const unchecked = new Set(directReport.unchecked)
   for (const layer of layers) {
-    const advisories = await fetchBulkAdvisories(layer, fetcher)
+    const advisories = await fetchBulkAdvisories(layer, fetcher, unchecked)
     for (const [name, all] of advisories) {
       const version = layer.get(name) ?? 'unknown'
       const list = all.filter(a => !disputedAdvisoryReason(name, version, a.url))
@@ -263,6 +274,8 @@ export async function auditProject(
     }
   }
 
+  if (unchecked.size > 0) warnings.push(uncheckedWarning([...unchecked]))
+
   // Merge transitive vulns into the overall summary
   const mergedSummary = {
     critical: directReport.summary.critical + tCritical,
@@ -291,6 +304,7 @@ export async function auditProject(
       details: transitiveDetails,
     },
     packageManagerAudit,
+    ...(unchecked.size > 0 ? { unchecked: [...unchecked] } : {}),
     warnings: warnings.length > 0 ? warnings : undefined,
   }
 }

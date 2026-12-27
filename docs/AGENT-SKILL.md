@@ -170,7 +170,7 @@ User names a specific package
 
 | Score | Action | What to tell the user |
 |-------|--------|----------------------|
-| >= 60 | **Install** | "This package scores well. Safe to install." |
+| >= 60 | **Install** | "This package scores well. Run depguard_guard before installing." |
 | 40-59 | **Caution** | "This package has some concerns. Here are the risks: [list]. Want to proceed?" |
 | < 40 | **Write your own** | "This package scores too low. I recommend implementing this yourself because [reasons]." |
 | N/A | **Use native** | "Node.js has a built-in API for this: [api]. No package needed." |
@@ -180,7 +180,7 @@ User names a specific package
 **Stop and alert the user if:**
 - Package has **critical vulnerabilities** with no fix available
 - Install script analysis returns `suspicious: true` with critical-severity risks
-- Score is below the user's threshold (default: 60)
+- `guard` says something could not be checked: that is not a clean result
 - License is incompatible with the project
 
 **Example response when blocking:**
@@ -203,7 +203,7 @@ Both are estimates, not measurements.
 
 1. **Always check `depguard_should_use` first** for new intents — it may recommend a native Node.js API
 2. **Never skip the audit** for packages you haven't checked before
-3. **Respect the score threshold** — don't install packages below it without user consent
+3. **The score is about quality, not safety**: mention a low one, but let `guard` decide on security
 4. **Mention native alternatives** when they exist — they reduce attack surface
 5. **Use `depguard_audit_project`** when starting work on an existing project
 6. **Report suspicious scripts immediately** — these are potential supply chain attacks

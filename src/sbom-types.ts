@@ -24,6 +24,7 @@ export interface BomMetadata {
   timestamp: string
   tools?: { components: ToolComponent[] }
   component?: Component
+  properties?: Array<{ name: string; value: string }>
 }
 
 export interface ToolComponent {
