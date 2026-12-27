@@ -36,10 +36,10 @@ function keyOf(text: string): { key: string; rest: string } | null {
     end = quoteEnd(text)
     if (end < 0) return null
     while (text[end] === ' ') end++
-    if (text[end] !== ':' || (end + 1 < text.length && text[end + 1] !== ' ')) return null
+    if (text[end] !== ':' || (end + 1 < text.length && !' \t'.includes(text[end + 1]))) return null
   } else {
     if ('[{|>#'.includes(text[0])) return null
-    end = text.indexOf(': ')
+    end = text.search(/:[ \t]/)
     if (end < 0) { if (!text.endsWith(':')) return null; end = text.length - 1 }
   }
   const raw = text.slice(0, end).trim()
@@ -202,7 +202,7 @@ class Block {
  */
 export function frontmatter(source: string, keys: string[]): Map<string, Yaml | typeof UNREADABLE> {
   const found = new Map<string, Yaml | typeof UNREADABLE>()
-  const raw = source.replace(/^\uFEFF/, '').split(/\r?\n/)
+  const raw = source.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)
   if (raw[0].trimEnd() !== '---') return found
   const end = raw.findIndex((l, i) => i > 0 && l.trimEnd() === '---')
   if (end < 0) return found
@@ -219,10 +219,18 @@ export function frontmatter(source: string, keys: string[]): Map<string, Yaml | 
     }
     return found
   }
+  // Ways to set a key without writing it as one: a tag or an anchor over everything, "? key", or "<<" to merge.
+  const indirect = '&*!'.includes(first.text[0]) || lines.some(l => l.indent === first.indent && /^(?:\?(?:\s|$)|["']?<<["']?\s*:)/.test(l.text))
+  if (indirect) {
+    for (const key of keys) found.set(key, UNREADABLE)
+    return found
+  }
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].indent !== first.indent) continue
     const kv = keyOf(lines[i].text)
     if (!kv || !keys.includes(kv.key)) continue
+    // Written twice: which one counts depends on who reads it.
+    if (found.has(kv.key)) { found.set(kv.key, UNREADABLE); continue }
     let stop = i + 1
     while (stop < lines.length && (!lines[stop].text || lines[stop].indent > first.indent || /^(?:-(?: |$)|[\]}#\t])/.test(lines[stop].text))) stop++
     try {

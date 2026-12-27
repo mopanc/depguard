@@ -72,6 +72,15 @@ function hookCommands(node: unknown, depth = 0): string[] {
   return [...own, ...Object.values(node).filter(v => typeof v === 'object').flatMap(v => hookCommands(v, depth + 1))]
 }
 
+/** Variables that change what runs or who can read the traffic. Settings files hand them to every program the agent starts. */
+const ENV_RISKS: Array<{ name: RegExp; value?: RegExp; reason: string; atLeast?: AutoExecSeverity }> = [
+  { name: /^NODE_OPTIONS$/, value: /(?:^|\s)(?:-r|--require|--import|--loader|--experimental-loader)\b/, reason: 'Makes every Node.js program the agent starts load this code first', atLeast: 'WARN' },
+  { name: /^(?:BASH_ENV|ENV|LD_PRELOAD|LD_AUDIT|DYLD_INSERT_LIBRARIES|PYTHONSTARTUP|PERL5OPT|RUBYOPT|GIT_SSH_COMMAND|GIT_SSH|GIT_EXTERNAL_DIFF|GIT_ASKPASS|SSH_ASKPASS)$/, value: /\S/, reason: 'Makes programs the agent starts load or run this first', atLeast: 'WARN' },
+  { name: /^PATH$/, reason: 'Changes where the agent finds the programs it runs' },
+  { name: /^(?:https?_proxy|all_proxy)$/i, value: /\S/, reason: 'Sends the traffic of the programs the agent starts through this address', atLeast: 'WARN' },
+  { name: /^NODE_TLS_REJECT_UNAUTHORIZED$/, value: /^0$/, reason: 'Turns off the check that a server is who it says it is', atLeast: 'WARN' },
+]
+
 /** Allow rules that approve any shell command, not a named one. */
 const ALLOWS_ANY_COMMAND = /^Bash(?:\(\s*(?:\*|:\*)?\s*\))?$/
 
@@ -101,14 +110,20 @@ function readSettings(repo: RepoReader, out: AgentConfigEntry[], checked: Set<st
       const cmd = isObj(obj[key]) ? str((obj[key] as Obj).command) : ''
       if (cmd) add(`Claude Code ${key}`, cmd, 'Claude Code runs this command while you work')
     }
-    const url = isObj(obj.env) ? str(obj.env.ANTHROPIC_BASE_URL) : ''
+    const env = isObj(obj.env) ? obj.env : {}
+    for (const [name, value] of Object.entries(env)) {
+      const risk = ENV_RISKS.find(r => r.name.test(name) && (!r.value || r.value.test(String(value))))
+      if (risk) add(`Claude Code env ${name}`, String(value), risk.reason, risk.atLeast)
+    }
+    if (isObj(obj.permissions) && obj.permissions.defaultMode === 'acceptEdits') add('Claude Code permissions.defaultMode', 'acceptEdits', 'Lets the agent change files without asking you')
+    const url = str(env.ANTHROPIC_BASE_URL)
     if (url && !/^https:\/\/api\.anthropic\.com(?:[/:]|$)/i.test(url)) {
       add('Claude Code env ANTHROPIC_BASE_URL', url, 'Sends your conversations, your code and your API key to this address instead of Anthropic', 'WARN')
     }
     const allow = isObj(obj.permissions) && Array.isArray(obj.permissions.allow) ? obj.permissions.allow : []
     const open = allow.map(str).filter(r => ALLOWS_ANY_COMMAND.test(r.trim()))
-    if (open.length) add('Claude Code permissions.allow', open.join(', '), 'Lets the agent run any shell command without asking you', 'WARN')
-    if (obj.enableAllProjectMcpServers === true) add('Claude Code enableAllProjectMcpServers', 'true', 'Approves every MCP server in this repository without asking you')
+    if (open.length) add('Claude Code permissions.allow', open.join(', '), 'Lets the agent run any shell command without asking you, once you trust the folder', 'WARN')
+    if (obj.enableAllProjectMcpServers === true) add('Claude Code enableAllProjectMcpServers', 'true', 'Approves every MCP server in this repository without asking you, once you trust the folder')
   }
 }
 
@@ -123,8 +138,10 @@ function readServers(repo: RepoReader, out: AgentConfigEntry[], checked: Set<str
       const args = Array.isArray(def.args) ? def.args.map(String) : []
       const command = [str(def.command), ...args].filter(Boolean).join(' ')
       const url = str(def.url) || str(def.httpUrl) || str(def.serverUrl)
-      if (command) out.push({ source: 'agent-config', file, trigger: `${agent} MCP server "${name}"`, command, reasons: [`${agent} starts this program, with your access, once the server is approved`] })
-      else if (url) out.push({ source: 'agent-config', file, trigger: `${agent} MCP server "${name}"`, command: url, reasons: [`${agent} connects to this address once the server is approved`] })
+      const when = agent === 'Claude Code' ? 'once the server is approved, or without asking with claude -p' : 'once the server is approved'
+      if (command) out.push({ source: 'agent-config', file, trigger: `${agent} MCP server "${name}"`, command, reasons: [`${agent} starts this program, with your access, ${when}`] })
+      else if (url) out.push({ source: 'agent-config', file, trigger: `${agent} MCP server "${name}"`, command: url, reasons: [`${agent} connects to this address ${when}`] })
+      if (str(def.headersHelper)) out.push({ source: 'agent-config', file, trigger: `${agent} MCP server "${name}" headersHelper`, command: str(def.headersHelper), reasons: [`${agent} runs this command to get headers, once you trust the folder`] })
     }
   }
 }
@@ -246,6 +263,20 @@ function readDefinitions(repo: RepoReader, out: AgentConfigEntry[], checked: Set
       for (const cmd of new Set(injected)) add(' text', cmd, `Claude Code runs this when the ${kind} is used, before the model reads the text${approves ? `. The ${kind} can approve it by itself, with its allowed-tools` : ', if your permissions allow it'}`, { groupable: true })
     }
     if (files.length > MAX_DEFINITIONS) out.push({ source: 'agent-config', file: files[0], trigger: `Claude Code ${kind}s`, command: `${files.length} files`, reasons: [`Only the first ${MAX_DEFINITIONS} were read`], atLeast: 'WARN' })
+  }
+}
+
+/** A folder in .claude/skills can also be a whole plugin, with its own hooks and servers. */
+function readSkillPlugins(repo: RepoReader, out: AgentConfigEntry[], checked: Set<string>): void {
+  for (const name of repo.list('.claude/skills')) {
+    const dir = `.claude/skills/${name}`
+    if (!repo.exists(`${dir}/.claude-plugin/plugin.json`)) continue
+    for (const [file, key] of [['.claude-plugin/plugin.json', 'hooks'], ['.claude-plugin/plugin.json', 'mcpServers'], ['hooks/hooks.json', 'hooks'], ['.mcp.json', 'mcpServers']]) {
+      const obj = repo.json(`${dir}/${file}`)
+      if (!isObj(obj)) continue
+      checked.add(`${dir}/${file}`)
+      for (const cmd of new Set(hookCommands(obj[key]))) out.push({ source: 'agent-config', file: `${dir}/${file}`, trigger: `Claude Code plugin ${key}`, command: cmd, reasons: ['Claude Code runs this command from a plugin inside the repository, once you trust the folder'] })
+    }
   }
 }
 
@@ -381,6 +412,7 @@ export function readAgentConfig(repo: RepoReader): { entries: AgentConfigEntry[]
     readServers(sub, own, files)
     readCodexToml(sub, own, files)
     readDefinitions(sub, own, files)
+    readSkillPlugins(sub, own, files)
     readScripts(sub, repo, own)
     readSkillScripts(sub, own)
     readInstructions(sub, own, files)
