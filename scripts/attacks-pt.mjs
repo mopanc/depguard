@@ -30,6 +30,7 @@ const T = [
   ['depguard is free and open source (Apache-2.0), made by', 'O depguard é gratuito e open source (Apache-2.0), feito por'],
   ['Anonymous visit counts, no cookies.', 'Contagem anónima de visitas, sem cookies.'],
   ['Made in Portugal, in the European Union', 'Feito em Portugal, na União Europeia'],
+  ['Also on', 'Também em'],
   ['>Play<', '>Ver<'], ['>Back<', '>Anterior<'], ['>Next<', '>Seguinte<'],
   ['>Copy command<', '>Copiar comando<'],
   ['>Where depguard comes in<', '>Onde entra o depguard<'],
@@ -389,7 +390,7 @@ const T = [
 ]
 
 // The same in both languages: names, code and the menu entries that lead to English pages.
-const SAME = new Set(['depguard', 'Security', 'Docs', 'GitHub', 'npm', 'Changelog', 'Jorge Morais', 'npx depguard-cli@latest', 'Copy command', 'Aikido (react-codeshift)', 'Aikido (unused-imports)'])
+const SAME = new Set(['depguard', 'Security', 'Docs', 'GitHub', 'npm', 'Changelog', 'MCP Registry', 'GitHub Action', 'Jorge Morais', 'npx depguard-cli@latest', 'Copy command', 'Aikido (react-codeshift)', 'Aikido (unused-imports)'])
 
 /** Translates a piece of the English HTML. `used` collects the sentences that matched. */
 export function translate(html, used = new Set()) {

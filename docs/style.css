@@ -67,7 +67,7 @@ p code, li code, td code { background: var(--paper-2); border: 1px solid var(--l
 /* Header */
 header.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 22px; position: relative; }
 .brand { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font-family: var(--sans); font-weight: 600; font-size: 1.18rem; letter-spacing: -0.01em; }
-.brand svg { width: 30px; height: 30px; color: var(--ink); flex: none; }
+.brand img { width: 30px; height: 30px; flex: none; }
 .mark-o { fill: none; stroke: currentColor; stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round; }
 .mark-a { fill: none; stroke: var(--accent); stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round; }
 nav.top { display: flex; gap: 28px; align-items: center; font-size: .95rem; }
@@ -492,9 +492,7 @@ h3 { font-weight: 600; letter-spacing: -0.01em; }
 
 /* Brand: the verified list. No focus box around the logo. */
 .brand { font-size: 1.22rem; letter-spacing: -0.015em; }
-.brand svg { width: 30px; height: 30px; color: var(--accent); }
 .brand:focus, .brand:focus-visible { outline: none; }
-.mk { fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 a:focus:not(:focus-visible), button:focus:not(:focus-visible) { outline: none; }
 nav.top a.btn { background: var(--accent); color: var(--accent-ink); }
 .copy { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -575,3 +573,5 @@ footer::before { height: 3px; opacity: 1; background: linear-gradient(90deg, var
 
 .places.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 760px) { .places.four { grid-template-columns: minmax(0, 1fr); } }
+
+/* The mark: an iris made of circuits. One file everywhere, /mark.svg: header, tab icon, attack diagrams. */

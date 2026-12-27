@@ -48,7 +48,10 @@
 .tag.bad rect { stroke: var(--alarm); } .tag.bad text, .tag.stop text { fill: var(--alarm); } .tag.stop rect { stroke: var(--alarm); }
 .tag.ok rect { stroke: var(--clean); } .tag.ok text { fill: var(--clean); }
 .dot.bad, .dot.stop { fill: var(--alarm); } .dot.ok { fill: var(--clean); }
-.shield rect { fill: var(--accent); } .shield path { fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.stage .mark { transform-box: fill-box; transform-origin: center; }
+.tag.stop rect { stroke: var(--clean); } .tag.stop text { fill: var(--clean); }
+.sign { margin: 0; padding: 0 24px 16px; text-align: right; font-size: .95rem; color: var(--muted); }
+.sign b { font-weight: 600; color: var(--ink); margin-right: 10px; }
 
 /* The real case, and what depguard does and does not do */
 .casegrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; }
