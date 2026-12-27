@@ -11,7 +11,7 @@ import type { GuardResult, GuardOptions, VerifyResult, VerifyOptions, NpmPackage
 import { fetchPackage, packageExists } from './registry.js'
 import { audit } from './audit.js'
 import { score } from './scorer.js'
-import { getCompromisedIncidents } from './advisory-db.js'
+import { getCompromisedIncidents, getIncidents, isSecurityPlaceholder } from './advisory-db.js'
 import { releaseSignals } from './release-signals.js'
 import { releaseAge, resolveMinAgeHours, isExcludedFromMinAge, formatAge, formatWait } from './release-age.js'
 import type { ReleaseAge } from './release-age.js'
@@ -381,6 +381,14 @@ export async function guard(
     if (auditReport.scriptAnalysis.suspicious) {
       reasons.push('Suspicious install scripts detected')
       decision = 'warn'
+    }
+
+    // The empty release npm leaves behind is harmless, but it is not the package anyone wanted.
+    // Names npm only reserves (`fs`) stay allowed: malware on record is what makes it a warning.
+    if (targetVersion && isSecurityPlaceholder(targetVersion)) {
+      const malware = getIncidents(name).length > 0
+      reasons.push(`${name}@${targetVersion} is an empty placeholder published by npm, with no code to use.${malware ? ' Earlier versions were malware, and npm removed them.' : ''} Check that this is the name you meant`)
+      if (malware) decision = 'warn'
     }
 
     // Score-based decision (can escalate to block)

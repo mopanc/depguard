@@ -287,6 +287,10 @@ export function lookupCompromised(name: string): CompromisedPackage | null {
  */
 const SECURITY_PLACEHOLDER = /^\d+\.\d+\.\d+-security(?:\.\d+)?$/
 
+export function isSecurityPlaceholder(version: string): boolean {
+  return SECURITY_PLACEHOLDER.test(version)
+}
+
 export function getCompromisedIncidents(name: string, version: string): Incident[] {
   ensureLoaded()
   const pkg = db?.get(name)

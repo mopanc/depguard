@@ -196,6 +196,24 @@ describe('guard', () => {
     })
     assert.ok(result.reasons.some(r => r.includes('critical')))
   })
+
+  // npm leaves an empty 0.0.1-security release where malware was, and also on names it only reserves
+  const placeholder = (name: string) => createMockFetch({
+    [`registry.npmjs.org/${name}`]: { ...FIXTURE_PKG, name, 'dist-tags': { latest: '0.0.1-security' }, time: { created: '2025-10-27T00:00:00.000Z', '0.0.1-security': '2025-10-27T00:00:00.000Z' }, versions: { '0.0.1-security': { name, version: '0.0.1-security', license: 'MIT' } } },
+  })
+
+  it('warns when npm removed the malware and left an empty placeholder', async () => {
+    const r = await guard('unused-imports', { fetcher: placeholder('unused-imports'), threshold: 0 })
+    assert.equal(r.decision, 'warn')
+    assert.ok(r.reasons.some(x => /empty placeholder.*Earlier versions were malware/.test(x)), r.reasons.join())
+    assert.ok(!r.reasons.some(x => x.includes('safe to install')))
+  })
+
+  it('states the placeholder but does not warn for a name npm only reserves', async () => {
+    const r = await guard('fs', { fetcher: placeholder('fs'), threshold: 0 })
+    assert.equal(r.decision, 'allow')
+    assert.ok(r.reasons.some(x => x.includes('empty placeholder') && !x.includes('malware')), r.reasons.join())
+  })
 })
 
 describe('parsePackageSpec', () => {
