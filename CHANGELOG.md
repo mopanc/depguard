@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-27
+
 ### Changed
 - `guard` has no default `--threshold`, and `audit-project` can exit with code 3 (incomplete).
 
@@ -16,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **"Could not check" was reported as "clean".** When npm's vulnerability service did not answer, `audit`, `audit-deep`, `audit-project`, `guard`, SARIF and SBOM showed zero vulnerabilities without saying that nothing had been checked. They now say so. `audit-project` lists those packages in `unchecked` and exits with code 3 if it found nothing else.
 - **`guard` warned or blocked for reasons that are not security.** A low quality score or a deprecated package no longer changes the decision: both are shown as facts. `--threshold` still refuses low scores, for those who ask.
+- **The Claude Code hook was silent when npm did not answer.** The install still goes on, but a message now says it was not checked.
 - **`guard` never says "safe to install"**: it says what it looked for and did not find.
 - **Well-known packages could be called lookalikes** (`d3` of `c8`) when npm did not give the download count, which was read as zero. Unknown is now unknown, and very short names are no longer compared.
 - **Malware that npm deleted completely** was described as an invented name, and the Claude Code hook suggested allowing it as a private package. Both now say it is on record as malware.

@@ -39,6 +39,7 @@ These apply to every item below. An item that cannot meet them does not ship.
 | 1.24 | Proof in public: replays, incident pages, confirmed cases | Started: attack pages shipped 2026-12-26 |
 | 1.25 | Protecting people who code with AI: agent settings, hidden text, new names, CI secrets, private names | Shipped 2026-12-26 |
 | 1.25.1 | Commands inside Claude Code skills, commands and agents | 2026-12-27 |
+| 1.26 | Only security warns or blocks, and a failed lookup is never reported as clean; two more attacks explained | 2026-12-27 |
 | Later | Post-quantum inventory (CBOM), CRA pack, the site in EU languages, injection paths in your own code | Later |
 
 Version numbers moved twice. 1.19 to 1.21 shipped the install hook, signed updates and the plugin, which were not in the first plan. Then, on 25 December 2026, the plan was refocused on supply-chain attacks: the CBOM, the CRA pack and the translated site moved to Later.

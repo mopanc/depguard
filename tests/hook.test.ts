@@ -108,7 +108,11 @@ describe('runHook', () => {
 
   it('fails open: offline, an ordinary package is not reported as missing', async () => {
     const offline = (async () => { throw new Error('offline') }) as unknown as typeof fetch
-    assert.equal(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }), null)
+    const out = JSON.parse(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }) ?? '{}')
+    assert.equal(out.hookSpecificOutput, undefined, 'no decision: the install goes on')
+    assert.match(out.systemMessage, /could not check some-package/)
+    const slow = (() => new Promise((_, no) => setTimeout(() => no(new Error('late')), 300))) as unknown as typeof fetch
+    assert.match(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: slow, budgetMs: 20 }) ?? '', /could not check/)
   })
 })
 

@@ -10,7 +10,8 @@
  *         package), a possible typosquat, critical or high vulnerabilities, suspicious install
  *         scripts, an unusual recent release, or a release younger than the wait for new
  *         releases (default 24 hours, DEPGUARD_MIN_AGE). The user decides;
- * - silent otherwise, and on any error or timeout (fail open: never break a workflow).
+ * - silent otherwise. On an error or timeout the install goes on (fail open: never break a
+ *   workflow), with a message that says it was not checked.
  *
  * Low quality scores and deprecation are not reasons to interrupt: they are not security.
  */
@@ -18,7 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { guard, REMOVED_MALWARE } from './guard.js'
+import { guard, REMOVED_MALWARE, NOT_CHECKED, REGISTRY_UNREACHABLE } from './guard.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
@@ -153,6 +154,11 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
   return { decision: null, reason: '' }
 }
 
+/** The install goes on, but the person sees that nobody checked it: silence would look like a pass. */
+function notChecked(specs: string[]): string {
+  return JSON.stringify({ systemMessage: `depguard could not check ${specs.join(', ')}: npm did not answer. The install was not stopped.` })
+}
+
 /** Run the checks for a Claude Code PreToolUse payload. Returns the JSON to print, or null to stay silent. */
 export async function runHook(payload: unknown, options: { fetcher?: FetchFn; budgetMs?: number } = {}): Promise<string | null> {
   const p = payload as { tool_name?: string; tool_input?: { command?: unknown } }
@@ -168,10 +174,13 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
   }))
   const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), options.budgetMs ?? 45_000).unref())
   const results = await Promise.race([work, timeout]).catch(() => null)
-  if (!results) return null
+  if (!results) return notChecked(targets.map(t => t.spec))
 
   const v = verdictFor(results)
-  if (!v.decision) return null
+  if (!v.decision) {
+    const unknown = results.filter(({ result }) => result.reasons.some(r => r === NOT_CHECKED || r === REGISTRY_UNREACHABLE))
+    return unknown.length ? notChecked(unknown.map(r => r.target.spec)) : null
+  }
   return JSON.stringify({
     hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: v.decision, permissionDecisionReason: v.reason },
   })

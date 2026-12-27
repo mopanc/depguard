@@ -200,6 +200,11 @@ export function fixedVersion(patched: string | null | undefined, vulnerable: str
 /** The package is gone from npm, and versions of it are on record as malicious. */
 export const REMOVED_MALWARE = 'Package no longer exists on npm, and versions of it are on record as malware'
 
+/** npm answered about the package, but not about its known vulnerabilities. */
+export const NOT_CHECKED = 'Known vulnerabilities could not be checked, because npm did not answer. Nothing is known to be wrong, but nothing was checked either'
+/** npm did not answer at all. */
+export const REGISTRY_UNREACHABLE = 'Could not reach the npm registry, so nothing was checked'
+
 const NEW_NAME_DAYS = 90
 const FEW_DOWNLOADS = 500
 
@@ -265,7 +270,7 @@ export async function guard(
       possibleTyposquat: verifyResult.possibleTyposquat,
       similarTo: verifyResult.similarTo,
       score: null,
-      reasons: ['Could not reach the npm registry, so nothing was checked'],
+      reasons: [REGISTRY_UNREACHABLE],
       auditSummary: null,
     }
   }
@@ -410,7 +415,7 @@ export async function guard(
     const lesser = auditReport.vulnerabilities.total - auditReport.vulnerabilities.critical - auditReport.vulnerabilities.high
     if (lesser > 0) reasons.push(`${lesser} less severe ${plural(lesser)}`)
     if (auditReport.unchecked) {
-      reasons.push('Known vulnerabilities could not be checked, because npm did not answer. Nothing is known to be wrong, but nothing was checked either')
+      reasons.push(NOT_CHECKED)
       decision = 'warn'
     }
     // Worth knowing, but not a security problem: it never changes the decision
