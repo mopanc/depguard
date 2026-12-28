@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The hook also checks what `package.json` asks for and the lock file does not have**: every dependency of a project with no lock file, and one just written in by hand.
 - **The hook also works in Codex and Gemini CLI**: `depguard-cli hook install --agent codex` or `--agent gemini`. These agents cannot put a question to the user, so a doubt stops the command and tells the agent to ask. After a yes, it repeats the command with `DEPGUARD_APPROVED=<package>`, which never lets known malware through. **In Codex the hook does nothing until you trust it**, when Codex opens or in `/hooks`. Installing another depguard version changes the hook, so trust it again: until then Codex skips it, and `codex exec` says nothing.
 - **The hook opens the scripts a command runs**: `bash setup.sh`, `./setup.sh`, `source`, `npm run`, `npm test`, the project's own install scripts, and `make`. What `npm run` and `make` install is compared with known malware only, so that the same question does not come back every day.
+- **The hook checks `npx <name>` when the program is not installed.** Without a terminal, as when an AI agent runs it, npm downloads and runs the package without asking, and the hook let it go by in silence unless it had `-y` or a version. `npm exec`, `npm x`, `bun x` and a second `-p` are read too.
+- **The hook says what it did not check**: packages from git or a web address, and names that only the shell knows (`npm i $NAME`). It said nothing before.
 - **The hook finds installs inside other commands**: `bash -c '...'`, `(...)`, `$(...)`, `if ...; then`, `timeout`, `sudo -E`, `docker exec`, `| sh`, and lines continued with a backslash.
 
 ### Changed
