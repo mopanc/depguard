@@ -1291,12 +1291,12 @@ morgan  50 &rarr; <em>92</em></pre></div>
     <section id="unknown">
       <div class="label">Any package</div>
       <h2>Malware nobody has reported</h2>
-      <p class="intro">Most checks compare exact versions with a list of known malicious ones. A new attack is not on the list for the first hours.</p>
+      <p class="intro">Most checks compare exact versions with a list of known malicious ones. A new attack is not on the list until somebody reports it.</p>
       <div class="table-wrap stack">
         <table aria-label="Malware nobody has reported">
           <thead><tr><th scope="col">Limit</th><th scope="col">What to do</th></tr></thead>
           <tbody>
-            <tr><td>A new hijacked release may look normal</td><td>Keep the 24-hour wait for new releases on. Most are caught within hours.</td></tr>
+            <tr><td>A new hijacked release may look normal</td><td>Keep the 24-hour wait for new releases on. It lowers the risk and does not remove it: of 26 hijacked releases <a href="https://safedep.io/blog/npm-malware-window-databricks-5400-packages" rel="noopener">SafeDep looked at</a>, 22 were identified in 24 hours and one took 25 days.</td></tr>
             <tr><td>The <a href="/early-warning" data-nav>early warning</a> compares recent releases with older ones. A careful attacker can avoid its signals</td><td>When it asks, read the changes before you allow the install.</td></tr>
             <tr><td>Code analysis looks for patterns. Well hidden code, or code downloaded later, can get past it</td><td>Treat a clean code analysis as one signal, not as proof.</td></tr>
           </tbody>
@@ -1323,17 +1323,21 @@ morgan  50 &rarr; <em>92</em></pre></div>
     </section>
 
     <section id="hook">
-      <div class="label">Claude Code hook</div>
+      <div class="label">Hook</div>
       <h2>Installs the hook does not see</h2>
-      <p class="intro">It checks the commands Claude Code runs. When npm does not answer, it says so and lets the install go on, so that it never stops your work.</p>
+      <p class="intro">It checks the commands that Claude Code, Codex and Gemini CLI run. When npm does not answer, it says so and lets the install go on, so that it never stops your work.</p>
       <div class="table-wrap stack">
         <table aria-label="Installs the hook does not see">
           <thead><tr><th scope="col">Limit</th><th scope="col">What to do</th></tr></thead>
           <tbody>
             <tr><td>Commands you type in your own terminal</td><td>Run <code>guard &lt;package&gt;</code> first.</td></tr>
-            <tr><td>Installs inside a script that was already there, a Makefile or an npm script</td><td>Read the script, or run <code>exposure</code> after it.</td></tr>
-            <tr><td>Packages from git, a URL or a private registry set only in the project</td><td>depguard says it could not check them, or leaves them out.</td></tr>
-            <tr><td>Other AI agents</td><td>They can call depguard through MCP, but nothing makes them do it.</td></tr>
+            <tr><td>Installs made by a program that is not a shell script, such as Python or Node.js, by a script downloaded in the same command, or by a script larger than 512 KB</td><td>Read it first, or run <code>exposure</code> after it.</td></tr>
+            <tr><td>In <code>npm run</code> and <code>make</code>, only known malware stops the install. A made-up name does not</td><td>Check new names with <code>guard &lt;package&gt;</code>.</td></tr>
+            <tr><td>Packages from git or a web address</td><td>depguard says it did not check them. Read the source before you install.</td></tr>
+            <tr><td>Packages of a private registry</td><td>depguard only knows the public one, so it asks you about them.</td></tr>
+            <tr><td>Codex, until you trust the hook, and again after every depguard update. <code>codex exec</code> does not warn you</td><td>Open Codex after each update and trust it, or type <code>/hooks</code>.</td></tr>
+            <tr><td>Codex and Gemini CLI cannot put a question to you. depguard stops the command and tells the agent to ask, but an agent could approve a doubt by itself</td><td>Known malware stays stopped. Read what the agent installs.</td></tr>
+            <tr><td>Other AI agents, such as Cursor and Copilot</td><td>They can call depguard through MCP, but nothing makes them do it.</td></tr>
           </tbody>
         </table>
       </div>
@@ -1650,12 +1654,12 @@ morgan  50 &rarr; <em>92</em></pre></div>
     <section id="desconhecido">
       <div class="label">Qualquer pacote</div>
       <h2>Malware que ninguém reportou</h2>
-      <p class="intro">Quase todas as verificações comparam versões exatas com uma lista de versões maliciosas conhecidas. Nas primeiras horas, um ataque novo não está na lista.</p>
+      <p class="intro">Quase todas as verificações comparam versões exatas com uma lista de versões maliciosas conhecidas. Um ataque novo só entra na lista depois de alguém o reportar.</p>
       <div class="table-wrap stack">
         <table aria-label="Malware que ninguém reportou">
           <thead><tr><th scope="col">Limite</th><th scope="col">O que fazer</th></tr></thead>
           <tbody>
-            <tr><td>Uma versão sequestrada há pouco pode parecer normal</td><td>Mantém ligada a espera de 24 horas para versões novas. A maioria é apanhada em horas.</td></tr>
+            <tr><td>Uma versão sequestrada há pouco pode parecer normal</td><td>Mantém ligada a espera de 24 horas para versões novas. Baixa o risco, mas não o elimina: de 26 versões sequestradas <a href="https://safedep.io/blog/npm-malware-window-databricks-5400-packages" rel="noopener">vistas pela SafeDep</a>, 22 foram identificadas em 24 horas e uma demorou 25 dias.</td></tr>
             <tr><td>O <a href="/pt/early-warning" data-nav>alerta precoce</a> compara versões recentes com as anteriores. Um atacante cuidadoso pode evitar os sinais</td><td>Quando ele perguntar, lê as alterações antes de autorizar.</td></tr>
             <tr><td>A análise de código procura padrões. Código bem escondido, ou descarregado mais tarde, pode passar</td><td>Uma análise de código limpa é um sinal, não uma prova.</td></tr>
           </tbody>
@@ -1682,17 +1686,21 @@ morgan  50 &rarr; <em>92</em></pre></div>
     </section>
 
     <section id="hook-pt">
-      <div class="label">Hook do Claude Code</div>
+      <div class="label">Hook</div>
       <h2>Instalações que o hook não vê</h2>
-      <p class="intro">Verifica os comandos que o Claude Code corre. Quando o npm não responde, diz-te isso e deixa a instalação seguir, para nunca parar o teu trabalho.</p>
+      <p class="intro">Verifica os comandos que o Claude Code, o Codex e o Gemini CLI correm. Quando o npm não responde, diz-te isso e deixa a instalação seguir, para nunca parar o teu trabalho.</p>
       <div class="table-wrap stack">
         <table aria-label="Instalações que o hook não vê">
           <thead><tr><th scope="col">Limite</th><th scope="col">O que fazer</th></tr></thead>
           <tbody>
             <tr><td>Comandos que escreves no teu terminal</td><td>Corre primeiro <code>guard &lt;pacote&gt;</code>.</td></tr>
-            <tr><td>Instalações dentro de um script que já existia, de um Makefile ou de um script npm</td><td>Lê o script, ou corre o <code>exposure</code> a seguir.</td></tr>
-            <tr><td>Pacotes de git, de um URL ou de um registo privado definido só no projeto</td><td>O depguard diz que não os conseguiu verificar, ou deixa-os de fora.</td></tr>
-            <tr><td>Outros agentes de IA</td><td>Podem chamar o depguard por MCP, mas nada os obriga.</td></tr>
+            <tr><td>Instalações feitas por um programa que não é um script de shell, como Python ou Node.js, por um script descarregado no mesmo comando, ou por um script com mais de 512 KB</td><td>Lê-o primeiro, ou corre o <code>exposure</code> a seguir.</td></tr>
+            <tr><td>No <code>npm run</code> e no <code>make</code>, só o malware conhecido trava a instalação. Um nome inventado não</td><td>Verifica os nomes novos com <code>guard &lt;pacote&gt;</code>.</td></tr>
+            <tr><td>Pacotes de git ou de um endereço web</td><td>O depguard diz que não os verificou. Lê a origem antes de instalar.</td></tr>
+            <tr><td>Pacotes de um registo privado</td><td>O depguard só conhece o público, por isso pergunta-te.</td></tr>
+            <tr><td>O Codex, até confiares no hook, e outra vez depois de cada atualização do depguard. O <code>codex exec</code> não avisa</td><td>Abre o Codex depois de cada atualização e confia no hook, ou escreve <code>/hooks</code>.</td></tr>
+            <tr><td>O Codex e o Gemini CLI não te podem fazer uma pergunta. O depguard trava o comando e diz ao agente para perguntar, mas um agente pode aprovar uma dúvida sozinho</td><td>O malware conhecido continua travado. Vê o que o agente instala.</td></tr>
+            <tr><td>Outros agentes de IA, como o Cursor e o Copilot</td><td>Podem chamar o depguard por MCP, mas nada os obriga.</td></tr>
           </tbody>
         </table>
       </div>
