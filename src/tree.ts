@@ -7,8 +7,9 @@
  * would install. It writes a lock file and nothing else: no package is downloaded.
  *
  * This runs before anyone approved the install, so it must not run code from a package:
- * install scripts are off, and git is replaced by a program that does not exist, because
- * npm prepares git dependencies (and runs their scripts) even with --ignore-scripts.
+ * install scripts are off, and git is replaced by a program that does not exist. For a git
+ * dependency npm would otherwise start git and download the repository. In tests with npm
+ * 10.9 its scripts did not run with these flags; git is off so as not to depend on that.
  */
 import { execFile } from 'node:child_process'
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

@@ -14,6 +14,14 @@ export interface ShellCommand {
   words: string[]
   /** Runs in a container, or later from a script: the current folder says nothing about it. */
   elsewhere?: boolean
+  /** A script file it runs, whose text is not in the line. */
+  script?: string
+  /** The script runs in the same shell: `source env.sh`. */
+  sourced?: boolean
+  /** The file is started by itself (`./tool`), so it may not be a shell script. */
+  direct?: boolean
+  /** Variables set for this command only: `X=1 npm install`. */
+  env?: string[]
 }
 /** `enter` and `leave` mark a subshell: a `cd` inside it does not move what comes after. */
 export type ShellStep = ShellCommand | 'enter' | 'leave'
@@ -29,6 +37,7 @@ const CONTAINERS = new Set(['docker', 'podman', 'kubectl', 'docker-compose'])
 const STARTS = new Set([...SHELLS, 'npm', 'pnpm', 'yarn', 'yarnpkg', 'bun', 'npx', 'pnpx', 'bunx', 'corepack', 'eval', 'su'])
 /** Programs that take text on standard input and do not run it as shell commands. */
 const TEXT_ONLY = new Set(['cat', 'tee', 'echo', 'printf', 'git', 'gh', 'glab', 'grep', 'rg', 'sed', 'awk', 'jq', 'sort', 'wc', 'head', 'tail', 'python', 'python3', 'node', 'ruby', 'perl', 'pbcopy', 'psql', 'mysql', 'sqlite3', 'curl', 'patch', 'claude'])
+export const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/
 const PASS_ON = new Set(['cat', 'tee', 'echo', 'printf'])
 
 const base = (word: string | undefined): string => (word ?? '').split('/').pop() ?? ''
@@ -155,21 +164,28 @@ function parse(s: string, depth: number): { steps: Array<Raw | 'enter' | 'leave'
 /** Take away what comes before the program: `if`, `X=1`, `sudo -E`, `timeout 60`, `docker exec app`. */
 function unwrap(all: string[]): ShellCommand {
   let words = all
+  const env = () => all.slice(0, all.length - words.length).filter(w => ASSIGNMENT.test(w))
   let elsewhere = false
   for (;;) {
     const first = words[0]
     if (first === undefined) break
-    if (/^[A-Za-z_]\w*\+?=/.test(first) || BEFORE_COMMAND.has(first)) { words = words.slice(1); continue }
+    if (ASSIGNMENT.test(first) || BEFORE_COMMAND.has(first)) { words = words.slice(1); continue }
     if (first === 'function') { words = words.slice(2); continue }
     const tool = base(first)
     const container = CONTAINERS.has(tool) && words.some(w => w === 'exec' || w === 'run')
     if (!LAUNCHERS.has(tool) && !container) break
     const at = words.findIndex((w, i) => i > 0 && STARTS.has(base(w).replace(/(?<=.)@.*/, '')))
-    if (at < 0) break
+    if (at < 0) {
+      // `sudo ./setup.sh`, `timeout 60 make`
+      const own = words.findIndex((w, i) => i > 0 && !/^-|^[\d.]+[smhd]?$|^[A-Za-z_]\w*=/.test(w))
+      if (!container && own > 0 && (/^(?:\.{0,2}\/|~\/)|\.sh$/.test(words[own]) || base(words[own]) === 'make')) { words = words.slice(own); continue }
+      break
+    }
     if (container) elsewhere = true
     words = words.slice(at)
   }
-  return elsewhere ? { words, elsewhere } : { words }
+  const set = env()
+  return { words, ...(elsewhere ? { elsewhere } : {}), ...(set.length ? { env: set } : {}) }
 }
 
 /** What a shell was given to run: a script in -c, a file, or nothing (it reads standard input). */
@@ -192,12 +208,15 @@ function output(cmd: Raw): string | undefined {
   return cmd.text.length ? cmd.text.join('\n') : cmd.pipedFrom && output(cmd.pipedFrom)
 }
 
+const withEnv = (steps: ShellStep[], env: string[] = []): ShellStep[] => env.length ? steps.map(s => typeof s === 'string' ? s : { ...s, env: [...env, ...s.env ?? []] }) : steps
+
 function commandsAt(line: string, depth: number): ShellStep[] {
   if (depth > MAX_DEPTH) return []
   const { steps, broken } = parse(line, depth)
   const out: ShellStep[] = []
   const files = new Map<string, string>()
-  const inside = (script: string) => { out.push('enter', ...commandsAt(script, depth + 1), 'leave') }
+  // What a shell was given to run also gets the variables set in front of that shell
+  const inside = (script: string, env: string[] = []) => { out.push('enter', ...withEnv(commandsAt(script, depth + 1), env), 'leave') }
 
   for (const raw of steps) {
     if (typeof raw === 'string') { out.push(raw); continue }
@@ -218,14 +237,15 @@ function commandsAt(line: string, depth: number): ShellStep[] {
     if (SHELLS.has(tool) || tool === 'su') {
       const { script, file } = shellInput(words.slice(1))
       const given = script ?? (file === undefined ? input : written(file))
-      if (given !== undefined) inside(given)
-    } else if (tool === 'eval') out.push(...commandsAt(words.slice(1).join(' '), depth + 1))
-    else if (tool === 'source' || tool === '.') { const body = written(words[1]); if (body !== undefined) out.push(...commandsAt(body, depth + 1)) }
-    else if (written(words[0]) !== undefined) inside(written(words[0]) as string)
+      if (given !== undefined) inside(given, cmd.env)
+      else if (file !== undefined && tool !== 'su') out.push({ ...cmd, script: file })
+    } else if (tool === 'eval') out.push(...withEnv(commandsAt(words.slice(1).join(' '), depth + 1), cmd.env))
+    else if (tool === 'source' || tool === '.') { const body = written(words[1]); if (body !== undefined) out.push(...commandsAt(body, depth + 1)); else if (words[1]) out.push({ ...cmd, script: words[1], sourced: true }) }
+    else if (written(words[0]) !== undefined) inside(written(words[0]) as string, cmd.env)
     else {
       // `echo x | xargs npm install`
       if (input !== undefined && raw.words.some(w => base(w) === 'xargs')) words.push(...input.split(/\s+/).filter(Boolean))
-      if (words.length) out.push(cmd)
+      if (words.length) out.push(words[0].includes('/') && !STARTS.has(tool) && !/^g?make$/.test(tool) ? { ...cmd, script: words[0], direct: true } : cmd)
       // Text for a program not known to only read it, such as ssh
       if (raw.text.length && !TEXT_ONLY.has(tool) && !(PASS_ON.has(tool) && raw.pipesTo)) inside(raw.text.join('\n'))
       else if (tool === 'ssh' && input !== undefined) inside(input)

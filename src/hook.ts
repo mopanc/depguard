@@ -1,5 +1,5 @@
 /**
- * Claude Code hook: runs `guard` on the packages of an install command before it runs.
+ * Hook for Claude Code, Codex and Gemini CLI: runs `guard` on the packages of an install command before it runs.
  *
  * An MCP tool only helps when the agent remembers to call it, and its description is paid
  * for in every session. A PreToolUse hook runs on every Bash command, costs nothing in
@@ -27,8 +27,15 @@ import type { TreeCheck, TreeChecker } from './tree.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
+import { commandsRun, folderOf } from './scripts.js'
+import type { RunCommand } from './scripts.js'
 import { shellSteps } from './shell.js'
 import type { FetchFn, GuardResult } from './types.js'
+
+/** The agents whose commands can be checked before they run. */
+export const AGENTS = ['claude', 'codex', 'gemini'] as const
+export type Agent = typeof AGENTS[number]
+export const AGENT_NAMES: Record<Agent, string> = { claude: 'Claude Code', codex: 'Codex', gemini: 'Gemini CLI' }
 
 export interface InstallTarget { spec: string; name: string; version: string | null }
 
@@ -125,35 +132,24 @@ const TOOL_LOCKS: Record<string, string[]> = {
   yarn: ['yarn.lock'],
   bun: ['bun.lock'],
 }
-const FOLDER_FLAG = /^(?:--prefix|--cwd|--dir|-C)(?:=(.+))?$/
 
 interface InstallSource { lockfile?: string; manifest?: string }
 
 /** The lock files a command would install from. Reads the disk only to see which files exist. */
 export function lockfilesUsed(command: string, cwd: string, home = homedir()): string[] {
-  return installSources(command, cwd, home).flatMap(s => s.lockfile ?? [])
+  return installSources(commandsRun(command, cwd, managerCommand, home), home).flatMap(s => s.lockfile ?? [])
 }
 
 /** The lock file and package.json of each project a command would install. */
-export function installSources(command: string, cwd: string, home = homedir()): InstallSource[] {
+function installSources(commands: RunCommand[], home = homedir()): InstallSource[] {
   const out = new Map<string, InstallSource>()
-  let dir: string | null = cwd
-  const outer: Array<string | null> = []
-  const go = (from: string, to: string): string | null => /[$`*]/.test(to) ? null : resolve(from, to.replace(/^~(?=\/|$)/, home))
-  for (const step of shellSteps(command)) {
-    if (step === 'enter') { outer.push(dir); continue }
-    if (step === 'leave') { if (outer.length) dir = outer.pop() ?? null; continue }
-    const { words } = step
-    if (step.elsewhere) continue
-    if (words[0] === 'cd') { if (dir) dir = go(dir, words[1] ?? home); continue }
+  for (const { words, dir } of commands) {
     const managed = managerCommand(words)
     if (!managed || !dir) continue
     const [tool, verb = 'install'] = managed
     if (!LOCKED_VERBS.has(verb) && !INSTALL_VERBS[tool].has(verb)) continue
     if (words.some(w => w === '-g' || w === '--global') || words.includes('global')) continue
-    const at = words.findIndex(w => FOLDER_FLAG.test(w))
-    const folder = at < 0 ? undefined : FOLDER_FLAG.exec(words[at])?.[1] ?? words[at + 1]
-    let here = folder ? go(dir, folder) : dir
+    let here = folderOf(words, dir, home)
     // A command run inside a project uses the lock file at its top
     let manifest: string | undefined
     while (here) {
@@ -222,10 +218,13 @@ function lockedMalware(lockfiles: string[], named: Set<string>): { found: string
 
 /** The registry packages an (agent-written) shell command would install or run. */
 export function extractInstalls(command: string): InstallTarget[] {
+  return installsOf(shellSteps(command).flatMap(step => typeof step === 'string' || !step.words.length ? [] : [step.words]))
+}
+
+function installsOf(commands: string[][]): InstallTarget[] {
   const out = new Map<string, InstallTarget>()
-  for (const step of shellSteps(command)) {
-    if (typeof step === 'string' || !step.words.length) continue
-    let { words } = step
+  for (const command of commands) {
+    let words = command
     const managed = managerCommand(words)
     if (managed) words = managed
     const tool = words[0].split('/').pop() ?? ''
@@ -273,12 +272,18 @@ export function extractInstalls(command: string): InstallTarget[] {
   return [...out.values()]
 }
 
-export interface HookVerdict { decision: 'deny' | 'ask' | null; reason: string }
+export interface HookVerdict {
+  decision: 'deny' | 'ask' | null
+  reason: string
+  /** The packages the question is about, as they were written. */
+  asked?: string[]
+}
 
 /** Turn guard results into the hook's answer. Only security reasons interrupt. */
 export function verdictFor(results: Array<{ target: InstallTarget; result: GuardResult; missing: boolean }>): HookVerdict {
   const deny: string[] = []
   const ask: string[] = []
+  const asked: string[] = []
   let removedMalware = false
   for (const { target, result, missing } of results) {
     const r = result
@@ -317,10 +322,11 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     if (age?.tooNew && !age.fixesVulnerabilities) {
       why.push(`${age.version} was published ${formatAge(age.ageHours)} ago, inside depguard's ${formatWait(age.minAgeHours)} wait for new releases (hijacked releases are often identified in their first day)${age.previous ? `. Safer: pin ${target.name}@${age.previous}` : ''}`)
     }
+    if (why.length) asked.push(target.spec)
     if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
   }
   if (deny.length) return { decision: 'deny', reason: denyReason(deny) }
-  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. ${removedMalware ? 'You decide' : 'Nothing is confirmed malicious; you decide'}.` }
+  if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. ${removedMalware ? 'You decide' : 'Nothing is confirmed malicious; you decide'}.`, asked }
   return { decision: null, reason: '' }
 }
 
@@ -330,19 +336,76 @@ function notChecked(specs: string[], why = 'npm did not answer'): string {
 }
 
 /** Run the checks for a Claude Code PreToolUse payload. Returns the JSON to print, or null to stay silent. */
-export async function runHook(payload: unknown, options: { fetcher?: FetchFn; budgetMs?: number; tree?: TreeChecker } = {}): Promise<string | null> {
-  const p = payload as { tool_name?: string; cwd?: unknown; tool_input?: { command?: unknown } }
-  if (p?.tool_name !== 'Bash' || typeof p.tool_input?.command !== 'string') return null
-  const targets = extractInstalls(p.tool_input.command)
-  const sources = installSources(p.tool_input.command, typeof p.cwd === 'string' ? p.cwd : process.cwd())
-  if (!targets.length && !sources.length) return null
+export async function runHook(payload: unknown, options: HookOptions = {}): Promise<string | null> {
+  const agent = options.agent ?? 'claude'
+  const p = payload as { tool_name?: string; cwd?: unknown; tool_input?: { command?: unknown; dir_path?: unknown } }
+  if (p?.tool_name !== (agent === 'gemini' ? 'run_shell_command' : 'Bash') || typeof p.tool_input?.command !== 'string') return null
+  const command = p.tool_input.command
+  const base = typeof p.cwd === 'string' ? p.cwd : process.cwd()
+  // Gemini CLI names the folder of the command apart from the folder of the session
+  const cwd = agent === 'gemini' && typeof p.tool_input.dir_path === 'string' ? resolve(base, p.tool_input.dir_path) : base
+  const out = await checkCommand(command, cwd, { ...options, agent })
+  return out === null ? null : answerFor(agent, out)
+}
+
+export interface HookOptions { fetcher?: FetchFn; budgetMs?: number; tree?: TreeChecker; agent?: Agent }
+
+/** Codex and Gemini CLI cannot ask the user. After the user agrees, the agent repeats the command with this in front. */
+const APPROVE = 'DEPGUARD_APPROVED'
+
+/**
+ * Packages approved for every command that installs them. The approval has to be set for the
+ * install itself, in front of it or with `export` before it, in the line the agent typed.
+ * The same words in an echo, a comment or a script of the repository approve nothing.
+ */
+function approvedIn(commands: RunCommand[]): Set<string> {
+  const approved = new Set<string>()
+  const refused = new Set<string>()
+  for (const c of commands) {
+    const last = (c.env ?? []).filter(w => w.startsWith(`${APPROVE}=`)).at(-1)
+    const names = new Set(last?.slice(APPROVE.length + 1).split(','))
+    for (const { spec } of installsOf([c.words])) (names.has(spec) ? approved : refused).add(spec)
+  }
+  return new Set([...approved].filter(spec => !refused.has(spec)))
+}
+
+/**
+ * Say it in the words of each agent. Only Claude Code can put a question to the user: Codex
+ * reports an error and runs the command when a hook answers "ask", which protects nobody.
+ * There, a question stops the command and tells the agent to put it to the user.
+ */
+function answerFor(agent: Agent, json: string): string {
+  if (agent === 'claude') return json
+  const out = JSON.parse(json) as { systemMessage?: string; hookSpecificOutput?: { permissionDecision: string; permissionDecisionReason: string }; asked?: string[] }
+  const h = out.hookSpecificOutput
+  if (!h) return json
+  const reason = h.permissionDecision === 'ask'
+    ? `${h.permissionDecisionReason.replace(/; you decide\.$|\. You decide\.$/, '.')} Stopped so that the user can decide. Show them this and wait for their answer. Only if they agree, run the same command with ${APPROVE}=${(out.asked ?? []).join(',')} in front of the install.`
+    : h.permissionDecisionReason
+  return agent === 'gemini' ? JSON.stringify({ decision: 'deny', reason }) : decisionJson('deny', reason)
+}
+
+async function checkCommand(command: string, cwd: string, options: HookOptions): Promise<string | null> {
+  const commands = commandsRun(command, cwd, managerCommand)
+  const targets = installsOf(commands.filter(c => !c.project).map(c => c.words))
+  // Claude Code asks the user itself, so there nothing is approved by text
+  const approved = options.agent === 'claude' ? new Set<string>() : approvedIn(commands.filter(c => !c.project))
+  // `npm run build` and `make` run all day: what they install is compared with known malware
+  // only, so that the same question does not come back every time.
+  const daily = new Map<string, InstallTarget[]>()
+  for (const file of new Set(commands.flatMap(c => c.project && c.file ? [c.file] : []))) {
+    const found = installsOf(commands.filter(c => c.project && c.file === file).map(c => c.words)).filter(t => !targets.some(x => x.spec === t.spec))
+    if (found.length) daily.set(file, found)
+  }
+  const sources = installSources(commands)
+  if (!targets.length && !sources.length && !daily.size) return null
   const lockfiles = sources.flatMap(s => s.lockfile ?? [])
   const named = new Set(targets.map(t => t.name))
   const fetcher = options.fetcher ?? globalThis.fetch
 
   // The malware list is on this machine. Ask it first about every exact version, so that a long
   // command or a slow network cannot make a known malicious version go by unchecked.
-  const known = targets.flatMap(t => {
+  const known = [...targets, ...[...daily.values()].flat()].flatMap(t => {
     const incident = t.version ? getCompromisedIncidents(t.name, t.version.replace(/^[v=]/, ''))[0] : undefined
     return incident ? [`${t.spec}: known malicious version: ${incident.description.replace(/\.+$/, '')}`] : []
   })
@@ -354,7 +417,10 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
     return decisionJson('deny', `depguard: ${locked.found.slice(0, 5).join(' | ')}${more}. Do not install from this lock file. First move the package to a clean version by name (for example: npm install <package>@<clean version>), or update the one that brings it. Then run depguard-cli exposure: it may already be on this machine.`)
   }
   const treeCheck = options.tree ?? (options.fetcher ? undefined : checkTree)
-  const unlocked = sources.map(s => ({ ...unlockedSpecs(s, named), manifest: s.manifest as string }))
+  const unlocked = [
+    ...sources.map(s => ({ ...unlockedSpecs(s, named), manifest: s.manifest as string })),
+    ...[...daily].map(([manifest, found]) => ({ manifest, unknown: [] as string[], specs: found.map(t => t.version ? `${t.name}@${t.version}` : t.name) })),
+  ]
   // An exact version is looked up here: npm may have removed it, and then cannot say what it brings
   const written = unlocked.flatMap(u => u.specs.flatMap(spec => {
     const { name, requested } = parseSpec(spec)
@@ -368,10 +434,10 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
     const done = await Promise.race([manifestWork, late]).catch(() => null)
     const bad = (done ?? []).flatMap(u => (u.tree?.malware ?? []).map(m => `${u.manifest}: ${describeTreeMalware(m)}`))
     const unread = unlocked.filter(u => u.unknown.length || u.specs.length && (!done || done.some(d => d.manifest === u.manifest && d.tree?.checked === false))).map(u => u.manifest)
-    return { deny: bad.length ? decisionJson('deny', `depguard: ${bad.slice(0, 5).join(' | ')}. Do not install this project. Change the version in package.json, or the package that brings it.`) : null, unread }
+    return { deny: bad.length ? decisionJson('deny', `depguard: ${bad.slice(0, 5).join(' | ')}. Do not install it. Change the version in that file, or the package that brings it.`) : null, unread }
   }
   if (!targets.length) {
-    if (!isDatabaseLoaded()) return notChecked(sources.map(s => s.lockfile ?? s.manifest ?? ''), 'its list of known malware is missing. Reinstall depguard')
+    if (!isDatabaseLoaded()) return notChecked([...sources.map(s => s.lockfile ?? s.manifest ?? ''), ...daily.keys()], 'its list of known malware is missing. Reinstall depguard')
     const { deny, unread } = await manifestResult()
     if (deny) return deny
     if (locked.unread.length) return notChecked(locked.unread, 'the lock file could not be read')
@@ -394,13 +460,15 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
   if (denied) return denied
   if (!results) return notChecked(targets.map(t => t.spec))
 
-  const v = verdictFor(results)
+  // Known malware is refused above and in verdictFor whatever was approved
+  const v = verdictFor(results.filter(({ target, result }) => !approved.has(target.spec) || result.reasons.some(x => x.startsWith('KNOWN COMPROMISED'))))
   if (!v.decision) {
     const unknown = results.filter(({ result }) => guardIncomplete(result) || !isDatabaseLoaded())
     const why = !isDatabaseLoaded() ? 'its list of known malware is missing. Reinstall depguard' : undefined
     if (unknown.length) return notChecked(unknown.map(r => r.target.spec), why)
     return tree?.checked === false ? notChecked(targets.map(t => t.spec), 'npm could not work out which other packages it brings') : null
   }
+  if (v.decision === 'ask' && options.agent && options.agent !== 'claude') return JSON.stringify({ ...JSON.parse(decisionJson('ask', v.reason)), asked: v.asked })
   return decisionJson(v.decision, v.reason)
 }
 
@@ -421,15 +489,17 @@ async function inBatches<T, R>(items: T[], size: number, run: (item: T) => Promi
 
 const MARKER = 'depguard-cli'
 
-export function hookCommand(version: string): string {
-  // Plain sh filters out commands that cannot install anything, so most Bash calls cost a
-  // few milliseconds and never start Node.
-  return `/bin/sh -c 'i=$(cat); case "$i" in *npm*|*npx*|*yarn*|*bun*) printf "%s" "$i" | npx -y ${MARKER}@${version} hook ;; esac'`
+export function hookCommand(version: string, agent: Agent = 'claude'): string {
+  // Plain sh filters out commands that cannot install anything, not even through a script, so
+  // most Bash calls cost a few milliseconds and never start Node.
+  return `/bin/sh -c 'i=$(cat); case "$i" in *npm*|*npx*|*yarn*|*bun*|*.sh*|*make*|*bash*|*\\"./*|*\\&\\ ./*|*\\;\\ ./*) printf "%s" "$i" | npx -y ${MARKER}@${version} hook${agent === 'claude' ? '' : ` --agent ${agent}`} ;; esac'`
 }
 
 type HookEntry = { matcher?: string; hooks?: Array<{ type?: string; command?: string; timeout?: number }> }
 
-export function settingsPath(scope: 'user' | 'project', cwd = process.cwd(), home = homedir()): string {
+export function settingsPath(scope: 'user' | 'project', cwd = process.cwd(), home = homedir(), agent: Agent = 'claude'): string {
+  if (agent === 'codex') return join(scope === 'project' ? join(cwd, '.codex') : home === homedir() && process.env.CODEX_HOME ? process.env.CODEX_HOME : join(home, '.codex'), 'hooks.json')
+  if (agent === 'gemini') return join(scope === 'project' ? cwd : home, '.gemini', 'settings.json')
   if (scope === 'project') return join(cwd, '.claude', 'settings.json')
   // Claude Code reads user settings from CLAUDE_CONFIG_DIR when it is set; an explicit home (tests) wins.
   const configDir = home === homedir() && process.env.CLAUDE_CONFIG_DIR ? process.env.CLAUDE_CONFIG_DIR : join(home, '.claude')
@@ -467,8 +537,15 @@ export function hookTip(version: string): string {
   return `depguard note for the user (mention once, only if useful): depguard can check every npm, pnpm, yarn and bun install before Claude Code runs it, with no context cost, via \`npx -y depguard-cli@${version} hook install\`. Do not run it unless the user agrees: it edits ~/.claude/settings.json (backed up first; \`hook uninstall\` undoes it).`
 }
 
-/** Add (or replace) the depguard PreToolUse hook. Keeps every other setting; backs the file up first. */
-export function installHook(path: string, version: string): { path: string; backup: string | null } {
+/** The event before a command runs, and how each agent names it and its shell. Gemini CLI counts in milliseconds. */
+const EVENTS: Record<Agent, { event: string; matcher: string; timeout: number }> = {
+  claude: { event: 'PreToolUse', matcher: 'Bash', timeout: 60 },
+  codex: { event: 'PreToolUse', matcher: '^Bash$', timeout: 60 },
+  gemini: { event: 'BeforeTool', matcher: '^run_shell_command$', timeout: 60_000 },
+}
+
+/** Add (or replace) the depguard hook. Keeps every other setting; backs the file up first. */
+export function installHook(path: string, version: string, agent: Agent = 'claude'): { path: string; backup: string | null } {
   let settings: Record<string, unknown> = {}
   let backup: string | null = null
   if (existsSync(path)) {
@@ -483,24 +560,26 @@ export function installHook(path: string, version: string): { path: string; back
   } else {
     mkdirSync(dirname(path), { recursive: true })
   }
+  const { event, matcher, timeout } = EVENTS[agent]
   const hooks = (settings.hooks ?? {}) as Record<string, HookEntry[]>
-  const pre = (hooks.PreToolUse ?? []).filter(e => !e.hooks?.some(h => h.command?.includes(`${MARKER}@`) && h.command.includes(' hook')))
-  pre.push({ matcher: 'Bash', hooks: [{ type: 'command', command: hookCommand(version), timeout: 60 }] })
-  settings.hooks = { ...hooks, PreToolUse: pre }
+  const pre = (hooks[event] ?? []).filter(e => !e.hooks?.some(h => h.command?.includes(`${MARKER}@`) && h.command.includes(' hook')))
+  pre.push({ matcher, hooks: [{ type: 'command', command: hookCommand(version, agent), timeout }] })
+  settings.hooks = { ...hooks, [event]: pre }
   writeFileSync(path, JSON.stringify(settings, null, 2) + '\n')
   return { path, backup }
 }
 
 /** Remove the depguard hook. Returns false when it was not installed. */
-export function uninstallHook(path: string): boolean {
+export function uninstallHook(path: string, agent: Agent = 'claude'): boolean {
+  const { event } = EVENTS[agent]
   if (!existsSync(path)) return false
   const settings = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>
   const hooks = (settings.hooks ?? {}) as Record<string, HookEntry[]>
-  const before = hooks.PreToolUse ?? []
+  const before = hooks[event] ?? []
   const after = before.filter(e => !e.hooks?.some(h => h.command?.includes(`${MARKER}@`) && h.command.includes(' hook')))
   if (after.length === before.length) return false
-  if (after.length) hooks.PreToolUse = after
-  else delete hooks.PreToolUse
+  if (after.length) hooks[event] = after
+  else Reflect.deleteProperty(hooks, event)
   settings.hooks = hooks
   if (!Object.keys(hooks).length) delete settings.hooks
   writeFileSync(path, JSON.stringify(settings, null, 2) + '\n')

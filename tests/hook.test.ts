@@ -1,9 +1,10 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { extractInstalls, lockfilesUsed, verdictFor, runHook, installHook, uninstallHook, hookCommand } from '../src/hook.js'
+import { extractInstalls, lockfilesUsed, verdictFor, runHook, settingsPath, installHook, uninstallHook, hookCommand } from '../src/hook.js'
 import { REMOVED_MALWARE } from '../src/guard.js'
 import type { GuardResult } from '../src/types.js'
 
@@ -237,6 +238,125 @@ describe('runHook', () => {
     } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
+  it('opens the scripts a command runs', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-scripts-'))
+    const put = (file: string, text: string) => { mkdirSync(join(dir, file, '..'), { recursive: true }); writeFileSync(join(dir, file), text) }
+    const noNetwork = (() => { throw new Error('no network') }) as unknown as typeof fetch
+    const clean = async () => ({ checked: true, packages: 1, malware: [] })
+    const run = async (command: string) => await runHook({ tool_name: 'Bash', cwd: dir, tool_input: { command } }, { fetcher: noNetwork, tree: clean }) ?? ''
+    const bad = 'npm install event-stream@3.3.6'
+    try {
+      put('setup.sh', `set -e\nif [ -d x ]; then\n  ${bad}\nfi\n`)
+      put('tool', `#!/usr/bin/env bash\n${bad}\n`)
+      put('node-tool', `#!/usr/bin/env node\n${bad}\n`)
+      put('outer.sh', 'cd "$(dirname "$0")"\nsource ./lib/env.sh\n')
+      put('lib/env.sh', 'cd app\nbash ../setup.sh\n')
+      put('loop.sh', 'bash loop.sh\nnpm run loop\n')
+      put('app/x', '')
+      put('package.json', JSON.stringify({ scripts: { build: 'tsc', setup: 'npm run deep', deep: `cd app && ${bad}`, prego: bad, go: 'true', loop: 'bash loop.sh', yarned: bad } }))
+      put('Makefile', `NPM := npm\nall: build\n\nbuild:\n\ttsc\n\ndeploy: deps\n\t@echo ok\n\ndeps:\n\t@$(NPM) install \\\n\t\tevent-stream@3.3.6\n`)
+      for (const command of ['bash setup.sh', './setup.sh', 'sh -x ./setup.sh', 'source setup.sh', '. ./setup.sh', 'sudo ./setup.sh', './tool', 'bash outer.sh', 'chmod +x tool && ./tool',
+        'npm run setup', 'npm run -s deep', 'npm run go', 'cd app && npm run setup', 'npm --prefix . run setup', 'yarn yarned', 'pnpm yarned', 'bun run yarned', 'make deploy', 'make -C . deps', 'timeout 60 make deploy',
+      ]) assert.match(await run(command), /"deny"/, command)
+      for (const command of ['cat setup.sh', 'chmod +x setup.sh', './node-tool', 'npm run build', 'npm run missing', 'make', 'make all', 'bash missing.sh', 'bash loop.sh', './app', 'docker exec web ./setup.sh', 'git add setup.sh']) assert.equal(await run(command), '', command)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('asks nothing about ordinary packages in scripts the project runs every day', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-daily-'))
+    const noNetwork = (() => { throw new Error('no network') }) as unknown as typeof fetch
+    try {
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { build: 'npx -y some-tool@1.0.0' } }))
+      const run = (malware: Array<{ name: string; version: string; description: string; broughtBy: string[] }>) =>
+        runHook({ tool_name: 'Bash', cwd: dir, tool_input: { command: 'npm run build' } }, { fetcher: noNetwork, tree: async () => ({ checked: true, packages: 2, malware }) })
+      assert.equal(await run([]), null)
+      assert.match(await run([{ name: 'event-stream', version: '3.3.6', description: 'bad', broughtBy: ['some-tool'] }]) ?? '', /"deny".*package\.json: some-tool brings event-stream@3\.3\.6/)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('answers Codex and Gemini CLI, which cannot ask, by stopping the command', async () => {
+    const missing = (async () => new Response('{}', { status: 404 })) as unknown as typeof fetch
+    const tree = async () => ({ checked: true, packages: 1, malware: [] })
+    const run = async (agent: 'claude' | 'codex' | 'gemini', command: string) => {
+      const out = await runHook({ tool_name: agent === 'gemini' ? 'run_shell_command' : 'Bash', cwd: '/', tool_input: { command } }, { fetcher: missing, tree, agent })
+      return out === null ? null : JSON.parse(out)
+    }
+    assert.equal((await run('claude', 'npm i zz-made-up')).hookSpecificOutput.permissionDecision, 'ask')
+    const codex = (await run('codex', 'npm i zz-made-up')).hookSpecificOutput
+    assert.equal(codex.permissionDecision, 'deny')
+    assert.match(codex.permissionDecisionReason, /DEPGUARD_APPROVED=zz-made-up /)
+    assert.doesNotMatch(codex.permissionDecisionReason, /you decide/i)
+    const gemini = await run('gemini', 'npm i zz-made-up')
+    assert.equal(gemini.decision, 'deny')
+    assert.match(gemini.reason, /DEPGUARD_APPROVED=zz-made-up /)
+
+    // Approval covers the package it names, never known malware, and means nothing in Claude Code
+    for (const agent of ['codex', 'gemini'] as const) {
+      assert.equal(await run(agent, 'DEPGUARD_APPROVED=zz-made-up npm i zz-made-up'), null)
+      assert.match(JSON.stringify(await run(agent, 'DEPGUARD_APPROVED=zz-made-up npm i zz-made-up zz-other')), /deny.*zz-other/)
+      assert.match(JSON.stringify(await run(agent, 'DEPGUARD_APPROVED=event-stream@3.3.6 npm i event-stream@3.3.6')), /known malicious version/)
+    }
+    assert.equal((await run('claude', 'DEPGUARD_APPROVED=zz-made-up npm i zz-made-up')).hookSpecificOutput.permissionDecision, 'ask')
+    assert.equal(await runHook({ tool_name: 'read_file', tool_input: { command: 'npm i event-stream@3.3.6' } }, { agent: 'gemini' }), null)
+  })
+
+  it('takes an approval only when it is set for the install itself', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-approve-'))
+    const fetcher = (async () => new Response('{}', { status: 404 })) as typeof fetch
+    const stopped = async (command: string) => (await runHook({ tool_name: 'Bash', cwd: dir, tool_input: { command } }, { agent: 'codex', fetcher, tree: async () => ({ checked: true, malware: [] }) as never }))?.includes('"deny"') ?? false
+    const ok = 'DEPGUARD_APPROVED=zz-made-up'
+    try {
+      writeFileSync(join(dir, 'setup.sh'), 'npm i zz-made-up\n')
+      writeFileSync(join(dir, 'self.sh'), `export ${ok}\n${ok} npm i zz-made-up\n`)
+      for (const command of [
+        `${ok} npm i zz-made-up`, `CI=1 ${ok} npm i zz-made-up`, `env ${ok} npm i zz-made-up`, `cd . && ${ok} npm i zz-made-up`,
+        `export ${ok} && npm i zz-made-up`, `export ${ok}; npm i zz-made-up`, `bash -c "${ok} npm i zz-made-up"`, `${ok} bash -c "npm i zz-made-up"`,
+        `${ok} bash setup.sh`, `export ${ok}; ./setup.sh`, `DEPGUARD_APPROVED=zz-other,zz-made-up npm i zz-made-up`,
+      ]) assert.equal(await stopped(command), false, command)
+      for (const command of [
+        'npm i zz-made-up',
+        // What a real model wrote: the words are only in the text it prints
+        `npm i zz-made-up --save && echo "Installation complete. ${ok} has been set."`,
+        `echo ${ok}; npm i zz-made-up`, `npm i zz-made-up # ${ok}`, `npm i zz-made-up; ${ok} true`, `${ok} true; npm i zz-made-up`,
+        `npm i zz-made-up; export ${ok}`, `(export ${ok}); npm i zz-made-up`, `git commit -m "x ${ok}" && npm i zz-made-up`,
+        `${ok} npm i zz-made-up; npm i zz-made-up`, `DEPGUARD_APPROVED=zz-other npm i zz-made-up`,
+        // A script of the repository cannot approve itself
+        'bash self.sh', 'source self.sh; npm i zz-made-up',
+      ]) assert.equal(await stopped(command), true, command)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('installs in the file and the format of each agent', () => {
+    const home = mkdtempSync(join(tmpdir(), 'depguard-hook-agents-'))
+    try {
+      const codex = settingsPath('user', '/p', home, 'codex')
+      const gemini = settingsPath('user', '/p', home, 'gemini')
+      assert.equal(codex, join(home, '.codex', 'hooks.json'))
+      assert.equal(settingsPath('project', home, home, 'codex'), join(home, '.codex', 'hooks.json'))
+      installHook(codex, '2.0.0', 'codex')
+      const c = JSON.parse(readFileSync(codex, 'utf8')).hooks.PreToolUse[0]
+      assert.match(c.hooks[0].command, /depguard-cli@2\.0\.0 hook --agent codex/)
+      assert.equal(c.hooks[0].timeout, 60)
+      mkdirSync(join(home, '.gemini'))
+      writeFileSync(gemini, JSON.stringify({ theme: 'x' }))
+      installHook(gemini, '2.0.0', 'gemini')
+      installHook(gemini, '2.0.1', 'gemini')
+      const g = JSON.parse(readFileSync(gemini, 'utf8'))
+      assert.equal(g.theme, 'x')
+      assert.equal(g.hooks.BeforeTool.length, 1)
+      assert.equal(g.hooks.BeforeTool[0].hooks[0].timeout, 60_000)
+      assert.equal(uninstallHook(gemini, 'gemini'), true)
+      assert.deepEqual(JSON.parse(readFileSync(gemini, 'utf8')), { theme: 'x' })
+    } finally { rmSync(home, { recursive: true, force: true }) }
+  })
+
+  it('starts depguard for commands that run a script, and not for the rest', { skip: process.platform === 'win32' }, () => {
+    const filter = hookCommand('1.0.0').replace(/npx -y \S+ hook/, 'echo RUN')
+    const starts = (command: string) => spawnSync('/bin/sh', ['-c', filter], { input: JSON.stringify({ cwd: '/home/x/source/app', tool_name: 'Bash', tool_input: { command } }) }).stdout.toString().includes('RUN')
+    for (const command of ['npm ci', 'bash setup', 'sh a.sh', './setup', 'cd a && ./setup', 'cd a; ./setup', 'make deploy']) assert.ok(starts(command), command)
+    for (const command of ['git status', 'ls ./src', 'cat ../a.txt']) assert.ok(!starts(command), command)
+  })
+
   it('fails open: offline, an ordinary package is not reported as missing', async () => {
     const offline = (async () => { throw new Error('offline') }) as unknown as typeof fetch
     const out = JSON.parse(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }) ?? '{}')
@@ -278,5 +398,28 @@ describe('installHook', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('hook install, what it tells the user', () => {
+  const install = (agent: string) => {
+    const home = mkdtempSync(join(tmpdir(), 'depguard-hook-say-'))
+    try {
+      const r = spawnSync(process.execPath, ['--import', 'tsx', 'src/cli.ts', 'hook', 'install', '--agent', agent], { env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex') }, encoding: 'utf8' })
+      assert.equal(r.status, 0, r.stderr)
+      return r.stdout
+    } finally { rmSync(home, { recursive: true, force: true }) }
+  }
+
+  it('says Codex is not protected until the hook is trusted', () => {
+    const out = install('codex')
+    assert.match(out, /NOT ACTIVE YET.*\/hooks.*after every depguard update/)
+    assert.doesNotMatch(out, /Codex now checks/)
+  })
+
+  it('says Gemini CLI is protected, with nothing to trust', () => {
+    const out = install('gemini')
+    assert.match(out, /Gemini CLI now checks/)
+    assert.doesNotMatch(out, /NOT ACTIVE/)
   })
 })
