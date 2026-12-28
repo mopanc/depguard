@@ -13,7 +13,8 @@
  * - review: a combination of facts, or obfuscated code injected into readable source
  *           (the chalk/debug 2025 shape). `guard` turns it into `warn`, never `block`.
  *
- * Precision measured on 1,078 real releases (8 to 22 Dec 2026): 3 notices, 0 reviews.
+ * False alarms on 1,078 real releases (8 to 22 Dec 2026), the same ones the rules were adjusted on:
+ * 3 notices, 0 reviews. On the 351 releases seen after that, until 28 Dec: 7 notices, 0 reviews.
  */
 
 import { diffRelease } from './code-diff.js'

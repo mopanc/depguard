@@ -14,7 +14,9 @@
 import type { NpmPackageData } from './types.js'
 
 /**
- * Default wait, in hours. 24 hours covers the window in which known hijacks were pulled.
+ * Default wait, in hours. Of 26 hijacked releases SafeDep looked at in 2026, 18 had been identified
+ * as malicious after 6 hours, 22 after 24 and 23 after 48; one took 25 days. So the wait lowers the
+ * risk and does not remove it. https://safedep.io/blog/npm-malware-window-databricks-5400-packages
  * Over 30 days on the 173 popular packages depguard watches, the latest release was inside a
  * 24-hour wait 4.3% of the time (about 1 install in 23; 72 hours: about 1 in 10).
  */

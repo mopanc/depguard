@@ -230,11 +230,11 @@ For a release published in the last 30 days, `guard` compares it with the packag
 - a publisher who never published the package before;
 - critical code the previous version never had, or an obfuscated line injected into a readable file (the shape of the chalk/debug hijack in 2025).
 
-These are facts, not verdicts, and they never block. One alone is common in honest releases and is only reported (`releaseSignals.level: "notice"`). A combination, or injected obfuscated code, turns `allow` into `warn` (`"review"`), and `--block` does not escalate it: only an advisory blocks. The same rules run in depguard's release watch ([depguard.dev/early-warning](https://depguard.dev/early-warning)); on 1,078 real releases they raised 3 notices and no reviews.
+These are facts, not verdicts, and they never block. One alone is common in honest releases and is only reported (`releaseSignals.level: "notice"`). A combination, or injected obfuscated code, turns `allow` into `warn` (`"review"`), and `--block` does not escalate it: only an advisory blocks. The same rules run in depguard's release watch ([depguard.dev/early-warning](https://depguard.dev/early-warning)); on the 1,078 real releases they were adjusted on, they raised 3 notices and no reviews, and on the 351 seen after that, 7 notices and no reviews. That measures false alarms, not how many attacks they would catch.
 
 ### Wait for new releases in `guard`
 
-Most hijacked npm releases (chalk/debug, nx, Shai-Hulud) were caught and pulled within hours. So `guard`, the Claude Code hook and the MCP tool hold back a release published less than **24 hours** ago: it is reported as a fact ("Published 3 hours ago, inside the 24-hour wait for new releases"), together with the newest older stable version to pin instead. This is a policy, not a verdict, and it says nothing about the package.
+Hijacked releases are often identified in their first day: of 26 that [SafeDep looked at](https://safedep.io/blog/npm-malware-window-databricks-5400-packages) in 2026, 18 had been identified as malicious after 6 hours, 22 after 24, and one took 25 days. So `guard`, the Claude Code hook and the MCP tool hold back a release published less than **24 hours** ago: it is reported as a fact ("Published 3 hours ago, inside the 24-hour wait for new releases"), together with the newest older stable version to pin instead. This is a policy, not a verdict, and it says nothing about the package.
 
 - `allow` becomes `warn`; the hook asks before installing. `--block` turns it into a refusal.
 - A release that fixes critical or high vulnerabilities of the previous version is the safer choice, so the wait does not apply and `guard` says why.

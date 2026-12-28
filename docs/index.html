@@ -819,7 +819,7 @@
         <div class="ver"><b>v1.25.0</b><span>26 December 2026</span></div>
         <div>
           <h2>Is this project a trap?</h2>
-          <p>Before you open a repository, <code>audit-workspace</code> now shows what it would make Claude Code, Cursor and other AI agents run by themselves, and text hidden in the files they obey. The rules were measured on 330 public repositories they had not been tuned on: no serious alarm.</p>
+          <p>Before you open a repository, <code>audit-workspace</code> now shows what it would make Claude Code, Cursor and other AI agents run by themselves, and text hidden in the files they obey. The rules were measured on 330 public repositories they had not been tuned on: no serious alarm, and a warning in 16.</p>
           <ul>
             <li><b><code>check</code> looks at CI secrets and private package names:</b> outside code that gets near your secrets, and internal names a stranger could register on npm.</li>
             <li><b><code>guard</code> says when a name is new and almost unused,</b> as names invented by AI assistants are when somebody registers them.</li>
@@ -857,7 +857,7 @@
         <div class="ver"><b>v1.22.0</b><span>25 December 2026</span></div>
         <div>
           <h2>Wait a day for new releases</h2>
-          <p>Most hijacked npm releases were caught and pulled within hours. <code>guard</code>, the Claude Code hook and the MCP tool now hold back a release published less than 24 hours ago, as a fact with the version to pin instead. A release that fixes critical or high vulnerabilities is exempt. Change the wait with <code>--min-age</code> or <code>DEPGUARD_MIN_AGE</code>.</p>
+          <p>Hijacked releases are often identified in their first day: 22 of the 26 that <a href="https://safedep.io/blog/npm-malware-window-databricks-5400-packages" rel="noopener">SafeDep looked at</a> in 2026. <code>guard</code>, the Claude Code hook and the MCP tool now hold back a release published less than 24 hours ago, as a fact with the version to pin instead. A release that fixes critical or high vulnerabilities is exempt. Change the wait with <code>--min-age</code> or <code>DEPGUARD_MIN_AGE</code>.</p>
           <ul>
             <li><b><code>depguard check</code>:</b> is this project set up to resist an attack? Lock file committed, a wait for new releases in npm, pnpm, yarn or bun, install scripts, <code>npm ci</code> in CI and the Claude Code hook, each gap with its one-line fix.</li>
             <li><b>Questions you can decide on:</b> the hook now says what it found and what to do: the package's downloads and age next to a lookalike name, the worst vulnerability with its fixed version, what a suspicious install script does. Established packages such as <code>tsc</code> are no longer asked about as typosquats.</li>
@@ -927,7 +927,7 @@
         <div class="ver"><b>v1.17.0</b><span>22 December 2026</span></div>
         <div>
           <h2>Early warning</h2>
-          <p>Hijacked releases often stay live for hours before any advisory. depguard now looks for the traces they leave.</p>
+          <p>A hijacked release can stay live for hours before any advisory. depguard now looks for the traces they leave.</p>
           <ul>
             <li><b>In guard:</b> a release from the last 30 days is compared with the package's own history: lost provenance, a new install script, a new publisher, critical code it never had, obfuscated code injected into readable files.</li>
             <li><b>Levels:</b> one signal alone changes nothing; a combination warns; only an advisory blocks.</li>
@@ -1197,7 +1197,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
     <div class="page-head">
       <div class="label">Early warning</div>
       <h1 class="rise">Unusual releases flagged at install, before the advisory</h1>
-      <p class="lede rise rise-2">A hijacked release of a popular package usually stays online for hours before an advisory exists. depguard does not wait for one. When a package is about to be installed, it compares that release with the package's previous ten and asks you first if it changed the way hijacked releases change.</p>
+      <p class="lede rise rise-2">A hijacked release of a popular package can stay online for hours before an advisory exists. depguard does not wait for one. When a package is about to be installed, it compares that release with the package's previous ten and asks you first if it changed the way hijacked releases change.</p>
     </div>
 
     <div class="term" style="margin-top:32px" aria-label="Example of the Claude Code hook asking before an install">
@@ -1250,8 +1250,8 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <section id="precision">
       <div class="label">Precision</div>
-      <h2>Measured on real releases before launch</h2>
-      <p class="intro">From 8 to 22 December 2026, 1,078 real releases, 948 of them code-diffed: <b>0 rated review</b>, 3 notices, all from one maintainer publishing from a laptop instead of CI. The same rules ship in <code>guard</code>, so the watch measures exactly what users get.</p>
+      <h2>False alarms, measured on real releases</h2>
+      <p class="intro">Before launch, 1,078 real releases from 8 to 22 December 2026, 948 of them code-diffed: <b>0 rated review</b>, 3 notices, all on one package. The rules were adjusted on those same releases, so what came after counts more: 351 releases until 28 December, 318 code-diffed, <b>0 rated review</b>, 7 notices. This measures false alarms, not how many attacks the rules would catch. One more signal, a changed repository, was added on 26 December. <code>guard</code> uses the same rules, but compares the code of packages up to 5 MB, and the watch up to 64 MB.</p>
     </section>
 
     <section id="sealed">
@@ -1478,7 +1478,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
     <div class="page-head">
       <div class="label">Alerta precoce</div>
       <h1 class="rise">Versões invulgares assinaladas na instalação, antes do aviso oficial</h1>
-      <p class="lede rise rise-2">Uma versão sequestrada de um pacote popular costuma ficar horas no ar antes de existir um aviso oficial. O depguard não espera por ele. Quando um pacote vai ser instalado, compara essa versão com as dez anteriores do mesmo pacote e pergunta-te primeiro se mudou da forma como as versões sequestradas mudam.</p>
+      <p class="lede rise rise-2">Uma versão sequestrada de um pacote popular pode ficar horas no ar antes de existir um aviso oficial. O depguard não espera por ele. Quando um pacote vai ser instalado, compara essa versão com as dez anteriores do mesmo pacote e pergunta-te primeiro se mudou da forma como as versões sequestradas mudam.</p>
     </div>
 
     <div class="term" style="margin-top:32px" aria-label="Exemplo do hook do Claude Code a perguntar antes de instalar">
@@ -1531,8 +1531,8 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
     <section>
       <div class="label">Precisão</div>
-      <h2>Medida em versões reais antes do lançamento</h2>
-      <p class="intro">De 8 a 22 de dezembro de 2026, 1 078 versões reais, 948 com comparação de código: <b>0 em review</b>, 3 avisos, todos do mesmo maintainer, que publicou do portátil em vez do CI. As mesmas regras estão no <code>guard</code>, por isso a vigia mede exatamente o que os utilizadores recebem.</p>
+      <h2>Falsos alarmes, medidos em versões reais</h2>
+      <p class="intro">Antes do lançamento, 1 078 versões reais de 8 a 22 de dezembro de 2026, 948 com comparação de código: <b>0 em review</b>, 3 avisos, todos no mesmo pacote. As regras foram afinadas com essas mesmas versões, por isso conta mais o que veio depois: 351 versões até 28 de dezembro, 318 com comparação de código, <b>0 em review</b>, 7 avisos. Isto mede falsos alarmes, não quantos ataques as regras apanhariam. A 26 de dezembro juntou-se mais um sinal, a mudança de repositório. O <code>guard</code> usa as mesmas regras, mas compara o código de pacotes até 5 MB, e a vigia até 64 MB.</p>
     </section>
 
     <section>
@@ -1622,9 +1622,9 @@ const TITLES = {
   security: 'What depguard detects in npm packages | depguard',
   changelog: 'Changelog | depguard',
   contact: 'Contact | depguard',
-  'early-warning': 'Early warning: hijacked npm releases caught before the advisory | depguard',
+  'early-warning': 'Early warning: unusual npm releases flagged before any advisory | depguard',
   'pt-home': 'depguard: a tua máquina foi atingida por um ataque à cadeia de fornecimento do npm?',
-  'pt-early-warning': 'Alerta precoce: versões npm sequestradas apanhadas antes do aviso | depguard',
+  'pt-early-warning': 'Alerta precoce: versões npm invulgares assinaladas antes do aviso | depguard',
   'pt-contact': 'Contacto | depguard',
 };
 

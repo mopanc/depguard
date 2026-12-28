@@ -500,7 +500,7 @@ export async function guard(
       } else {
         const idx = reasons.indexOf(NOTHING_FOUND)
         if (idx !== -1) reasons.splice(idx, 1)
-        reasons.push(`Published ${age} ago, inside the ${wait} wait for new releases (most hijacked releases are caught within hours). ${prev ? `Pin ${name}@${prev}, or wait` : 'Wait, or review the changes first'}`)
+        reasons.push(`Published ${age} ago, inside the ${wait} wait for new releases (hijacked releases are often identified in their first day). ${prev ? `Pin ${name}@${prev}, or wait` : 'Wait, or review the changes first'}`)
         if (decision === 'allow') decision = 'warn'
       }
     }
