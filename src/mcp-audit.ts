@@ -19,7 +19,7 @@
  * masked prefix and the length. Zero dependencies.
  */
 
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { homedir, platform } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
 import { getCompromisedIncidents, isDatabaseLoaded, DATABASE_MISSING } from './advisory-db.js'
@@ -93,14 +93,14 @@ interface RawServer {
 /** null when there is no such file. A file that exists but cannot be read goes to `unread`. */
 function readJson(path: string, unread: Set<string>): Record<string, unknown> | null {
   try {
-    if (!existsSync(path) || !statSync(path).isFile()) return null
     const text = readFileSync(path, 'utf8')
     const parsed = parseJsonc(text)
     if (parsed && typeof parsed === 'object') return parsed as Record<string, unknown>
     if (text.trim()) unread.add(path)
     return null
-  } catch {
-    unread.add(path)
+  } catch (err) {
+    // No file, a folder on the way that is not one, or a folder with this name: there is no config here
+    if (!['ENOENT', 'ENOTDIR', 'EISDIR'].includes((err as NodeJS.ErrnoException).code ?? '')) unread.add(path)
     return null
   }
 }
