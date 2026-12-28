@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -78,5 +79,20 @@ describe('cli executable bit (#64)', () => {
       timeout: 5000,
     }).trim()
     assert.match(out, /^\d+\.\d+\.\d+/)
+  })
+})
+
+describe('cli output through a pipe', () => {
+  it('delivers all the JSON when it also exits with an error code', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-pipe-'))
+    try {
+      const version = ['3', '3', '6'].join('.')
+      const packages: Record<string, unknown> = { '': {} }
+      for (let i = 0; i < 400; i++) packages[`node_modules/parent-package-number-${i}/node_modules/event-stream`] = { version }
+      writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages }))
+      const r = spawnSync('/bin/sh', ['-c', '"$0" "$1" exposure "$2" --json --skip-global --skip-cache | cat', process.execPath, join(repoRoot, 'dist', 'cli.js'), dir], { encoding: 'utf8', maxBuffer: 1e8 })
+      assert.ok(r.stdout.length > 65_536, `${r.stdout.length} bytes`)
+      assert.equal(JSON.parse(r.stdout).findings[0].locations.length, 400)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 })

@@ -132,6 +132,8 @@ export interface AuditReport {
    * `vulnerabilities` is then empty because nothing was checked, not because it is clean.
    */
   unchecked?: boolean
+  /** npm has no public package with this name: made up, private or removed. Nothing about it was seen. */
+  notFound?: boolean
   warnings: string[]
 }
 

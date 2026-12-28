@@ -49,6 +49,13 @@ beforeEach(() => {
 })
 
 describe('score', () => {
+  it('gives 0 to known malware written as name@version', async () => {
+    const missing = (async () => new Response('{}', { status: 404 })) as typeof fetch
+    const r = await score(`event-stream@${['3', '3', '6'].join('.')}`, { fetcher: missing })
+    assert.equal(r.total, 0)
+    assert.equal(r.name, 'event-stream')
+  })
+
   it('returns a score between 0 and 100', async () => {
     const result = await score('good-pkg', { fetcher: createScorerFetch() })
     assert.ok(result.total >= 0 && result.total <= 100)

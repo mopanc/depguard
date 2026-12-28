@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { AuditReport, FetchFn, NpmAdvisory } from './types.js'
-import { audit } from './audit.js'
+import { malwareAdvisories, audit } from './audit.js'
 import { findLockfile, getInstalledPackages, getDependencyParents, isEmptyNpmLock } from './lockfile.js'
 import type { InstalledPackage } from './lockfile.js'
 import { fetchBulkAdvisories } from './registry.js'
@@ -57,6 +57,8 @@ export interface BulkAuditReport {
   packageManagerAudit?: AuditReport
   /** Packages whose known vulnerabilities could not be looked up: unknown, and not counted as clean. */
   unchecked?: string[]
+  /** Names npm does not have (made up, private or removed): not counted as clean. */
+  notFound?: string[]
   /** The lock file exists but no package could be read from it, so transitive dependencies were not checked. */
   unreadableLockfile?: string
   warnings?: string[]
@@ -113,14 +115,22 @@ export async function auditBulk(
 
   const unchecked = results.filter(r => r.unchecked && r.vulnerabilities.total === 0).map(r => r.name)
 
+  const notFound = results.filter(r => r.notFound && !r.unchecked && r.vulnerabilities.total === 0).map(r => r.name)
+  const notes = [
+    ...(unchecked.length ? [uncheckedWarning(unchecked)] : []),
+    ...(notFound.length ? [`npm has no public package called ${notFound.slice(0, 5).join(', ')}${notFound.length > 5 ? ', ...' : ''}: private, removed or made up. Nothing about ${notFound.length === 1 ? 'it' : 'them'} was checked.`] : []),
+  ]
+
   return {
     total: results.length,
-    clean: results.length - vulnerable - unchecked.length,
+    clean: results.length - vulnerable - unchecked.length - notFound.length,
     vulnerable,
     deprecated,
     results,
     summary,
-    ...(unchecked.length > 0 ? { unchecked, warnings: [uncheckedWarning(unchecked)] } : {}),
+    ...(unchecked.length > 0 ? { unchecked } : {}),
+    ...(notFound.length > 0 ? { notFound } : {}),
+    ...(notes.length > 0 ? { warnings: notes } : {}),
   }
 }
 
@@ -258,9 +268,9 @@ export async function auditProject(
   const unchecked = new Set(directReport.unchecked)
   for (const layer of layers) {
     const advisories = await fetchBulkAdvisories(layer, fetcher, unchecked)
-    for (const [name, all] of advisories) {
-      const version = layer.get(name) ?? 'unknown'
-      const list = all.filter(a => !disputedAdvisoryReason(name, version, a.url))
+    for (const [name, version] of layer) {
+      const reported = (advisories.get(name) ?? []).filter(a => !disputedAdvisoryReason(name, version, a.url))
+      const list = [...reported, ...malwareAdvisories(name, version, reported)]
       if (list.length === 0) continue
       transitiveFindings.push({ name, version, advisories: list })
     }
@@ -289,6 +299,7 @@ export async function auditProject(
   }
 
   if (unchecked.size > 0) warnings.push(uncheckedWarning([...unchecked]))
+  warnings.push(...(directReport.warnings ?? []).filter(w => w.startsWith('npm has no public package')))
 
   // Merge transitive vulns into the overall summary
   const mergedSummary = {

@@ -513,6 +513,8 @@ export function parseTarballUrl(url: string): { name: string; version: string } 
 function describeReach(findings: ExposureFinding[]): EnvSecret[] {
   const secrets = new Map<string, EnvSecret[]>()
   for (const f of findings) {
+    // A project can have many copies of one package, and the answer is the same for all
+    const done = new Map<string, ReturnType<typeof analyzeReach>>()
     for (const l of f.locations) {
       if (l.kind.endsWith('-cache')) continue
       const projectDir = dirname(l.path)
@@ -525,7 +527,8 @@ function describeReach(findings: ExposureFinding[]): EnvSecret[] {
       }
       if (l.kind !== 'lockfile') continue
       try {
-        const r = analyzeReach(projectDir, { package: f.name })
+        const r = done.get(projectDir) ?? analyzeReach(projectDir, { package: f.name })
+        done.set(projectDir, r)
         secrets.set(projectDir, r.secrets)
         if (r.source === 'none') continue
         const matches = r.query?.matches ?? []
