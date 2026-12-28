@@ -25,7 +25,7 @@ npx depguard-cli@latest audit-workspace ./cloned-repo
 npx depguard-cli@latest reach chalk ./my-project
 
 # As an MCP server
-npx -y depguard-cli@1.26.1 --mcp
+npx -y depguard-cli@1.27.0 --mcp
 ```
 
 In Claude Code, the plugin installs the install hook and the MCP tools in one step:
@@ -39,7 +39,7 @@ Or add to MCP config:
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli@1.26.1", "--mcp"]
+      "args": ["-y", "depguard-cli@1.27.0", "--mcp"]
     }
   }
 }

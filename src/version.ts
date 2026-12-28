@@ -1,2 +1,2 @@
 /** Single source of truth for depguard's version string. */
-export const DEPGUARD_VERSION = '1.26.1'
+export const DEPGUARD_VERSION = '1.27.0'

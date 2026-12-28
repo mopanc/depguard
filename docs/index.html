@@ -53,7 +53,7 @@
     "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. Also audits the MCP servers your AI tools start and checks every install in Claude Code (plugin or hook), with signed daily database updates. CLI and MCP server with 17 tools. Zero dependencies, no telemetry.",
     "url": "https://depguard.dev",
     "downloadUrl": "https://www.npmjs.com/package/depguard-cli",
-    "softwareVersion": "1.26.1",
+    "softwareVersion": "1.27.0",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "programmingLanguage": "TypeScript",
     "runtimePlatform": "Node.js",
@@ -414,7 +414,7 @@
 <span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install --agent gemini</span>
 
 <span class="t-comment">// Claude Code: security tools for the agent</span>
-<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp</span>
+<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp</span>
 
 <span class="t-comment">// Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code</span>
 <span class="t-comment">// Add to your MCP config file:</span>
@@ -422,7 +422,7 @@
   <span class="t-val">"mcpServers"</span>: {
     <span class="t-val">"depguard"</span>: {
       <span class="t-key">"command"</span>: <span class="t-str">"npx"</span>,
-      <span class="t-key">"args"</span>: [<span class="t-str">"-y"</span>, <span class="t-str">"depguard-cli@1.26.1"</span>, <span class="t-str">"--mcp"</span>]
+      <span class="t-key">"args"</span>: [<span class="t-str">"-y"</span>, <span class="t-str">"depguard-cli@1.27.0"</span>, <span class="t-str">"--mcp"</span>]
     }
   }
 }
@@ -457,7 +457,7 @@
           <span class="t-key">fail-on-check</span>: true  <span class="t-comment"># also fail on install settings to fix</span></pre>
         </div>
       </div>
-      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.26.1 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.26.1 check</code> exits with 1 when an install setting needs fixing.</p>
+      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.27.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.27.0 check</code> exits with 1 when an install setting needs fixing.</p>
     </section>
 
     <section id="hit" style="padding-top:72px">
@@ -787,6 +787,21 @@
     </div>
 
     <div class="releases">
+      <article class="release" id="v1-27-0">
+        <div class="ver"><b>v1.27.0</b><span>28 December 2026</span></div>
+        <div>
+          <h2>The install hook, now in Codex and Gemini CLI</h2>
+          <p>The hook that checks each install before it runs is no longer only for Claude Code: <code>hook install --agent codex</code> or <code>--agent gemini</code>. Codex skips it until you trust it, and again after every depguard update.</p>
+          <ul>
+            <li><b>More than the name you typed:</b> <code>guard</code> and the hook also look for known malware in the packages an install would bring. The hook reads the lock file, and the scripts a command runs.</li>
+            <li><b>More caches:</b> <code>exposure</code> reads those of Yarn, pnpm and Bun, not only npm's.</li>
+            <li><b>Fixed:</b> several commands could call a result clean when something was not checked. <code>audit</code> did it with known malware written as <code>name@version</code>. They now say so, and exit with code 3 when the check is incomplete.</li>
+            <li><b>Written down:</b> <a href="/limits" data-nav>what depguard does not catch</a>.</li>
+            <li><b>If you use depguard as a library:</b> <code>score()</code> can return no score, and <code>search()</code> throws when npm does not answer.</li>
+          </ul>
+        </div>
+      </article>
+
       <article class="release" id="v1-26-1">
         <div class="ver"><b>v1.26.1</b><span>27 December 2026</span></div>
         <div>

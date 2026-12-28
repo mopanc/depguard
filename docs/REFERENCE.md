@@ -76,7 +76,7 @@ What the hook does not see is listed in [limits](https://depguard.dev/limits#hoo
 **Setup, Claude Code one-liner:**
 
 ```bash
-claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.26.1 --mcp
+claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.27.0 --mcp
 ```
 
 **Setup, generic MCP config** (Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code):
@@ -86,7 +86,7 @@ claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.26.1 --mcp
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli@1.26.1", "--mcp"]
+      "args": ["-y", "depguard-cli@1.27.0", "--mcp"]
     }
   }
 }
@@ -284,9 +284,9 @@ Only security changes the decision: known malware, a name that does not exist or
 ```yaml
 # .github/workflows/depguard.yml
 - name: Pre-open workspace audit
-  run: npx -y depguard-cli@1.26.1 audit-workspace . --format sarif -o workspace.sarif || true
+  run: npx -y depguard-cli@1.27.0 audit-workspace . --format sarif -o workspace.sarif || true
 - name: Project dependency audit
-  run: npx -y depguard-cli@1.26.1 audit-project ./package.json --format sarif -o project.sarif || true
+  run: npx -y depguard-cli@1.27.0 audit-project ./package.json --format sarif -o project.sarif || true
 - uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: |

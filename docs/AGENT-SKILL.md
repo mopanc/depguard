@@ -226,7 +226,7 @@ npx depguard-cli@latest hook install --agent codex
 npx depguard-cli@latest hook install --agent gemini
 
 # Claude Code: the MCP tools
-claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp
+claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp
 
 # Any MCP client (Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code)
 # Add to your MCP config:
@@ -234,7 +234,7 @@ claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli@1.26.1", "--mcp"]
+      "args": ["-y", "depguard-cli@1.27.0", "--mcp"]
     }
   }
 }

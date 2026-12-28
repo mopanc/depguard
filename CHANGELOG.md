@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-28
+
 ### Fixed
 - **Some commands could call a result clean when they had not been able to check.** Each case below now says INCOMPLETE and exits with code 3:
   - `exposure`: a damaged lock file was counted as scanned, and with the malware list missing the machine was called CLEAN.

@@ -57,7 +57,7 @@ From a terminal: `claude plugin install depguard --marketplace 'mopanc/depguard#
 
 ```bash
 npx depguard-cli@latest hook install                                   # check every install, no context cost
-claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp      # security tools for the agent
+claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp      # security tools for the agent
 ```
 
 **Codex and Gemini CLI** have the same hook:
@@ -75,7 +75,7 @@ Codex skips the hook until you trust it, and asks again after every depguard upd
 ```json
 {
   "mcpServers": {
-    "depguard": { "command": "npx", "args": ["-y", "depguard-cli@1.26.1", "--mcp"] }
+    "depguard": { "command": "npx", "args": ["-y", "depguard-cli@1.27.0", "--mcp"] }
   }
 }
 ```
