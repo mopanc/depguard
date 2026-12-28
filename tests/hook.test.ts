@@ -314,9 +314,11 @@ describe('runHook', () => {
     } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
-  it('says what it did not check: git, web addresses and names only the shell knows', async () => {
+  it('says what it did not check: git, web addresses and names only the shell knows', async t => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-skip-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
     const fetcher = (async () => new Response('{}', { status: 404 })) as typeof fetch
-    const answer = async (command: string, agent: 'claude' | 'codex' = 'claude') => await runHook({ tool_name: 'Bash', cwd: tmpdir(), tool_input: { command } }, { agent, fetcher, tree: async () => ({ checked: true, malware: [] }) as never })
+    const answer = async (command: string, agent: 'claude' | 'codex' = 'claude') => await runHook({ tool_name: 'Bash', cwd: dir, tool_input: { command } }, { agent, fetcher, tree: async () => ({ checked: true, malware: [] }) as never })
     for (const spec of ['git+https://h.example/a.git', 'git@h.example:a/b.git', 'git+ssh://git@h.example/a/b.git', 'user/repo', 'user/repo#main', 'github:user/repo', 'https://h.example/a.tgz', 'a@git+https://h.example/a.git', '@s/a@github:user/repo', '$PKG', '"$(cat list)"']) {
       const out = JSON.parse(await answer(`npm i ${spec}`) ?? '{}')
       assert.match(out.systemMessage ?? '', /did not check .*The install was not stopped/, spec)
