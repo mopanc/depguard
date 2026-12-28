@@ -21,7 +21,8 @@ import { analyzeReach, splitReachArgs } from './reach.js'
 import { formatReach } from './reach-text.js'
 import type { ExposureReport, ExposureLocation } from './exposure.js'
 import { auditMcpServers, tildify } from './mcp-audit.js'
-import { runHook, installHook, uninstallHook, settingsPath } from './hook.js'
+import { runHook, installHook, uninstallHook, settingsPath, AGENTS, AGENT_NAMES } from './hook.js'
+import type { Agent } from './hook.js'
 import { runStart } from './start.js'
 import type { McpAuditReport, McpSeverity } from './mcp-audit.js'
 import type { AutoExecFinding, AutoExecSeverity, WorkspaceAuditResult } from './workspace-audit.js'
@@ -52,6 +53,7 @@ const { values, positionals } = parseArgs({
     'max-depth': { type: 'string' },
     'offline': { type: 'boolean', default: false },
     'project': { type: 'boolean', default: false },
+    'agent': { type: 'string' },
     'output': { type: 'string', short: 'o' },
     'help': { type: 'boolean', short: 'h', default: false },
     'version': { type: 'boolean', short: 'v', default: false },
@@ -107,6 +109,7 @@ Protect
   guard <package[@version]>    allow / warn / block before installing   --threshold <n>  --block
                                --min-age <24h|3d|0> wait for new releases (default 24h)
   hook install|uninstall       Claude Code checks every install before it runs   --project
+                               Same for Codex and Gemini CLI                    --agent codex|gemini
   --mcp                        Start the MCP server (6 tools listed; --all-tools lists 17)
 
 Audit
@@ -799,23 +802,31 @@ async function main() {
 
     case 'hook': {
       const sub = positionals[1]
+      const agent = (values.agent ?? 'claude') as Agent
+      if (!AGENTS.includes(agent)) {
+        console.error(`Unknown --agent '${agent}'. Supported: ${AGENTS.join(', ')}.`)
+        process.exit(1)
+      }
       if (sub === 'install' || sub === 'uninstall') {
-        const path = settingsPath(values.project ? 'project' : 'user')
+        const path = settingsPath(values.project ? 'project' : 'user', undefined, undefined, agent)
         if (sub === 'install') {
-          const r = installHook(path, DEPGUARD_VERSION)
+          const r = installHook(path, DEPGUARD_VERSION, agent)
           console.log(`depguard hook installed in ${tildify(r.path)}${r.backup ? ` (backup: ${tildify(r.backup)})` : ''}.`)
-          console.log('Claude Code now checks every npm, pnpm, yarn and bun install, and npx -y, before it runs.')
-          console.log('It stays silent unless a package is malicious (blocked) or risky (you are asked). Restart Claude Code to load it.')
+          console.log(`${AGENT_NAMES[agent]} now checks every npm, pnpm, yarn and bun install, and npx -y, before it runs.`)
+          if (agent === 'claude') console.log('It stays silent unless a package is malicious (blocked) or risky (you are asked). Restart Claude Code to load it.')
+          else console.log(`It stays silent unless a package is malicious (blocked) or risky (stopped, and ${AGENT_NAMES[agent]} is told to ask you).`)
+          if (agent === 'codex') console.log('One more step: open Codex, type /hooks and trust the depguard hook. Codex does not run it before that.')
+          if (agent === 'gemini') console.log('Restart Gemini CLI to load it.')
         } else {
-          console.log(uninstallHook(path) ? `depguard hook removed from ${tildify(path)}.` : `No depguard hook in ${tildify(path)}.`)
+          console.log(uninstallHook(path, agent) ? `depguard hook removed from ${tildify(path)}.` : `No depguard hook in ${tildify(path)}.`)
         }
         break
       }
-      // Called by Claude Code with the PreToolUse payload on stdin. Never fails the tool call.
+      // Called by the agent with the command on stdin. Never fails the tool call.
       let input = ''
       for await (const chunk of process.stdin) input += chunk
       try {
-        const out = await runHook(JSON.parse(input))
+        const out = await runHook(JSON.parse(input), { agent })
         if (out) console.log(out)
       } catch { /* fail open */ }
       process.exit(0)

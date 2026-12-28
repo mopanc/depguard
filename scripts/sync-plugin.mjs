@@ -21,7 +21,7 @@ const v = pkg.version
 
 // Same command `depguard-cli hook install` writes (src/hook.ts hookCommand): plain sh
 // skips commands that cannot install anything, so most Bash calls never start Node.
-const hookCommand = `/bin/sh -c 'i=$(cat); case "$i" in *npm*|*npx*|*yarn*|*bun*) printf "%s" "$i" | npx -y depguard-cli@${v} hook ;; esac'`
+const hookCommand = `/bin/sh -c 'i=$(cat); case "$i" in *npm*|*npx*|*yarn*|*bun*|*.sh*|*make*|*bash*|*\\"./*|*\\&\\ ./*|*\\;\\ ./*) printf "%s" "$i" | npx -y depguard-cli@${v} hook ;; esac'`
 
 const json = o => JSON.stringify(o, null, 2) + '\n'
 
