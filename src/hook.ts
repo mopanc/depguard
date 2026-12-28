@@ -22,7 +22,7 @@ import { dirname, join, resolve } from 'node:path'
 import { getCompromisedIncidents, isDatabaseLoaded } from './advisory-db.js'
 import { guard, guardIncomplete, REMOVED_MALWARE } from './guard.js'
 import { readLockfilePackages } from './lockfile.js'
-import { checkTree, describeTreeMalware } from './tree.js'
+import { checkTree, describeTreeMalware, isTreeSpec } from './tree.js'
 import type { TreeCheck, TreeChecker } from './tree.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
@@ -127,9 +127,16 @@ const TOOL_LOCKS: Record<string, string[]> = {
 }
 const FOLDER_FLAG = /^(?:--prefix|--cwd|--dir|-C)(?:=(.+))?$/
 
+interface InstallSource { lockfile?: string; manifest?: string }
+
 /** The lock files a command would install from. Reads the disk only to see which files exist. */
 export function lockfilesUsed(command: string, cwd: string, home = homedir()): string[] {
-  const out = new Set<string>()
+  return installSources(command, cwd, home).flatMap(s => s.lockfile ?? [])
+}
+
+/** The lock file and package.json of each project a command would install. */
+export function installSources(command: string, cwd: string, home = homedir()): InstallSource[] {
+  const out = new Map<string, InstallSource>()
   let dir: string | null = cwd
   const outer: Array<string | null> = []
   const go = (from: string, to: string): string | null => /[$`*]/.test(to) ? null : resolve(from, to.replace(/^~(?=\/|$)/, home))
@@ -148,14 +155,50 @@ export function lockfilesUsed(command: string, cwd: string, home = homedir()): s
     const folder = at < 0 ? undefined : FOLDER_FLAG.exec(words[at])?.[1] ?? words[at + 1]
     let here = folder ? go(dir, folder) : dir
     // A command run inside a project uses the lock file at its top
+    let manifest: string | undefined
     while (here) {
       const found = TOOL_LOCKS[tool].map(name => join(here as string, name)).find(path => existsSync(path))
-      if (found) { out.add(found); break }
+      if (!manifest && existsSync(join(here, 'package.json'))) manifest = join(here, 'package.json')
+      if (found) { out.set(found, { lockfile: found, manifest }); manifest = undefined; break }
       const up = dirname(here)
       here = up === here || here === home || existsSync(join(here, '.git')) ? null : up
     }
+    if (manifest) out.set(manifest, { manifest })
   }
-  return [...out]
+  return [...out.values()]
+}
+
+/**
+ * What package.json asks for and the lock file does not have: everything when there is no lock
+ * file, or a dependency somebody just wrote in. The install picks those versions now.
+ */
+function unlockedSpecs({ lockfile, manifest }: InstallSource, named: Set<string>): { specs: string[]; unknown: string[] } {
+  const specs: string[] = []
+  const unknown: string[] = []
+  if (!manifest) return { specs, unknown }
+  type Deps = Record<string, string> | undefined
+  type Manifest = { dependencies?: Deps; devDependencies?: Deps; optionalDependencies?: Deps }
+  const read = (path: string): unknown => { try { return JSON.parse(readFileSync(path, 'utf8')) } catch { return null } }
+  const all = (m: Manifest | null | undefined): Record<string, string> => ({ ...m?.devDependencies, ...m?.optionalDependencies, ...m?.dependencies })
+  const locked = lockfile ? readLockfilePackages(lockfile) : []
+  // A lock file that cannot be read is reported on its own
+  if (!locked) return { specs, unknown }
+  const names = new Set(locked.map(p => p.name))
+  // npm also records what package.json asked for, which shows a version changed by hand
+  const recorded = lockfile?.endsWith('.json') && dirname(lockfile) === dirname(manifest)
+    ? all((read(lockfile) as { packages?: Record<string, Manifest> } | null)?.packages?.['']) : undefined
+  for (const [name, range] of Object.entries(all(read(manifest) as Manifest | null))) {
+    if (typeof range !== 'string' || named.has(name)) continue
+    if (names.has(name) && (!recorded || recorded[name] === undefined || recorded[name] === range)) continue
+    if (/^(?:workspace|file|link|portal|catalog):/.test(range) || /^[.~]?\//.test(range)) continue
+    const alias = /^npm:(.+)$/.exec(range)?.[1]
+    const spec = alias ?? (range.trim() ? `${name}@${range.trim()}` : name)
+    // In a lock file an alias is under the name of the package it points to
+    if (alias && names.has(parseSpec(alias).name)) continue
+    if (isTreeSpec(spec)) specs.push(spec)
+    else if (!lockfile) unknown.push(`${name} (${range})`)
+  }
+  return { specs, unknown }
 }
 
 /** Known malicious versions a lock file would install. Packages named in the command are left out: it may be replacing them. */
@@ -291,8 +334,10 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
   const p = payload as { tool_name?: string; cwd?: unknown; tool_input?: { command?: unknown } }
   if (p?.tool_name !== 'Bash' || typeof p.tool_input?.command !== 'string') return null
   const targets = extractInstalls(p.tool_input.command)
-  const lockfiles = lockfilesUsed(p.tool_input.command, typeof p.cwd === 'string' ? p.cwd : process.cwd())
-  if (!targets.length && !lockfiles.length) return null
+  const sources = installSources(p.tool_input.command, typeof p.cwd === 'string' ? p.cwd : process.cwd())
+  if (!targets.length && !sources.length) return null
+  const lockfiles = sources.flatMap(s => s.lockfile ?? [])
+  const named = new Set(targets.map(t => t.name))
   const fetcher = options.fetcher ?? globalThis.fetch
 
   // The malware list is on this machine. Ask it first about every exact version, so that a long
@@ -303,18 +348,37 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
   })
   if (known.length) return decisionJson('deny', denyReason(known))
 
-  const locked = lockedMalware(lockfiles, new Set(targets.map(t => t.name)))
+  const locked = lockedMalware(lockfiles, named)
   if (locked.found.length) {
     const more = locked.found.length > 5 ? ` | and ${locked.found.length - 5} more` : ''
     return decisionJson('deny', `depguard: ${locked.found.slice(0, 5).join(' | ')}${more}. Do not install from this lock file. First move the package to a clean version by name (for example: npm install <package>@<clean version>), or update the one that brings it. Then run depguard-cli exposure: it may already be on this machine.`)
   }
+  const treeCheck = options.tree ?? (options.fetcher ? undefined : checkTree)
+  const unlocked = sources.map(s => ({ ...unlockedSpecs(s, named), manifest: s.manifest as string }))
+  // An exact version is looked up here: npm may have removed it, and then cannot say what it brings
+  const written = unlocked.flatMap(u => u.specs.flatMap(spec => {
+    const { name, requested } = parseSpec(spec)
+    const incident = requested ? getCompromisedIncidents(name, requested.replace(/^[v=]+/, ''))[0] : undefined
+    return incident ? [`${u.manifest} asks for ${spec}, a known malicious version: ${incident.description.replace(/\.+$/, '')}`] : []
+  }))
+  if (written.length) return decisionJson('deny', `depguard: ${written.slice(0, 5).join(' | ')}. Do not install this project. Change the version in package.json first.`)
+  const manifestWork = Promise.all(unlocked.filter(u => u.specs.length).map(async u => ({ ...u, tree: await treeCheck?.(u.specs) })))
+  const manifestResult = async (): Promise<{ deny: string | null; unread: string[] }> => {
+    const late = new Promise<null>(resolve => setTimeout(() => resolve(null), options.budgetMs ?? 45_000).unref())
+    const done = await Promise.race([manifestWork, late]).catch(() => null)
+    const bad = (done ?? []).flatMap(u => (u.tree?.malware ?? []).map(m => `${u.manifest}: ${describeTreeMalware(m)}`))
+    const unread = unlocked.filter(u => u.unknown.length || u.specs.length && (!done || done.some(d => d.manifest === u.manifest && d.tree?.checked === false))).map(u => u.manifest)
+    return { deny: bad.length ? decisionJson('deny', `depguard: ${bad.slice(0, 5).join(' | ')}. Do not install this project. Change the version in package.json, or the package that brings it.`) : null, unread }
+  }
   if (!targets.length) {
-    if (!isDatabaseLoaded()) return notChecked(lockfiles, 'its list of known malware is missing. Reinstall depguard')
-    return locked.unread.length ? notChecked(locked.unread, 'the lock file could not be read') : null
+    if (!isDatabaseLoaded()) return notChecked(sources.map(s => s.lockfile ?? s.manifest ?? ''), 'its list of known malware is missing. Reinstall depguard')
+    const { deny, unread } = await manifestResult()
+    if (deny) return deny
+    if (locked.unread.length) return notChecked(locked.unread, 'the lock file could not be read')
+    return unread.length ? notChecked(unread, 'npm could not work out every package it would install') : null
   }
 
   // What the packages would bring, worked out by npm at the same time as the checks below
-  const treeCheck = options.tree ?? (options.fetcher ? undefined : checkTree)
   let tree: TreeCheck | undefined
   const treeWork = treeCheck?.(targets.map(t => t.version ? `${t.name}@${t.version}` : t.name)).then(t => { tree = t })
   const treeDeny = () => tree?.malware.length ? decisionJson('deny', denyReason(tree.malware.map(describeTreeMalware))) : null
@@ -326,7 +390,7 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
   })
   const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), options.budgetMs ?? 45_000).unref())
   const results = await Promise.race([Promise.all([work, treeWork]).then(([r]) => r), timeout]).catch(() => null)
-  const denied = treeDeny()
+  const denied = treeDeny() ?? (await manifestResult()).deny
   if (denied) return denied
   if (!results) return notChecked(targets.map(t => t.spec))
 

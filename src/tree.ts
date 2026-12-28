@@ -38,6 +38,8 @@ const NOT_CHECKED: TreeCheck = { checked: false, packages: 0, malware: [] }
 /** Only name, name@version, name@range and name@tag. Never a URL, a folder, an alias or a flag. */
 const REGISTRY_SPEC = /^(?:@[a-z0-9~][\w.~-]*\/)?[a-z0-9~_][\w.~-]*(?:@[\w.^~<>=|*+ -]+)?$/i
 
+export const isTreeSpec = (spec: string): boolean => REGISTRY_SPEC.test(spec)
+
 function npmCommand(): [string, string[]] {
   if (process.platform !== 'win32') return ['npm', []]
   // npm is a .cmd file on Windows, which needs a shell. Its JavaScript does not.
@@ -45,7 +47,7 @@ function npmCommand(): [string, string[]] {
 }
 
 export async function checkTree(specs: string[], options: { timeoutMs?: number; env?: NodeJS.ProcessEnv } = {}): Promise<TreeCheck> {
-  if (!specs.length || !specs.every(s => REGISTRY_SPEC.test(s))) return NOT_CHECKED
+  if (!specs.length || !specs.every(isTreeSpec)) return NOT_CHECKED
   let dir: string | undefined
   try {
     dir = mkdtempSync(join(tmpdir(), 'depguard-tree-'))

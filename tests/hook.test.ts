@@ -206,6 +206,37 @@ describe('runHook', () => {
     } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
+  it('checks what package.json asks for and the lock file does not have', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-manifest-'))
+    let asked: string[] = []
+    const tree = async (specs: string[]) => {
+      asked = specs
+      const bad = specs.some(s => s.startsWith('event-stream@~3.3'))
+      return { checked: !specs.includes('private-one@1.0.0'), packages: 1, malware: bad ? [{ name: 'event-stream', version: '3.3.6', description: 'bad', broughtBy: [] }] : [] }
+    }
+    const noNetwork = (() => { throw new Error('no network') }) as unknown as typeof fetch
+    const run = async (manifest: object, lock?: object) => {
+      asked = []
+      writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+      if (lock) writeFileSync(join(dir, 'package-lock.json'), JSON.stringify(lock))
+      return await runHook({ tool_name: 'Bash', cwd: dir, tool_input: { command: 'npm install' } }, { fetcher: noNetwork, tree }) ?? ''
+    }
+    try {
+      assert.match(await run({ dependencies: { 'event-stream': '~3.3.4' } }), /"deny".*package\.json: the install brings event-stream@3\.3\.6/)
+      assert.equal(await run({ dependencies: { a: '^1.0.0', b: '>=1 <2 || 3', c: '' }, devDependencies: { d: 'npm:@x/real@1.0.0', e: 'workspace:*', f: 'file:../f' } }), '')
+      assert.deepEqual(asked.sort(), ['@x/real@1.0.0', 'a@^1.0.0', 'b@>=1 <2 || 3', 'c'])
+      assert.match(await run({ dependencies: { 'private-one': '1.0.0' } }), /could not check .*package\.json/)
+      assert.match(await run({ dependencies: { a: 'github:x/y' } }), /could not check .*package\.json/)
+      const lock = { lockfileVersion: 3, packages: { '': { dependencies: { a: '^1.0.0' } }, 'node_modules/a': { version: '1.0.0' } } }
+      assert.equal(await run({ dependencies: { a: '^1.0.0' } }, lock), '')
+      assert.deepEqual(asked, [])
+      assert.match(await run({ dependencies: { a: '^1.0.0', 'event-stream': '3.3.6' } }, lock), /"deny".*package\.json asks for event-stream@3\.3\.6/)
+      assert.deepEqual(asked, [])
+      await run({ dependencies: { a: '^2.0.0' } }, lock)
+      assert.deepEqual(asked, ['a@^2.0.0'])
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
   it('fails open: offline, an ordinary package is not reported as missing', async () => {
     const offline = (async () => { throw new Error('offline') }) as unknown as typeof fetch
     const out = JSON.parse(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }) ?? '{}')
