@@ -53,7 +53,7 @@
     "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. Also audits the MCP servers your AI tools start and checks every install in Claude Code (plugin or hook), with signed daily database updates. CLI and MCP server with 17 tools. Zero dependencies, no telemetry.",
     "url": "https://depguard.dev",
     "downloadUrl": "https://www.npmjs.com/package/depguard-cli",
-    "softwareVersion": "1.26.1",
+    "softwareVersion": "1.27.0",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "programmingLanguage": "TypeScript",
     "runtimePlatform": "Node.js",
@@ -78,7 +78,7 @@
       "Known-malicious packages database: 117,000+ npm packages from GitHub malware advisories plus hijacked releases of legitimate packages such as debug, color, eslint-config-prettier, ua-parser-js and event-stream, with signed daily updates (Ed25519, SHA-256 pinned deltas)",
       "MCP server audit: checks the MCP servers configured for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI for malware, the wrong package, unpinned versions, plain-text keys and plain HTTP",
       "Early-warning release signals: compares a new release with the package's own history (provenance, install script, publisher, injected code) and reports facts, never a verdict",
-      "Claude Code plugin and install hook: every npm, pnpm, yarn and bun install is checked before it runs",
+      "Install hook for Claude Code, Codex and Gemini CLI: npm, pnpm, yarn and bun installs are checked before they run",
       "AI Code Review: detects console.logs, empty catch blocks, broken imports, orphan files, abandoned TODOs left by AI agents",
       "Local usage statistics: tracks calls, estimated tokens saved and threats blocked (data never leaves the machine, no telemetry)",
       "Comment-aware code analysis: strips comments before scanning, eliminates false positives from documentation URLs",
@@ -254,7 +254,7 @@
         <div class="place">
           <div class="mark warn"></div>
           <h3>What about the next install?</h3>
-          <p>In Claude Code, every install is checked before it runs. Malware is blocked, risky packages ask you first, everything else stays silent. Install the hook alone, or the Claude Code plugin for the hook and the MCP tools together.</p>
+          <p>In Claude Code, Codex and Gemini CLI, a hook checks the install before it runs. Known malware is blocked, risky packages ask you first, everything else stays silent. For Claude Code there is also a plugin, with the hook and the MCP tools together.</p>
           <div class="path">depguard-cli hook install</div>
         </div>
       </div>
@@ -356,7 +356,7 @@
       <div class="label">Getting started</div>
       <h2>Start in three steps</h2>
       <ol class="doc-steps">
-        <li><h3>Run one command</h3><p>In any terminal, with Node.js 18 or later: <code>npx depguard-cli@latest</code>. It reads the lock files under your home folder, your global installs, the npm cache and the MCP servers your AI tools start. Nothing is installed.</p></li>
+        <li><h3>Run one command</h3><p>In any terminal, with Node.js 18 or later: <code>npx depguard-cli@latest</code>. It reads the lock files under your home folder, your global installs, the npm, Yarn, pnpm and Bun caches and the MCP servers your AI tools start. Nothing is installed.</p></li>
         <li><h3>Read the answer</h3><p><b>CLEAN</b> means no known-malicious version was found. <b>EXPOSED</b> lists each malicious version, where it is, whether it ran, and what to do (see <a href="#hit">If you were hit</a>). <b>NOTHING TO CHECK</b> means no lock files or caches were found where it looked.</p></li>
         <li><h3>Protect your agent</h3><p>In Claude Code, it then offers to check every install before it runs. Say yes, or install the plugin (<a href="#setup">In your AI agent</a>). Nothing changes without a yes, and every change can be undone.</p></li>
       </ol>
@@ -370,7 +370,7 @@
         <table aria-label="Commands">
           <thead><tr><th scope="col">When</th><th scope="col">Command</th><th scope="col">What you get</th><th scope="col">Exit code</th></tr></thead>
           <tbody>
-            <tr><td>An npm attack is in the news</td><td><code>exposure [paths]</code></td><td>Known-malicious versions in lock files, global installs and the npm cache. <code>--skip-global</code>, <code>--skip-cache</code>, <code>--max-depth 8</code></td><td>0 clean, 2 exposed</td></tr>
+            <tr><td>An npm attack is in the news</td><td><code>exposure [paths]</code></td><td>Known-malicious versions in lock files, global installs and the download caches of npm, Yarn, pnpm and Bun. <code>--skip-global</code>, <code>--skip-cache</code>, <code>--max-depth 8</code></td><td>0 clean, 2 exposed</td></tr>
             <tr><td>You added an MCP server</td><td><code>mcp</code></td><td>Malware, the wrong package, unpinned versions, plain-text keys and plain HTTP in your MCP configs, each with the fix. <code>--offline</code> checks the configs only</td><td>2 on a high finding</td></tr>
             <tr><td>Before installing a package</td><td><code>guard &lt;package&gt;</code></td><td>allow, warn or block, with the reasons. A release published under 24 hours ago is held back with the version to pin (<code>--min-age 3d</code>, <code>0</code> turns it off). <code>--block</code> turns a warning into a block</td><td>1 on block</td></tr>
             <tr><td>Is this project set up to resist an attack?</td><td><code>check</code></td><td>Lock file committed, a wait for new releases in npm, pnpm, yarn or bun, install scripts, <code>npm ci</code> in CI and the Claude Code hook, each gap with its one-line fix. Reads files only</td><td>1 with something to fix</td></tr>
@@ -379,6 +379,7 @@
             <tr><td>Checking a project's dependencies</td><td><code>audit-project package.json</code></td><td>Vulnerabilities, malware and licenses of every dependency, transitives included. <code>--include-dev</code></td><td>1 moderate or low, 2 critical or high</td></tr>
             <tr><td>A customer asks for an SBOM</td><td><code>sbom package.json</code></td><td>CycloneDX 1.6. <code>--include-vex</code> adds vulnerabilities, <code>-o sbom.json</code> writes a file</td><td>0</td></tr>
             <tr><td>Claude Code, without the plugin</td><td><code>hook install</code></td><td>Every install Claude Code runs is checked first. <code>hook uninstall</code> removes it; <code>--project</code> for one folder only</td><td>0</td></tr>
+            <tr><td>Codex or Gemini CLI</td><td><code>hook install --agent codex</code></td><td>The same check, or <code>--agent gemini</code>. A risky package stops the command and the agent is told to ask you. Codex skips the hook until you trust it</td><td>0</td></tr>
           </tbody>
         </table>
       </div>
@@ -408,8 +409,12 @@
 <span class="t-comment">// Claude Code: check every install, no context cost</span>
 <span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install</span>
 
+<span class="t-comment">// The same check in Codex (then trust the hook: open Codex, or /hooks) and Gemini CLI</span>
+<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install --agent codex</span>
+<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install --agent gemini</span>
+
 <span class="t-comment">// Claude Code: security tools for the agent</span>
-<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp</span>
+<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp</span>
 
 <span class="t-comment">// Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code</span>
 <span class="t-comment">// Add to your MCP config file:</span>
@@ -417,7 +422,7 @@
   <span class="t-val">"mcpServers"</span>: {
     <span class="t-val">"depguard"</span>: {
       <span class="t-key">"command"</span>: <span class="t-str">"npx"</span>,
-      <span class="t-key">"args"</span>: [<span class="t-str">"-y"</span>, <span class="t-str">"depguard-cli@1.26.1"</span>, <span class="t-str">"--mcp"</span>]
+      <span class="t-key">"args"</span>: [<span class="t-str">"-y"</span>, <span class="t-str">"depguard-cli@1.27.0"</span>, <span class="t-str">"--mcp"</span>]
     }
   }
 }
@@ -452,7 +457,7 @@
           <span class="t-key">fail-on-check</span>: true  <span class="t-comment"># also fail on install settings to fix</span></pre>
         </div>
       </div>
-      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.26.1 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.26.1 check</code> exits with 1 when an install setting needs fixing.</p>
+      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.27.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.27.0 check</code> exits with 1 when an install setting needs fixing.</p>
     </section>
 
     <section id="hit" style="padding-top:72px">
@@ -477,6 +482,7 @@
           <tbody>
             <tr><td>Claude Code plugin</td><td>Turn on auto-update once: <code>/plugin</code>, Marketplaces, depguard. Or <code>claude plugin update depguard@depguard</code></td><td><code>claude plugin uninstall depguard@depguard</code></td></tr>
             <tr><td>Claude Code hook</td><td>Stays on the version that installed it. To update, run <code>npx depguard-cli@latest hook install</code> again</td><td><code>npx depguard-cli@latest hook uninstall</code> (your settings were backed up)</td></tr>
+            <tr><td>Codex or Gemini CLI hook</td><td>The same, with <code>--agent codex</code> or <code>--agent gemini</code>. In Codex, trust the hook again after each update</td><td><code>npx depguard-cli@latest hook uninstall --agent codex</code></td></tr>
             <tr><td>MCP server in Claude Code</td><td>Stays on the version in the command. To update, remove it and add it again with the new version</td><td><code>claude mcp remove depguard -s user</code></td></tr>
             <tr><td>MCP server in other agents</td><td>Change the version number in the MCP config file</td><td>Delete the <code>depguard</code> entry from the MCP config file</td></tr>
             <tr><td>Command line</td><td><code>@latest</code> always runs the newest release</td><td>Nothing to remove. A global install: <code>npm uninstall -g depguard-cli</code></td></tr>
@@ -781,6 +787,21 @@
     </div>
 
     <div class="releases">
+      <article class="release" id="v1-27-0">
+        <div class="ver"><b>v1.27.0</b><span>28 December 2026</span></div>
+        <div>
+          <h2>The install hook, now in Codex and Gemini CLI</h2>
+          <p>The hook that checks each install before it runs is no longer only for Claude Code: <code>hook install --agent codex</code> or <code>--agent gemini</code>. Codex skips it until you trust it, and again after every depguard update.</p>
+          <ul>
+            <li><b>More than the name you typed:</b> <code>guard</code> and the hook also look for known malware in the packages an install would bring. The hook reads the lock file, and the scripts a command runs.</li>
+            <li><b>More caches:</b> <code>exposure</code> reads those of Yarn, pnpm and Bun, not only npm's.</li>
+            <li><b>Fixed:</b> several commands could call a result clean when something was not checked. <code>audit</code> did it with known malware written as <code>name@version</code>. They now say so, and exit with code 3 when the check is incomplete.</li>
+            <li><b>Written down:</b> <a href="/limits" data-nav>what depguard does not catch</a>.</li>
+            <li><b>If you use depguard as a library:</b> <code>score()</code> can return no score, and <code>search()</code> throws when npm does not answer.</li>
+          </ul>
+        </div>
+      </article>
+
       <article class="release" id="v1-26-1">
         <div class="ver"><b>v1.26.1</b><span>27 December 2026</span></div>
         <div>
@@ -1263,6 +1284,88 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
 </div><!-- /early-warning -->
 
+<div data-page="limits" hidden>
+
+    <div class="page-head">
+      <div class="label">Limits</div>
+      <h1 class="rise">What depguard does not catch</h1>
+      <p class="lede rise rise-2">No tool catches everything. These are the limits we know about, and what you can do about each one.</p>
+    </div>
+
+    <section id="answers" style="padding-top:48px">
+      <div class="label">Reading an answer</div>
+      <h2>What each answer means</h2>
+      <p class="intro">depguard says what it looked for and did not find. It never says that a package is safe.</p>
+      <div class="table-wrap stack">
+        <table aria-label="What each answer means">
+          <thead><tr><th scope="col">Answer</th><th scope="col">What it means</th></tr></thead>
+          <tbody>
+            <tr><td><code>ALLOW</code>, or a clean scan</td><td>No known malware was found. Malware nobody has reported yet can still be there.</td></tr>
+            <tr><td><code>WARN</code></td><td>Something needs a person to look at it. It may be harmless.</td></tr>
+            <tr><td><code>BLOCK</code></td><td>Known malware, or a package or version that npm does not have. With <code>--block</code>, warnings too.</td></tr>
+            <tr><td>Incomplete, exit code 3</td><td>Part of the check could not be done. Do not read it as clean.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="unknown">
+      <div class="label">Any package</div>
+      <h2>Malware nobody has reported</h2>
+      <p class="intro">Most checks compare exact versions with a list of known malicious ones. A new attack is not on the list until somebody reports it.</p>
+      <div class="table-wrap stack">
+        <table aria-label="Malware nobody has reported">
+          <thead><tr><th scope="col">Limit</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>A new hijacked release may look normal</td><td>Keep the 24-hour wait for new releases on. It lowers the risk and does not remove it: of 26 hijacked releases <a href="https://safedep.io/blog/npm-malware-window-databricks-5400-packages" rel="noopener">SafeDep looked at</a>, 22 were identified in 24 hours and one took 25 days.</td></tr>
+            <tr><td>The <a href="/early-warning" data-nav>early warning</a> compares recent releases with older ones. A careful attacker can avoid its signals</td><td>When it asks, read the changes before you allow the install.</td></tr>
+            <tr><td>Code analysis looks for patterns. Well hidden code, or code downloaded later, can get past it</td><td>Treat a clean code analysis as one signal, not as proof.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="machine">
+      <div class="label">exposure</div>
+      <h2>What the machine scan does not see</h2>
+      <p class="intro">It reads lock files, installed packages, global installs and the download caches of npm, Yarn, pnpm and Bun.</p>
+      <div class="table-wrap stack">
+        <table aria-label="What the machine scan does not see">
+          <thead><tr><th scope="col">Limit</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>Projects outside your home folder, or more than 8 folders deep</td><td>Pass the folder: <code>exposure /path/to/project</code>.</td></tr>
+            <tr><td>Containers, other computers and other user accounts</td><td>Run it there too.</td></tr>
+            <tr><td>A package that was removed, with its lock file and caches deleted</td><td>Nothing is left to find. Check the lock file history in git.</td></tr>
+            <tr><td>A cache moved to a custom folder in a config file</td><td>Set the variable of that manager, such as <code>YARN_CACHE_FOLDER</code>.</td></tr>
+            <tr><td>The pnpm 11 cache, with Node.js older than 22.13</td><td>The scan says it is incomplete. Update Node.js and run it again.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="hook">
+      <div class="label">Hook</div>
+      <h2>Installs the hook does not see</h2>
+      <p class="intro">It checks the commands that Claude Code, Codex and Gemini CLI run. When npm does not answer, it says so and lets the install go on, so that it never stops your work.</p>
+      <div class="table-wrap stack">
+        <table aria-label="Installs the hook does not see">
+          <thead><tr><th scope="col">Limit</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>Commands you type in your own terminal</td><td>Run <code>guard &lt;package&gt;</code> first.</td></tr>
+            <tr><td>Installs made by a program that is not a shell script, such as Python or Node.js, by a script downloaded in the same command, or by a script larger than 512 KB</td><td>Read it first, or run <code>exposure</code> after it.</td></tr>
+            <tr><td>In <code>npm run</code> and <code>make</code>, only known malware stops the install. A made-up name does not</td><td>Check new names with <code>guard &lt;package&gt;</code>.</td></tr>
+            <tr><td>Packages from git or a web address</td><td>depguard says it did not check them. Read the source before you install.</td></tr>
+            <tr><td>Packages of a private registry</td><td>depguard only knows the public one, so it asks you about them.</td></tr>
+            <tr><td>Codex, until you trust the hook, and again after every depguard update. <code>codex exec</code> does not warn you</td><td>Open Codex after each update and trust it, or type <code>/hooks</code>.</td></tr>
+            <tr><td>Codex and Gemini CLI cannot put a question to you. depguard stops the command and tells the agent to ask, but an agent could approve a doubt by itself</td><td>Known malware stays stopped. Read what the agent installs.</td></tr>
+            <tr><td>Other AI agents, such as Cursor and Copilot</td><td>They can call depguard through MCP, but nothing makes them do it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+</div><!-- /limits -->
+
 <div data-page="contact" hidden>
 
     <div class="page-head">
@@ -1390,7 +1493,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
         <div class="place">
           <div class="mark warn"></div>
           <h3>E a próxima instalação?</h3>
-          <p>No Claude Code, cada instalação é verificada antes de correr. Malware é bloqueado, pacotes de risco perguntam-te primeiro, o resto passa em silêncio. Instala só o hook, ou o plugin do Claude Code, que traz o hook e as ferramentas MCP juntos.</p>
+          <p>No Claude Code, no Codex e no Gemini CLI, um hook verifica a instalação antes de ela correr. Malware conhecido é bloqueado, pacotes de risco perguntam-te primeiro, o resto passa em silêncio. Para o Claude Code há também um plugin, que traz o hook e as ferramentas MCP juntos.</p>
           <div class="path">depguard-cli hook install</div>
         </div>
       </div>
@@ -1544,6 +1647,88 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
 </div><!-- /pt-early-warning -->
 
+<div data-page="pt-limits" lang="pt-PT" hidden>
+
+    <div class="page-head">
+      <div class="label">Limites</div>
+      <h1 class="rise">O que o depguard não apanha</h1>
+      <p class="lede rise rise-2">Nenhuma ferramenta apanha tudo. Estes são os limites que conhecemos, e o que podes fazer em cada caso.</p>
+    </div>
+
+    <section id="respostas" style="padding-top:48px">
+      <div class="label">Ler uma resposta</div>
+      <h2>O que quer dizer cada resposta</h2>
+      <p class="intro">O depguard diz o que procurou e não encontrou. Nunca diz que um pacote é seguro.</p>
+      <div class="table-wrap stack">
+        <table aria-label="O que quer dizer cada resposta">
+          <thead><tr><th scope="col">Resposta</th><th scope="col">O que quer dizer</th></tr></thead>
+          <tbody>
+            <tr><td><code>ALLOW</code>, ou uma análise limpa</td><td>Não foi encontrado malware conhecido. Pode haver malware que ainda ninguém reportou.</td></tr>
+            <tr><td><code>WARN</code></td><td>Há algo que uma pessoa deve ver. Pode ser inofensivo.</td></tr>
+            <tr><td><code>BLOCK</code></td><td>Malware conhecido, ou um pacote ou versão que o npm não tem. Com <code>--block</code>, também os avisos.</td></tr>
+            <tr><td>Incompleto, código de saída 3</td><td>Uma parte não pôde ser verificada. Não a leias como limpa.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="desconhecido">
+      <div class="label">Qualquer pacote</div>
+      <h2>Malware que ninguém reportou</h2>
+      <p class="intro">Quase todas as verificações comparam versões exatas com uma lista de versões maliciosas conhecidas. Um ataque novo só entra na lista depois de alguém o reportar.</p>
+      <div class="table-wrap stack">
+        <table aria-label="Malware que ninguém reportou">
+          <thead><tr><th scope="col">Limite</th><th scope="col">O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td>Uma versão sequestrada há pouco pode parecer normal</td><td>Mantém ligada a espera de 24 horas para versões novas. Baixa o risco, mas não o elimina: de 26 versões sequestradas <a href="https://safedep.io/blog/npm-malware-window-databricks-5400-packages" rel="noopener">vistas pela SafeDep</a>, 22 foram identificadas em 24 horas e uma demorou 25 dias.</td></tr>
+            <tr><td>O <a href="/pt/early-warning" data-nav>alerta precoce</a> compara versões recentes com as anteriores. Um atacante cuidadoso pode evitar os sinais</td><td>Quando ele perguntar, lê as alterações antes de autorizar.</td></tr>
+            <tr><td>A análise de código procura padrões. Código bem escondido, ou descarregado mais tarde, pode passar</td><td>Uma análise de código limpa é um sinal, não uma prova.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="maquina">
+      <div class="label">exposure</div>
+      <h2>O que a análise da máquina não vê</h2>
+      <p class="intro">Lê os lock files, os pacotes instalados, as instalações globais e as caches do npm, Yarn, pnpm e Bun.</p>
+      <div class="table-wrap stack">
+        <table aria-label="O que a análise da máquina não vê">
+          <thead><tr><th scope="col">Limite</th><th scope="col">O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td>Projetos fora da tua pasta pessoal, ou a mais de 8 pastas de profundidade</td><td>Indica a pasta: <code>exposure /caminho/do/projeto</code>.</td></tr>
+            <tr><td>Contentores, outros computadores e outras contas de utilizador</td><td>Corre-o lá também.</td></tr>
+            <tr><td>Um pacote já removido, com o lock file e as caches apagados</td><td>Não sobra nada para encontrar. Vê o histórico do lock file no git.</td></tr>
+            <tr><td>Uma cache mudada para outra pasta num ficheiro de configuração</td><td>Define a variável desse gestor, por exemplo <code>YARN_CACHE_FOLDER</code>.</td></tr>
+            <tr><td>A cache do pnpm 11, com Node.js anterior ao 22.13</td><td>A análise diz que está incompleta. Atualiza o Node.js e repete.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="hook-pt">
+      <div class="label">Hook</div>
+      <h2>Instalações que o hook não vê</h2>
+      <p class="intro">Verifica os comandos que o Claude Code, o Codex e o Gemini CLI correm. Quando o npm não responde, diz-te isso e deixa a instalação seguir, para nunca parar o teu trabalho.</p>
+      <div class="table-wrap stack">
+        <table aria-label="Instalações que o hook não vê">
+          <thead><tr><th scope="col">Limite</th><th scope="col">O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td>Comandos que escreves no teu terminal</td><td>Corre primeiro <code>guard &lt;pacote&gt;</code>.</td></tr>
+            <tr><td>Instalações feitas por um programa que não é um script de shell, como Python ou Node.js, por um script descarregado no mesmo comando, ou por um script com mais de 512 KB</td><td>Lê-o primeiro, ou corre o <code>exposure</code> a seguir.</td></tr>
+            <tr><td>No <code>npm run</code> e no <code>make</code>, só o malware conhecido trava a instalação. Um nome inventado não</td><td>Verifica os nomes novos com <code>guard &lt;pacote&gt;</code>.</td></tr>
+            <tr><td>Pacotes de git ou de um endereço web</td><td>O depguard diz que não os verificou. Lê a origem antes de instalar.</td></tr>
+            <tr><td>Pacotes de um registo privado</td><td>O depguard só conhece o público, por isso pergunta-te.</td></tr>
+            <tr><td>O Codex, até confiares no hook, e outra vez depois de cada atualização do depguard. O <code>codex exec</code> não avisa</td><td>Abre o Codex depois de cada atualização e confia no hook, ou escreve <code>/hooks</code>.</td></tr>
+            <tr><td>O Codex e o Gemini CLI não te podem fazer uma pergunta. O depguard trava o comando e diz ao agente para perguntar, mas um agente pode aprovar uma dúvida sozinho</td><td>O malware conhecido continua travado. Vê o que o agente instala.</td></tr>
+            <tr><td>Outros agentes de IA, como o Cursor e o Copilot</td><td>Podem chamar o depguard por MCP, mas nada os obriga.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+</div><!-- /pt-limits -->
+
 <div data-page="pt-contact" lang="pt-PT" hidden>
 
     <div class="page-head">
@@ -1594,6 +1779,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <a href="/early-warning" data-nav data-pt="Alerta precoce" data-pt-href="/pt/early-warning">Early warning</a>
       <a href="/ranking" data-nav>Ranking</a>
       <a href="/security" data-nav>Security</a>
+      <a href="/limits" data-nav data-pt="Limites" data-pt-href="/pt/limites">Limits</a>
       <a href="/changelog" data-nav>Changelog</a>
       <a href="/contact" data-nav data-pt="Contacto" data-pt-href="/pt/contact">Contact</a>
       <a href="/pt" data-nav data-pt="English" data-pt-href="/" hreflang="pt-PT">Português</a>
@@ -1604,15 +1790,17 @@ morgan  50 &rarr; <em>92</em></pre></div>
 <script>
 // ============ ROUTER (History API, real paths) ============
 const SITE = 'https://depguard.dev';
-const PAGES = { '/': 'home', '/docs': 'docs', '/ranking': 'ranking', '/security': 'security', '/changelog': 'changelog', '/contact': 'contact', '/early-warning': 'early-warning', '/pt': 'pt-home', '/pt/early-warning': 'pt-early-warning', '/pt/contact': 'pt-contact' };
+const PAGES = { '/': 'home', '/docs': 'docs', '/ranking': 'ranking', '/security': 'security', '/changelog': 'changelog', '/contact': 'contact', '/early-warning': 'early-warning', '/pt': 'pt-home', '/pt/early-warning': 'pt-early-warning', '/limits': 'limits', '/pt/limites': 'pt-limits', '/pt/contact': 'pt-contact' };
 const PATH_OF = Object.fromEntries(Object.entries(PAGES).map(([path, page]) => [page, path]));
 // Pages that exist in both languages: English page <-> Portuguese page.
-const TWIN = { home: 'pt-home', 'early-warning': 'pt-early-warning', contact: 'pt-contact' };
+const TWIN = { home: 'pt-home', 'early-warning': 'pt-early-warning', contact: 'pt-contact', limits: 'pt-limits' };
 Object.entries(TWIN).forEach(([en, pt]) => { TWIN[pt] = en; });
 const isPt = page => page.startsWith('pt-');
 const DESCRIPTIONS = {
-  'pt-home': 'Verifica em segundos se algum projeto, instalação global ou a cache do npm na tua máquina tem uma versão maliciosa conhecida: npx depguard-cli@latest exposure. Gratuito, open source, nada sai da tua máquina.',
+  'pt-home': 'Verifica em segundos se algum projeto, instalação global ou a cache do npm na tua máquina tem uma versão maliciosa conhecida: npx depguard-cli@latest exposure. Gratuito e open source. O teu código nunca sai da tua máquina.',
   'pt-early-warning': 'Antes de instalar, o depguard compara a versão com as dez anteriores do pacote e pergunta-te se mudou como mudam as versões sequestradas, sem esperar pelo aviso oficial.',
+  limits: 'What depguard cannot catch: malware nobody has reported, places the scan does not read, and installs the hook does not see. With what to do about each one.',
+  'pt-limits': 'O que o depguard não apanha: malware que ninguém reportou, sítios que a análise não lê e instalações que o hook não vê. Com o que fazer em cada caso.',
   'pt-contact': 'Contactos do depguard: issues, relatórios de segurança privados e o autor.',
 };
 const TITLES = {
@@ -1625,6 +1813,8 @@ const TITLES = {
   'early-warning': 'Early warning: unusual npm releases flagged before any advisory | depguard',
   'pt-home': 'depguard: a tua máquina foi atingida por um ataque à cadeia de fornecimento do npm?',
   'pt-early-warning': 'Alerta precoce: versões npm invulgares assinaladas antes do aviso | depguard',
+  limits: 'Limits: what depguard does not catch | depguard',
+  'pt-limits': 'Limites: o que o depguard não apanha | depguard',
   'pt-contact': 'Contacto | depguard',
 };
 

@@ -1,6 +1,6 @@
 import { describe, it, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { audit, mergeAdvisories, DOWNLOADS_UNAVAILABLE_WARNING } from '../src/audit.js'
+import { audit, malwareAdvisories, mergeAdvisories, DOWNLOADS_UNAVAILABLE_WARNING } from '../src/audit.js'
 import { clearCache, disableDiskCache } from '../src/registry.js'
 import type { FetchFn, GitHubAdvisory } from '../src/types.js'
 
@@ -68,6 +68,32 @@ describe('audit', () => {
     assert.strictEqual(report.vulnerabilities.total, 0)
     assert.strictEqual(report.licenseCompatibility.compatible, true)
     assert.strictEqual(report.warnings.length, 0)
+  })
+
+  it('reads name@version, a tag and a range in the name', async () => {
+    const fetcher = createMockFetch()
+    const at = async (spec: string) => { const r = await audit(spec, 'MIT', fetcher); assert.equal(r.name, 'test-lib', spec); return r }
+    assert.equal((await at('test-lib@1.0.0')).version, '1.0.0')
+    assert.equal((await at('test-lib@latest')).version, '2.5.0')
+    assert.equal((await at('test-lib')).version, '2.5.0')
+    const range = await at('test-lib@^1.0.0')
+    assert.equal(range.version, '2.5.0')
+    assert.ok(range.warnings.some(w => w.includes('^1.0.0 is not an exact version')))
+  })
+
+  it('knows a malicious version from its own list, and says when npm has no such package', async () => {
+    const missing = (async () => new Response('{}', { status: 404 })) as typeof fetch
+    const version = ['3', '3', '6'].join('.')
+    for (const r of [await audit(`event-stream@${version}`, 'MIT', missing), await audit('event-stream', 'MIT', missing, version)]) {
+      assert.equal(r.vulnerabilities.critical, 1)
+      assert.match(r.warnings[0], /^KNOWN MALICIOUS/)
+    }
+    const good = await audit('event-stream@3.3.4', 'MIT', missing)
+    assert.equal(good.vulnerabilities.total, 0)
+    assert.equal((await audit('zz-made-up', 'MIT', missing)).notFound, true)
+    assert.equal((await audit('@scope/zz-made-up@1.0.0', 'MIT', missing)).name, '@scope/zz-made-up')
+    // npm already reports it: counted once
+    assert.deepEqual(malwareAdvisories('event-stream', version, [{ id: 1, title: 'x', severity: 'critical', url: 'u', vulnerable_versions: '*', patched_versions: null, cwe: ['CWE-506'] }]), [])
   })
 
   it('warns when download counts are unavailable instead of silently reporting 0', async () => {

@@ -6,7 +6,7 @@ import { analyzeCode } from './code-analysis.js'
 import { satisfiesRange } from './semver.js'
 import { analyzeMaintainers } from './maintainer-analysis.js'
 import { analyzePublicationTimeline } from './publication-analysis.js'
-import { disputedAdvisoryReason, isDatabaseLoaded, DATABASE_MISSING } from './advisory-db.js'
+import { disputedAdvisoryReason, getCompromisedIncidents, getIncidents, isDatabaseLoaded, DATABASE_MISSING } from './advisory-db.js'
 
 const INSTALL_SCRIPT_NAMES = ['preinstall', 'install', 'postinstall']
 
@@ -106,27 +106,64 @@ export const PACKAGE_NOT_FOUND_WARNING = 'npm has no public package with this na
 /** Warning emitted when no source of known vulnerabilities answered (vulnerabilities is then empty) */
 export const ADVISORIES_UNAVAILABLE_WARNING = 'Known vulnerabilities could not be checked: npm and GitHub did not answer. This is not a clean result'
 
+/** First words of the warning about a version on the malware list */
+const KNOWN_MALICIOUS = 'KNOWN MALICIOUS'
+
+/** `chalk@5.6.1` is the package chalk at 5.6.1: read as one name, npm has no such package and nothing is found. */
+function splitSpec(spec: string): [string, string | undefined] {
+  const at = spec.lastIndexOf('@')
+  return at > 0 ? [spec.slice(0, at), spec.slice(at + 1) || undefined] : [spec, undefined]
+}
+
+/**
+ * What depguard's own malware list says about a version, as advisories, so that every count,
+ * report and exit code sees it even when npm removed the package or did not answer.
+ */
+export function malwareAdvisories(name: string, version: string, known: NpmAdvisory[] = []): NpmAdvisory[] {
+  // CWE-506 is embedded malicious code: npm already reports it
+  if (known.some(a => a.cwe?.includes('CWE-506') || /malicious|malware/i.test(a.title))) return []
+  return getCompromisedIncidents(name, version).slice(0, 1).map(i => ({
+    id: 0,
+    title: `Known malicious version: ${i.description}`,
+    severity: 'critical' as const,
+    url: `https://github.com/advisories?query=${encodeURIComponent(name)}+type%3Amalware`,
+    vulnerable_versions: i.version,
+    patched_versions: null,
+  }))
+}
+
 /**
  * Produce a full audit report for an npm package.
  * Combines advisories from both npm registry and GitHub Advisory Database.
  * Never throws on network errors — returns a degraded report with warnings.
  */
 export async function audit(
-  name: string,
+  spec: string,
   targetLicense = 'MIT',
   fetcher: FetchFn = globalThis.fetch,
-  version?: string,
+  requested?: string,
 ): Promise<AuditReport> {
   const warnings: string[] = []
+  const [name, inName] = requested === undefined ? splitSpec(spec) : [spec, undefined]
 
   const pkg = await fetchPackage(name, fetcher)
+  const wanted = requested ?? inName
+  // `latest` and other tags name a version; a range such as ^1.0.0 is audited at the latest one
+  const tagged = inName !== undefined ? pkg?.['dist-tags']?.[inName] : undefined
+  const range = inName !== undefined && !tagged && !/^[v=]?\d+\.\d+\.\d+(?:[-+].*)?$/.test(inName)
+  const version = range ? undefined : tagged ?? (inName !== undefined ? wanted?.replace(/^[v=]/, '') : wanted)
+  if (range) warnings.push(`${inName} is not an exact version: audited at the latest one`)
 
   if (!pkg) {
     // A private package (404) has nothing to look up; anything else was simply not checked.
     const missing = (await packageExists(name, fetcher)) === false
     const unchecked = !missing || !isDatabaseLoaded()
+    const advisories = version ? malwareAdvisories(name, version) : []
+    // npm removes malware, so a name it does not have may be one of those
+    const removed = missing && !advisories.length ? getIncidents(name)[0] : undefined
     return {
       ...(unchecked ? { unchecked } : {}),
+      ...(missing ? { notFound: true } : {}),
       name,
       version: version ?? 'unknown',
       license: null,
@@ -137,11 +174,11 @@ export async function audit(
       dependencyCount: 0,
       hasInstallScripts: false,
       deprecated: false,
-      vulnerabilities: emptyVulnerabilities(),
+      vulnerabilities: summarize(advisories),
       scriptAnalysis: { suspicious: false, risks: [] },
       fixSuggestions: [],
       licenseCompatibility: checkLicenseCompatibility(null, targetLicense),
-      warnings: [PACKAGE_UNAVAILABLE_WARNING, ...(missing ? [PACKAGE_NOT_FOUND_WARNING] : []), ...(isDatabaseLoaded() ? [] : [DATABASE_MISSING])],
+      warnings: [...advisories.map(a => `${KNOWN_MALICIOUS}: ${a.title}`), ...(removed ? [`Malware was published under this name before: ${removed.description}`] : []), ...warnings, PACKAGE_UNAVAILABLE_WARNING, ...(missing ? [PACKAGE_NOT_FOUND_WARNING] : []), ...(isDatabaseLoaded() ? [] : [DATABASE_MISSING])],
     }
   }
 
@@ -172,7 +209,10 @@ export async function audit(
   const npmAdvisories = npmAnswer ?? []
   const ghAdvisories = ghAnswer ?? []
 
-  const advisories = mergeAdvisories(npmAdvisories, ghAdvisories, auditVersion, name)
+  const reported = mergeAdvisories(npmAdvisories, ghAdvisories, auditVersion, name)
+  const advisories = [...reported, ...malwareAdvisories(name, auditVersion, reported)]
+  const incident = getCompromisedIncidents(name, auditVersion)[0]
+  if (incident) warnings.unshift(`${KNOWN_MALICIOUS}: ${incident.description}`)
   const disputedUrls = new Set([
     ...npmAdvisories.map(a => a.url),
     ...(Array.isArray(ghAdvisories) ? ghAdvisories.map(g => g.html_url) : []),
@@ -208,14 +248,7 @@ export async function audit(
     }
   }
 
-  const vulnerabilities: VulnerabilitySummary = {
-    total: advisories.length,
-    critical: advisories.filter(a => a.severity === 'critical').length,
-    high: advisories.filter(a => a.severity === 'high').length,
-    moderate: advisories.filter(a => a.severity === 'moderate').length,
-    low: advisories.filter(a => a.severity === 'low').length,
-    advisories,
-  }
+  const vulnerabilities = summarize(advisories)
 
   // Generate fix suggestions from advisories
   const fixSuggestions: FixSuggestion[] = advisories.map(adv => ({
@@ -297,6 +330,7 @@ export async function audit(
   }
 }
 
-function emptyVulnerabilities(): VulnerabilitySummary {
-  return { total: 0, critical: 0, high: 0, moderate: 0, low: 0, advisories: [] }
+function summarize(advisories: NpmAdvisory[]): VulnerabilitySummary {
+  const count = (severity: NpmAdvisory['severity']) => advisories.filter(a => a.severity === severity).length
+  return { total: advisories.length, critical: count('critical'), high: count('high'), moderate: count('moderate'), low: count('low'), advisories }
 }

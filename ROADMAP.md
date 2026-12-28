@@ -41,6 +41,7 @@ These apply to every item below. An item that cannot meet them does not ship.
 | 1.25.1 | Commands inside Claude Code skills, commands and agents | 2026-12-27 |
 | 1.26 | Only security warns or blocks, and a failed lookup is never reported as clean; two more attacks explained | 2026-12-27 |
 | 1.26.1 | Installs written in other ways (workspaces, flags, aliases, `create`) are checked too, for npm, Yarn, pnpm and Bun | 2026-12-27 |
+| 1.27.0 | The install hook in Codex and Gemini CLI, with the lock file, the scripts and the packages an install would bring. A result that was not checked is never called clean | 2026-12-28 |
 | Later | Post-quantum inventory (CBOM), CRA pack, the site in EU languages, injection paths in your own code | Later |
 
 Version numbers moved twice. 1.19 to 1.21 shipped the install hook, signed updates and the plugin, which were not in the first plan. Then, on 25 December 2026, the plan was refocused on supply-chain attacks: the CBOM, the CRA pack and the translated site moved to Later.

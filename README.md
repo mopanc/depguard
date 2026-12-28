@@ -22,10 +22,10 @@ Free, open source, zero dependencies. Your code is never uploaded. Checking a pa
 
 ## What it checks
 
-- **Your machine.** Every lock file under your home folder (npm, pnpm, Yarn, Bun), global installs and the npm download cache, matched by exact version. When something is found, it says where, whether it was installed, and what to rotate.
+- **Your machine.** Every lock file under your home folder (npm, pnpm, Yarn, Bun), global installs and the download caches of npm, Yarn, pnpm and Bun, matched by exact version. When something is found, it says where, whether it was installed, and what to rotate.
 - **Your AI tools.** The MCP servers configured for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI: malware, the wrong package, unpinned versions, keys in plain text. Each finding comes with the exact fix.
 - **A repository you were sent.** What it would make your editor or AI agent run by itself, and text in the agent instructions that people cannot see.
-- **Every install, from now on.** In Claude Code, a hook checks each `npm install` before it runs. It blocks only versions confirmed as malicious, asks you about risky ones, and stays silent otherwise.
+- **Every install, from now on.** In Claude Code, Codex and Gemini CLI, a hook checks each install before it runs, with the packages it would bring and the scripts it is called from. It blocks only versions confirmed as malicious, asks about risky ones, and stays silent when there is nothing to say.
 
 ## Commands you might need
 
@@ -38,6 +38,8 @@ Free, open source, zero dependencies. Your code is never uploaded. Checking a pa
 | Is this project set up to resist an attack? | `npx depguard-cli@latest check` |
 | If a package were hijacked, what could it reach here? | `npx depguard-cli@latest reach <package>` |
 | Every push, in GitHub Actions | `uses: mopanc/depguard-action@v1` ([Marketplace](https://github.com/marketplace/actions/depguard-npm-malware-and-install-safety)) |
+
+What depguard does not catch is written down too: [limits](https://depguard.dev/limits).
 
 `depguard-cli help all` lists everything else: package audits, SBOM, unused dependencies and more.
 
@@ -55,8 +57,17 @@ From a terminal: `claude plugin install depguard --marketplace 'mopanc/depguard#
 
 ```bash
 npx depguard-cli@latest hook install                                   # check every install, no context cost
-claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp      # security tools for the agent
+claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp      # security tools for the agent
 ```
+
+**Codex and Gemini CLI** have the same hook:
+
+```bash
+npx depguard-cli@latest hook install --agent codex     # then open Codex and trust the hook, or type /hooks
+npx depguard-cli@latest hook install --agent gemini    # then restart Gemini CLI
+```
+
+Codex skips the hook until you trust it, and asks again after every depguard update. In both, a risky package stops the command and the agent is told to ask you.
 
 <details>
 <summary>Cursor, Claude Desktop, Windsurf, VS Code and other MCP clients</summary>
@@ -64,7 +75,7 @@ claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp      # 
 ```json
 {
   "mcpServers": {
-    "depguard": { "command": "npx", "args": ["-y", "depguard-cli@1.26.1", "--mcp"] }
+    "depguard": { "command": "npx", "args": ["-y", "depguard-cli@1.27.0", "--mcp"] }
   }
 }
 ```

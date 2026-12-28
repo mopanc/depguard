@@ -33,6 +33,12 @@ import { loadStats, recordCall } from './stats.js'
 import { initAdvisoryUpdates, isDatabaseLoaded } from './advisory-db.js'
 import { existsSync, writeFileSync } from 'node:fs'
 
+// On macOS a pipe is written later, and process.exit() does not wait: `--json | jq` got the
+// first 64 KB. Blocking writes, as Linux already does, deliver all of it.
+for (const stream of [process.stdout, process.stderr]) {
+  (stream as unknown as { _handle?: { setBlocking?: (on: boolean) => void } })._handle?.setBlocking?.(true)
+}
+
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {

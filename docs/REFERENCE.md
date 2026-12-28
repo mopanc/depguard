@@ -38,8 +38,9 @@ When something is found, every location is listed with the evidence and the step
 What it looks at:
 
 - **Every lock file** under the given paths (default: your home directory): npm, pnpm, yarn classic and berry, bun. Nested and duplicated copies count, so a malicious version hidden at `node_modules/a/node_modules/b` is found.
-- **Globally installed packages** (`npm root -g`).
-- **The npm download cache.** It proves a malicious tarball was downloaded on this machine, and when, even if the project that pulled it is gone.
+- **Projects with no lock file**, from their `node_modules` folder.
+- **Globally installed packages** of npm, Yarn 1, pnpm and Bun.
+- **The download caches** of npm, Yarn, pnpm (up to 11) and Bun. The pnpm 11 cache needs Node.js 22.13 or later; with an older one the scan says it is incomplete. A cached tarball proves that it was downloaded on this machine, even if the project that pulled it is gone.
 
 Only exact matches are reported: a version is flagged only when it falls inside a known-malicious range, and clean versions of packages that were once compromised are never flagged. The data comes from the GitHub Advisory Database, both malware advisories and advisories for legitimate packages that were hijacked to ship malware, refreshed daily. The exit code is 2 when something is found, so it can gate CI:
 
@@ -53,7 +54,18 @@ depguard exposes 17 [MCP](https://modelcontextprotocol.io/) tools over stdio. Ad
 
 **Light on context.** A tool list is sent to the model in every session, used or not. depguard lists the 6 security tools by default (about 1,100 tokens); the other 11 stay callable and are named in the server instructions. Start it with `--mcp --all-tools` to list all 17.
 
-**Even lighter: the Claude Code hook.** `npx depguard-cli@latest hook install` checks every `npm`, `pnpm`, `yarn` and `bun` install (and `npx -y`) before Claude Code runs it, with no context cost at all. It stays silent unless a version is known to be malicious (the install is blocked) or a package is risky: not on the registry, a lookalike name, critical or high vulnerabilities, a suspicious install script, an unusual recent release (you are asked). Low scores and deprecation never interrupt. Any error lets the command run. `hook uninstall` removes it; `--project` writes to `.claude/settings.json` in the current folder instead of your user settings. Without the hook, the MCP server in Claude Code mentions it once per session, in the first `depguard_guard` answer, and tells the model not to install it without asking you.
+**Even lighter: the hook.** `npx depguard-cli@latest hook install` checks every `npm`, `pnpm`, `yarn` and `bun` install, and the packages `npx` downloads, before Claude Code runs them, with no context cost at all. `--agent codex` and `--agent gemini` do the same for Codex and Gemini CLI.
+
+- **It stops** a version known to be malicious: the one named, one it would bring, or one in the lock file it installs from.
+- **It asks you** about a package that is not on the registry, has a lookalike name, critical or high vulnerabilities, a suspicious install script or an unusual or very recent release. Low scores and deprecation never interrupt.
+- **It says, without stopping,** what it did not check: packages from git or a web address, and names only the shell knows (`npm i $NAME`).
+- **It looks inside** other commands (`bash -c`, `sudo`, `docker exec`, `| sh`) and opens the scripts a command runs (`bash setup.sh`, `npm run`, `make`). What `npm run` and `make` install is compared with known malware only.
+
+An error in the hook lets the command run. `hook uninstall` removes it (with the same `--agent`); `--project` writes to the settings of the current folder instead of your user settings. Without the hook, the MCP server in Claude Code mentions it once per session, in the first `depguard_guard` answer, and tells the model not to install it without asking you.
+
+**Codex and Gemini CLI** hooks cannot put a question to you. A doubt stops the command and tells the agent to ask; after your yes, the agent repeats the command with `DEPGUARD_APPROVED=<package>`, which never lets known malware through. **Codex skips the hook until you trust it**, when it opens or in `/hooks`. Installing another depguard version changes the hook, so trust it again: until then `codex exec` skips it and says nothing.
+
+What the hook does not see is listed in [limits](https://depguard.dev/limits#hook).
 
 **Setup, Claude Code plugin** (Claude Code 2.1.275 or later): the install hook and the MCP tools in one step, pinned to the same version and updated with the plugin. Use the plugin or the manual commands below, not both.
 
@@ -64,7 +76,7 @@ depguard exposes 17 [MCP](https://modelcontextprotocol.io/) tools over stdio. Ad
 **Setup, Claude Code one-liner:**
 
 ```bash
-claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.26.1 --mcp
+claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.27.0 --mcp
 ```
 
 **Setup, generic MCP config** (Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code):
@@ -74,7 +86,7 @@ claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.26.1 --mcp
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli@1.26.1", "--mcp"]
+      "args": ["-y", "depguard-cli@1.27.0", "--mcp"]
     }
   }
 }
@@ -86,14 +98,14 @@ Listed by default: `depguard_guard`, `depguard_should_use`, `depguard_audit_proj
 
 | Tool | Use it when |
 |------|-------------|
-| `depguard_exposure` | **"Was I hit by this attack?"** Scans every lock file, global install and the npm cache for known-malicious versions, with locations, evidence and remediation steps |
+| `depguard_exposure` | **"Was I hit by this attack?"** Scans every lock file, global install and the npm, Yarn, pnpm and Bun caches for known-malicious versions, with locations, evidence and remediation steps |
 | `depguard_mcp_audit` | **"Are my MCP servers safe?"** Reads the MCP configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI and checks each server: known-malicious version, package that does not exist or is not an MCP server, unpinned `npx -y`, unusual recent release, lookalike name, keys in plain text, plain-HTTP remotes. Each finding has the risk and the exact fix |
 | `depguard_guard` | About to install package Y → pre-install verify + audit + allow/warn/block |
 | `depguard_should_use` | Need functionality X → recommend install / use-native / write-from-scratch |
 | `depguard_audit_workspace` | **Just cloned a repo, before opening it in any IDE.** Lists files that auto-execute on workspace open (VS Code tasks `runOn:folderOpen`, devcontainer lifecycle, `.envrc`, JetBrains run configs, Makefile, `.gitattributes`, committed git hooks). Defends against fake-interview / take-home-test malware. |
 | `depguard_audit_project` | Audit a whole project, direct deps, transitives via lockfile, `packageManager` field |
 | `depguard_remediate` | "100 vulnerabilities, which 5 direct deps do I bump?", groups transitives by parent, sorted by severity weight |
-| `depguard_audit` | Deep dive on one package (vulnerabilities + static code analysis + install scripts) |
+| `depguard_audit` | Details of one published package (vulnerabilities + static code analysis + install scripts). Before an install, use `depguard_guard` |
 | `depguard_audit_bulk` | Compare A vs B vs C in one call |
 | `depguard_audit_deep` | Full transitive tree audit for one package |
 | `depguard_review` | AI code review, detect debris left by AI agents (console.logs, empty catch, broken imports, orphan files) |
@@ -122,7 +134,7 @@ Automatic, no configuration. It is an estimate, not a measurement: it gives team
 ```bash
 depguard-cli exposure [paths...] [--skip-global] [--skip-cache] [--max-depth 8] [--json]
 depguard-cli mcp [project paths...] [--offline] [--json]
-depguard-cli hook install|uninstall [--project]
+depguard-cli hook install|uninstall [--project] [--agent claude|codex|gemini]
 depguard-cli check [path] [--json]
 depguard-cli reach [package[@version]] [path] [--json]
 depguard-cli audit <package[@version]> [--target-license MIT] [--json|--format sarif]
@@ -242,6 +254,8 @@ Hijacked releases are often identified in their first day: of 26 that [SafeDep l
 - `DEPGUARD_MIN_AGE_EXCLUDE=my-lib,@my-org/*` exempts the packages you publish yourself.
 - The result carries `releaseAge` (`publishedAt`, `ageHours`, `tooNew`, `previous`, `fixesVulnerabilities`).
 
+Known malware is also looked for in the packages an install would bring: npm works out the list in an empty temporary folder, without downloading or running any of them. When it cannot, `guard` says so and exits with code 3.
+
 The wait covers the packages an install command names. For the whole tree, turn on your package manager's own setting as well: `min-release-age` in `.npmrc` (npm 11.10 or later, in days), `minimumReleaseAge` (pnpm 10.16 or later, in minutes) or `npmMinimalAgeGate` (yarn 4.10 or later).
 
 Why 24 hours: over the 30 days to 25 December 2026, on the 173 popular packages depguard watches, the latest release was inside a 24-hour wait 4.3% of the time (about 1 install in 23), and inside a 72-hour wait 10.5% of the time (about 1 in 10). A wait that asks too often gets turned off. Packages that publish almost daily are held most often (`@aws-sdk/client-s3`, `rollup`): exempt them with `DEPGUARD_MIN_AGE_EXCLUDE` if you trust them.
@@ -261,7 +275,7 @@ $ depguard-cli guard ai-made-up-package
 
 Only security changes the decision: known malware, a name that does not exist or looks like another, critical or high vulnerabilities, a suspicious install script, an unusual or very new release. The quality score and "deprecated" are shown as facts. To refuse low scores too, set a minimum: `--threshold 60`.
 
-`allow` means "no known malware and no critical or high vulnerabilities found", never "safe". When npm does not answer, `guard` says what it could not check and returns `warn`. `audit-project` then lists those packages in `unchecked`, does not count them as clean, and exits with code 3 when it found nothing else (2 for critical or high, 1 for moderate or low).
+`allow` means "no known malware and no critical or high vulnerabilities found", never "safe". When npm does not answer, `guard` says what it could not check and returns `warn`. `audit-project` then lists those packages in `unchecked`, does not count them as clean (nor the ones npm does not have, listed in `notFound`), and exits with code 3 when it found nothing else (2 for critical or high, 1 for moderate or low).
 
 ### GitHub Code Scanning (SARIF v2.1.0)
 
@@ -270,9 +284,9 @@ Only security changes the decision: known malware, a name that does not exist or
 ```yaml
 # .github/workflows/depguard.yml
 - name: Pre-open workspace audit
-  run: npx -y depguard-cli@1.26.1 audit-workspace . --format sarif -o workspace.sarif || true
+  run: npx -y depguard-cli@1.27.0 audit-workspace . --format sarif -o workspace.sarif || true
 - name: Project dependency audit
-  run: npx -y depguard-cli@1.26.1 audit-project ./package.json --format sarif -o project.sarif || true
+  run: npx -y depguard-cli@1.27.0 audit-project ./package.json --format sarif -o project.sarif || true
 - uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: |
@@ -406,7 +420,7 @@ Suitable for **EU Cyber Resilience Act**, **US Executive Order 14028 / OMB M-22-
   | npm Registry | `npm audit` advisories |
   | GitHub Advisory DB | GHSAs, often not in npm |
 
-- **Everything stays local.** No telemetry, no usage reporting, nothing about your projects sent anywhere. Audit results are cached in memory (5 min TTL) and on disk under `~/.depguard/cache/` (24h TTL); the cache is cleaned on startup.
+- **Your code stays local.** No telemetry and no usage reporting. Checking a package sends its name and version to npm and GitHub, as `npm audit` does; file contents and paths are never sent. Audit results are cached in memory (5 min TTL) and on disk under `~/.depguard/cache/` (24h TTL); the cache is cleaned on startup.
 
 - **The website counts visits, the tool does not.** depguard.dev uses Cloudflare Web Analytics to count page views: no cookies, no personal data, no cross-site tracking. The CLI, the MCP server and the npm package send nothing.
 
