@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-27",
+  "version": "2026-12-28",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -98831,6 +98831,20 @@
         }
       ]
     },
+    "@rixxcodexyz/baileys": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 7.3.2 || = 7.3.1",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-fw8j-3rq5-xh67",
+          "description": "Malicious code in @rixxcodexyz/baileys (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@riyanofficial/baileys": {
       "compromised": true,
       "severity": "critical",
@@ -99597,6 +99611,20 @@
           "date": "2026-11-24",
           "cve": "GHSA-9gx6-6372-9mwg",
           "description": "Malicious code in @ruaxbonz/tooltreovip (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@rudyrustam/cobalt": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 6.0.1",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-cqv2-v487-6x6m",
+          "description": "Malware in @rudyrustam/cobalt",
           "origin": "ghsa"
         }
       ]
@@ -106059,6 +106087,20 @@
           "date": "2026-11-10",
           "cve": "GHSA-w9xx-jf6f-59r4",
           "description": "Malicious code in @shurainc/baileys (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@shvmkj/shipsy-child-canary": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.2",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-g87w-x76r-54vq",
+          "description": "Malicious code in @shvmkj/shipsy-child-canary (npm)",
           "origin": "ghsa"
         }
       ]
@@ -120692,6 +120734,20 @@
           "cve": "MAL-2025-6671",
           "description": "Malware in @usaa-grp-payments-web-experience/bk-acknowledge-module",
           "origin": "osv"
+        }
+      ]
+    },
+    "@usaa-grp-payments-web-experience/bk-aem-tools": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 9.9.10",
+          "type": "supply-chain",
+          "date": "2026-12-27",
+          "cve": "GHSA-f8v9-c5w5-8f26",
+          "description": "Malicious code in @usaa-grp-payments-web-experience/bk-aem-tools (npm)",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1417109,6 +1417165,20 @@
         }
       ]
     },
+    "magpie-privacy-jp": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.0",
+          "type": "supply-chain",
+          "date": "2026-12-28",
+          "cve": "GHSA-gp39-w24w-j327",
+          "description": "Malware in magpie-privacy-jp",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "magwien.sys": {
       "compromised": true,
       "severity": "critical",
@@ -1464626,7 +1464696,7 @@
           "origin": "ghsa"
         },
         {
-          "version": "= 4.1.2 || = 4.1.5 || = 4.1.31 || = 4.1.32 || = 4.1.30 || = 4.1.33 || = 4.1.22 || = 4.1.29 || = 4.1.35 || = 4.1.36 || = 4.1.39 || = 4.1.37 || = 4.1.38 || = 4.1.40 || = 4.1.34 || = 4.1.42 || = 4.1.43 || = 4.1.47 || = 4.1.48 || = 4.1.41 || = 4.1.44 || = 4.1.46 || = 4.1.59 || = 4.1.70",
+          "version": "= 4.1.2 || = 4.1.5 || = 4.1.31 || = 4.1.32 || = 4.1.30 || = 4.1.33 || = 4.1.22 || = 4.1.29 || = 4.1.35 || = 4.1.36 || = 4.1.39 || = 4.1.37 || = 4.1.38 || = 4.1.40 || = 4.1.34 || = 4.1.42 || = 4.1.43 || = 4.1.47 || = 4.1.48 || = 4.1.41 || = 4.1.44 || = 4.1.46 || = 4.1.59 || = 4.1.70 || = 5.0.14",
           "type": "supply-chain",
           "date": "2026-10-22",
           "cve": "MAL-2026-18193",
@@ -1558836,6 +1558906,14 @@
           "cve": "GHSA-7vpc-qq63-xvwj",
           "description": "Malicious code in streak-core-lib (npm)",
           "origin": "ghsa"
+        },
+        {
+          "version": "= 1.0.0",
+          "type": "supply-chain",
+          "date": "2026-12-28",
+          "cve": "GHSA-vcgj-j2wm-q6x7",
+          "description": "Malware in streak-core-lib",
+          "origin": "ghsa"
         }
       ]
     },
@@ -1562944,7 +1563022,7 @@
       "severity": "critical",
       "incidents": [
         {
-          "version": "= 0.0.27 || = 0.0.28",
+          "version": "= 0.0.27 || = 0.0.28 || = 0.0.30",
           "type": "supply-chain",
           "date": "2026-12-27",
           "cve": "GHSA-9498-gm39-h39q",
@@ -1660050,11 +1660128,11 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-27T11:47:42.470Z",
+  "lastRefresh": "2026-12-28T14:16:55.795Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-27T11:47:42.470Z",
-    "reviewed-cwe506": "2026-12-27T11:47:42.470Z",
-    "osv": "2026-12-27T11:47:44.858Z"
+    "malware": "2026-12-28T14:16:55.795Z",
+    "reviewed-cwe506": "2026-12-28T14:16:55.795Z",
+    "osv": "2026-12-28T14:16:57.925Z"
   },
   "importerVersion": 3
 }
