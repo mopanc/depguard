@@ -107,7 +107,7 @@ Protect
   guard <package[@version]>    allow / warn / block before installing   --threshold <n>  --block
                                --min-age <24h|3d|0> wait for new releases (default 24h)
   hook install|uninstall       Claude Code checks every install before it runs   --project
-  --mcp                        Start the MCP server (6 tools listed; --all-tools lists 16)
+  --mcp                        Start the MCP server (6 tools listed; --all-tools lists 17)
 
 Audit
   audit <package[@version]>    One package: malware scan, vulnerabilities, install scripts, license

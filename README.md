@@ -8,6 +8,8 @@
 npx depguard-cli@latest
 ```
 
+Example output:
+
 ```
   Malware      CLEAN  15,628 package versions checked, none known to be malicious
   MCP servers  CLEAN  3 checked, nothing to fix
@@ -16,7 +18,7 @@ npx depguard-cli@latest
   Check every package Claude Code installs, before it installs it? (no context cost) [Y/n]
 ```
 
-Free, open source, zero dependencies. Nothing about your projects leaves your machine.
+Free, open source, zero dependencies. Your code is never uploaded. Checking a package sends its name and version to npm and GitHub, as `npm audit` does: [every request depguard makes](https://depguard.dev/docs#privacy).
 
 ## What it checks
 
@@ -53,7 +55,7 @@ From a terminal: `claude plugin install depguard --marketplace 'mopanc/depguard#
 
 ```bash
 npx depguard-cli@latest hook install                                   # check every install, no context cost
-claude mcp add --scope user depguard -- npx -y depguard-cli --mcp      # security tools for the agent
+claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp      # security tools for the agent
 ```
 
 <details>
@@ -62,7 +64,7 @@ claude mcp add --scope user depguard -- npx -y depguard-cli --mcp      # securit
 ```json
 {
   "mcpServers": {
-    "depguard": { "command": "npx", "args": ["-y", "depguard-cli", "--mcp"] }
+    "depguard": { "command": "npx", "args": ["-y", "depguard-cli@1.26.1", "--mcp"] }
   }
 }
 ```

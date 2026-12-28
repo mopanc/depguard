@@ -21,7 +21,7 @@ const NATIVE_ALTERNATIVES: NativeAlternative[] = [
     intent: ['uuid', 'unique id', 'random id', 'generate id'],
     api: 'crypto.randomUUID()',
     example: "import { randomUUID } from 'node:crypto'; const id = randomUUID()",
-    minNodeVersion: '19.0.0',
+    minNodeVersion: '14.17.0',
   },
   {
     intent: ['hash', 'md5', 'sha256', 'sha1', 'checksum', 'file hash'],

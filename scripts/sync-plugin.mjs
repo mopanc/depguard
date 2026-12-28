@@ -2,6 +2,7 @@
 /**
  * Writes the Claude Code plugin (plugin/) for the version in package.json:
  * the install hook and the MCP server, both pinned to that exact npm version.
+ * Also writes that version in the setup instructions of the README, the docs and the site.
  *
  *   node scripts/sync-plugin.mjs           write the files
  *   node scripts/sync-plugin.mjs --check   exit 1 if they are out of date
@@ -58,6 +59,14 @@ export const files = {
   }),
 }
 
+// Our own `mcp` command warns about servers started without a version, so the setup
+// instructions carry one. Changelog entries are history and are left alone.
+const PINNED = /(depguard-cli)(?:@\d+\.\d+\.\d+)?(?=(?:<[^>]+>|["',\s])*--mcp\b)|(npx -y depguard-cli)(?:@\d+\.\d+\.\d+)?(?= (?:exposure|check|audit-workspace|audit-project)\b)/g
+export const pinVersion = text => text.replace(PINNED, (_, a, b) => `${a ?? b}@${v}`)
+for (const path of ['README.md', 'docs/AGENT-SKILL.md', 'docs/REFERENCE.md', 'docs/llms.txt', 'docs/index.html']) {
+  files[path] = pinVersion(readFileSync(join(root, path), 'utf8'))
+}
+
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
 if (isMain) {
   const check = process.argv.includes('--check')
@@ -75,7 +84,7 @@ if (isMain) {
     }
   }
   if (check && stale.length) {
-    console.error(`plugin files are not for ${v}: ${stale.join(', ')}. Run: node scripts/sync-plugin.mjs`)
+    console.error(`these files are not for ${v}: ${stale.join(', ')}. Run: node scripts/sync-plugin.mjs`)
     process.exit(1)
   }
   if (check) console.log(`sync-plugin: OK (${v})`)

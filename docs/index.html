@@ -172,10 +172,10 @@
             <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copy command">Copy command</button>
           </div>
         </div>
-        <ul class="trust"><li>Free and open source</li><li>Zero dependencies</li><li data-private>Your code never leaves your machine</li></ul>
+        <ul class="trust"><li>Free and open source</li><li>Zero dependencies</li><li data-private>Your code is never uploaded: <a href="/docs#privacy">what is sent</a></li></ul>
       </div>
       <div class="report" aria-label="Example result">
-        <div class="report-head"><code>npx depguard-cli@latest</code>
+        <div class="report-head"><span><code>npx depguard-cli@latest</code> Example output</span>
           <div class="toggle" role="group" aria-label="Example result">
             <button type="button" data-show="clean" aria-pressed="true">Clean machine</button>
             <button type="button" data-show="hit" aria-pressed="false">If you were hit</button>
@@ -409,7 +409,7 @@
 <span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install</span>
 
 <span class="t-comment">// Claude Code: security tools for the agent</span>
-<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli --mcp</span>
+<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp</span>
 
 <span class="t-comment">// Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code</span>
 <span class="t-comment">// Add to your MCP config file:</span>
@@ -417,12 +417,13 @@
   <span class="t-val">"mcpServers"</span>: {
     <span class="t-val">"depguard"</span>: {
       <span class="t-key">"command"</span>: <span class="t-str">"npx"</span>,
-      <span class="t-key">"args"</span>: [<span class="t-str">"-y"</span>, <span class="t-str">"depguard-cli"</span>, <span class="t-str">"--mcp"</span>]
+      <span class="t-key">"args"</span>: [<span class="t-str">"-y"</span>, <span class="t-str">"depguard-cli@1.26.1"</span>, <span class="t-str">"--mcp"</span>]
     }
   }
 }
 
-<span class="t-comment">// 6 security tools listed (about 1,100 tokens), 10 more callable.</span>
+<span class="t-comment">// 6 security tools listed (about 1,100 tokens), 11 more callable.</span>
+<span class="t-comment">// The version is fixed on purpose: without it, your agent runs whatever is newest.</span>
 <span class="t-comment">// No API keys. No accounts.</span></pre>
         </div>
       </div>
@@ -451,7 +452,7 @@
           <span class="t-key">fail-on-check</span>: true  <span class="t-comment"># also fail on install settings to fix</span></pre>
         </div>
       </div>
-      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.26.1 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.23.0 check</code> exits with 1 when an install setting needs fixing.</p>
+      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.26.1 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.26.1 check</code> exits with 1 when an install setting needs fixing.</p>
     </section>
 
     <section id="hit" style="padding-top:72px">
@@ -475,9 +476,9 @@
           <thead><tr><th scope="col">How you use it</th><th scope="col">Update</th><th scope="col">Remove</th></tr></thead>
           <tbody>
             <tr><td>Claude Code plugin</td><td>Turn on auto-update once: <code>/plugin</code>, Marketplaces, depguard. Or <code>claude plugin update depguard@depguard</code></td><td><code>claude plugin uninstall depguard@depguard</code></td></tr>
-            <tr><td>Claude Code hook</td><td>Runs the latest release on its own</td><td><code>npx depguard-cli@latest hook uninstall</code> (your settings were backed up)</td></tr>
-            <tr><td>MCP server in Claude Code</td><td><code>npx -y depguard-cli</code> fetches the latest release</td><td><code>claude mcp remove depguard -s user</code></td></tr>
-            <tr><td>MCP server in other agents</td><td>Same as above</td><td>Delete the <code>depguard</code> entry from the MCP config file</td></tr>
+            <tr><td>Claude Code hook</td><td>Stays on the version that installed it. To update, run <code>npx depguard-cli@latest hook install</code> again</td><td><code>npx depguard-cli@latest hook uninstall</code> (your settings were backed up)</td></tr>
+            <tr><td>MCP server in Claude Code</td><td>Stays on the version in the command. To update, remove it and add it again with the new version</td><td><code>claude mcp remove depguard -s user</code></td></tr>
+            <tr><td>MCP server in other agents</td><td>Change the version number in the MCP config file</td><td>Delete the <code>depguard</code> entry from the MCP config file</td></tr>
             <tr><td>Command line</td><td><code>@latest</code> always runs the newest release</td><td>Nothing to remove. A global install: <code>npm uninstall -g depguard-cli</code></td></tr>
           </tbody>
         </table>
@@ -517,7 +518,7 @@
     <section id="tools">
       <div class="label">MCP tools</div>
       <h2>17 tools for your AI agent</h2>
-      <p class="intro">Organised by workflow: after an incident, before opening a repo, before installing, after coding, project health, quick lookups and compliance. Only the 6 security tools are listed by default, about 1,100 tokens of context; the rest stay callable. In Claude Code, <code>npx depguard-cli@latest hook install</code> checks every install with no context cost at all.</p>
+      <p class="intro">Organized by workflow: after an incident, before opening a repo, before installing, after coding, project health, quick lookups and compliance. Only the 6 security tools are listed by default, about 1,100 tokens of context; the rest stay callable. In Claude Code, <code>npx depguard-cli@latest hook install</code> checks every install with no context cost at all.</p>
       <div class="tools">
         <article class="tool new">
           <h3>depguard_exposure</h3>
@@ -531,7 +532,7 @@
         </article>
         <article class="tool">
           <h3>depguard_audit_workspace</h3>
-          <p>Called <strong>after git clone and before opening the repo in any IDE</strong>. Lists every file that runs on workspace open: VS Code <code>tasks.json</code> <code>runOn:folderOpen</code>, devcontainer lifecycle commands, <code>.envrc</code>, JetBrains run configs, Makefile default targets, <code>.gitattributes</code> filter drivers, committed git hooks. Defence against fake-interview malware.</p>
+          <p>Called <strong>after git clone and before opening the repo in any IDE</strong>. Lists every file that runs on workspace open: VS Code <code>tasks.json</code> <code>runOn:folderOpen</code>, devcontainer lifecycle commands, <code>.envrc</code>, JetBrains run configs, Makefile default targets, <code>.gitattributes</code> filter drivers, committed git hooks. Defense against fake-interview malware.</p>
           <span class="tag alarm">Before open</span>
         </article>
         <article class="tool">
@@ -631,7 +632,7 @@
       <p class="intro">depguard checks 20+ native alternatives before recommending npm packages. Less bloat, smaller attack surface.</p>
       <div class="natives">
         <div class="native"><div class="instead">npm install axios</div><div class="use">globalThis.fetch()</div><div class="desc">Built-in HTTP client. Full Request/Response API.</div><div class="ver">Node 18+</div></div>
-        <div class="native"><div class="instead">npm install uuid</div><div class="use">crypto.randomUUID()</div><div class="desc">RFC 4122 v4 UUID generation. Cryptographically secure.</div><div class="ver">Node 19+</div></div>
+        <div class="native"><div class="instead">npm install uuid</div><div class="use">crypto.randomUUID()</div><div class="desc">RFC 4122 v4 UUID generation. Cryptographically secure.</div><div class="ver">Node 14.17+</div></div>
         <div class="native"><div class="instead">npm install lodash.clonedeep</div><div class="use">structuredClone()</div><div class="desc">Deep clone any serialisable value. Handles circular references.</div><div class="ver">Node 17+</div></div>
         <div class="native"><div class="instead">npm install dotenv</div><div class="use">process.loadEnvFile()</div><div class="desc">Load .env files natively. No parsing library needed.</div><div class="ver">Node 21.7+</div></div>
         <div class="native"><div class="instead">npm install glob</div><div class="use">fs.glob()</div><div class="desc">Native file globbing. Async iterator interface.</div><div class="ver">Node 22+</div></div>
@@ -653,7 +654,7 @@
     <div class="page-head">
       <div class="label">Security</div>
       <h1 class="rise">What depguard catches, and how</h1>
-      <p class="lede rise rise-2">It downloads the package tarball and scans the actual source code for malware patterns, obfuscation, data exfiltration and behaviour that does not match the description. Every finding comes with a plain explanation.</p>
+      <p class="lede rise rise-2">It downloads the package tarball and scans the actual source code for malware patterns, obfuscation, data exfiltration and behavior that does not match the description. Every finding comes with a plain explanation.</p>
     </div>
 
     <section id="check" style="padding-top:64px">
@@ -761,7 +762,7 @@
         <div class="inc"><div class="when">March 2022</div><div class="pkg">node-ipc<code>10.1.1</code></div><div class="what">The maintainer shipped code that overwrote files on machines with Russian or Belarusian IPs.</div></div>
         <div class="inc"><div class="when">January 2022</div><div class="pkg">colors<code>1.4.1</code></div><div class="what">The author sabotaged his own package with an infinite loop, breaking thousands of builds.</div></div>
         <div class="inc"><div class="when">October 2021</div><div class="pkg">ua-parser-js<code>0.7.29</code></div><div class="what">Hijacked releases installed a cryptominer and a password stealer.</div></div>
-        <div class="inc"><div class="when">November 2018</div><div class="pkg">event-stream<code>3.3.6</code></div><div class="what">A new maintainer added a dependency that targeted Copay bitcoin wallets.</div></div>
+        <div class="inc"><div class="when">September 2018</div><div class="pkg">event-stream<code>3.3.6</code></div><div class="what">A new maintainer added a dependency that targeted Copay bitcoin wallets.</div></div>
       </div>
     </section>
 
@@ -835,7 +836,7 @@
           <p>Before an install, depguard compares the release with the previous one. It now also points out code pushed out of sight by 200 or more spaces, which editors and code review do not show. On 101,533 files of real packages it matches nothing.</p>
           <ul>
             <li><b>Attacks, explained for everyone:</b> <a href="/attacks">eight ways npm attacks work</a>, step by step, with real cases and sources. In English and <a href="/pt/attacks" hreflang="pt-PT">Portuguese</a>.</li>
-            <li><b><code>postmark-mcp</code></b> is now recognised as malicious from version 1.0.16.</li>
+            <li><b><code>postmark-mcp</code></b> is now recognized as malicious from version 1.0.16.</li>
           </ul>
         </div>
       </article>
@@ -904,7 +905,7 @@
           <p>Run <code>npx depguard-cli@latest</code> with nothing after it: it checks the machine and your MCP servers, and in Claude Code offers to check every install from then on.</p>
           <ul>
             <li><b>Claude Code hook:</b> <code>depguard-cli hook install</code> checks every npm, pnpm, yarn and bun install before it runs. Known malware is denied, risky packages ask you first, the rest runs silently. No context cost.</li>
-            <li><b>74% less MCP context:</b> the 6 security tools are listed by default, about 1,100 tokens instead of 4,100. The other 10 stay callable.</li>
+            <li><b>73% less MCP context:</b> the 6 security tools are listed by default, about 1,100 tokens instead of 4,100. The others stay callable.</li>
             <li><b>Offline is not "missing":</b> when npm cannot be reached, <code>guard</code> says nothing was checked instead of calling the package hallucinated, and still checks the local malware database.</li>
           </ul>
         </div>
@@ -1080,11 +1081,11 @@ morgan  50 &rarr; <em>92</em></pre></div>
         <div class="ver"><b>v1.6.0</b><span>March 2026</span></div>
         <div>
           <h2>Beyond CVEs: analysing the actual code</h2>
-          <p>depguard downloads package tarballs and scans the source for malware patterns, obfuscation and behavioural mismatches. Every finding includes a human-readable explanation.</p>
+          <p>depguard downloads package tarballs and scans the source for malware patterns, obfuscation and behavioral mismatches. Every finding includes a human-readable explanation.</p>
           <div class="mini">
             <div><h3>Tarball analysis</h3><p>Extracts the JS files and scans them with 18+ rules across six threat categories: malware, data-exfiltration, code-execution, obfuscation, unexpected-behavior and supply-chain.</p><pre><b>[CRITICAL]</b> Serialization of entire environment
   JSON.stringify(process.env) in src/index.js</pre></div>
-            <div><h3>Behavioural mismatch</h3><p>Compares the description and keywords with detected behaviour. A "string formatter" making network calls is flagged as unexpected-behavior.</p><pre><b>[HIGH]</b> Network activity inconsistent
+            <div><h3>Behavioral mismatch</h3><p>Compares the description and keywords with detected behavior. A "string formatter" making network calls is flagged as unexpected-behavior.</p><pre><b>[HIGH]</b> Network activity inconsistent
   Package "date formatter" makes HTTP requests</pre></div>
             <div><h3>SecurityFinding format</h3><p>Every finding returns severity, category, title, explanation, evidence, file path and recommendation, ready for an AI agent to show to a developer.</p><pre><em>212 tests</em> &middot; 0 failures
   28 new tests for code analysis</pre></div>
@@ -1307,10 +1308,10 @@ morgan  50 &rarr; <em>92</em></pre></div>
             <button class="copy" type="button" data-copy="npx depguard-cli@latest" data-label="Copiar comando" data-done="Copiado">Copiar comando</button>
           </div>
         </div>
-        <ul class="trust"><li>Gratuito e open source</li><li>Zero dependências</li><li data-private>O teu código nunca sai da tua máquina</li></ul>
+        <ul class="trust"><li>Gratuito e open source</li><li>Zero dependências</li><li data-private>O teu código nunca é enviado: <a href="/docs#privacy">vê o que sai</a></li></ul>
       </div>
       <div class="report" aria-label="Exemplo de resultado">
-        <div class="report-head"><code>npx depguard-cli@latest</code>
+        <div class="report-head"><span><code>npx depguard-cli@latest</code> Exemplo</span>
           <div class="toggle" role="group" aria-label="Exemplo de resultado">
             <button type="button" data-show="clean" aria-pressed="true">Máquina limpa</button>
             <button type="button" data-show="hit" aria-pressed="false">Se foste atingido</button>

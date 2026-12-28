@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `search` and `should-use`: no answer from npm looked the same as no package found.
 - **The Claude Code hook stayed silent when its malware list was missing.** It now tells you the install was not checked.
 
+- **Numbers and claims that did not match the code.** There are 17 MCP tools, not 16; `crypto.randomUUID()` needs Node 14.17, not 19; the README and the site now say that package names are sent to npm and GitHub when a package is checked; and the site no longer says that the hook updates itself. A test compares these numbers with the code.
+- **The setup instructions started the MCP server without a version**, which `depguard-cli mcp` itself warns about. They now carry the exact version, and the release script keeps it current.
+
 ### Changed
 - `search()` throws when npm does not answer, and `score()` can return `total: null`. Code that uses depguard as a library may need to handle both.
 
