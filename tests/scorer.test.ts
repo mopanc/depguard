@@ -139,9 +139,10 @@ describe('score', () => {
     assert.ok(result1.total !== result2.total || result2.breakdown.security === result1.total)
   })
 
-  it('returns 0 score for unfetchable package', async () => {
+  it('gives no score to a package that does not exist', async () => {
     const fetcher = (() => Promise.resolve({ ok: false, status: 404 } as Response)) as FetchFn
     const result = await score('nonexistent', { fetcher })
-    assert.ok(result.total <= 40, `Expected low score but got ${result.total}`)
+    assert.equal(result.total, null)
+    assert.equal(result.unchecked, true)
   })
 })

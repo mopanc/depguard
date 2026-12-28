@@ -22,7 +22,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir, platform } from 'node:os'
 import { basename, join, resolve, sep } from 'node:path'
-import { getCompromisedIncidents } from './advisory-db.js'
+import { getCompromisedIncidents, isDatabaseLoaded, DATABASE_MISSING } from './advisory-db.js'
 import { DOWNLOAD_TO_SHELL } from './agent-config.js'
 import { levenshtein } from './guard.js'
 import { metadataSignals } from './release-signals.js'
@@ -54,12 +54,16 @@ export interface McpServerReport {
   url?: string
   package?: { name: string; requested: string | null; pinned: boolean; resolved: string | null }
   findings: McpFinding[]
+  /** npm did not answer about this package, so its name and version were not checked. */
+  unchecked?: true
 }
 
 export interface McpAuditReport {
   scannedAt: string
   configsFound: string[]
   servers: McpServerReport[]
+  /** Why the answer is not complete, one line each. Present only when something was not checked. */
+  incomplete?: string[]
   summary: { servers: number; high: number; medium: number; info: number }
   note: string
 }
@@ -86,12 +90,17 @@ interface RawServer {
   def: Record<string, unknown>
 }
 
-function readJson(path: string): Record<string, unknown> | null {
+/** null when there is no such file. A file that exists but cannot be read goes to `unread`. */
+function readJson(path: string, unread: Set<string>): Record<string, unknown> | null {
   try {
     if (!existsSync(path) || !statSync(path).isFile()) return null
-    const parsed = parseJsonc(readFileSync(path, 'utf8'))
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
+    const text = readFileSync(path, 'utf8')
+    const parsed = parseJsonc(text)
+    if (parsed && typeof parsed === 'object') return parsed as Record<string, unknown>
+    if (text.trim()) unread.add(path)
+    return null
   } catch {
+    unread.add(path)
     return null
   }
 }
@@ -128,7 +137,8 @@ function pick(obj: Record<string, unknown>, key: string): unknown {
   return obj[key]
 }
 
-export function discoverServers(options: McpAuditOptions = {}): { servers: RawServer[]; configsFound: string[] } {
+export function discoverServers(options: McpAuditOptions = {}): { servers: RawServer[]; configsFound: string[]; unread: string[] } {
+  const unread = new Set<string>()
   const home = options.home ?? homedir()
   const os = options.os ?? platform()
   const servers: RawServer[] = []
@@ -137,7 +147,7 @@ export function discoverServers(options: McpAuditOptions = {}): { servers: RawSe
 
   // Claude Code keeps user servers and per-project servers in ~/.claude.json
   const claudeJsonPath = join(home, '.claude.json')
-  const claudeJson = readJson(claudeJsonPath)
+  const claudeJson = readJson(claudeJsonPath, unread)
   if (claudeJson) {
     for (const [name, def] of serversIn(claudeJson.mcpServers)) {
       servers.push({ name, client: 'Claude Code', configPath: claudeJsonPath, scope: 'user', def })
@@ -155,7 +165,7 @@ export function discoverServers(options: McpAuditOptions = {}): { servers: RawSe
   }
 
   for (const c of userConfigs(home, os)) {
-    const json = readJson(c.path)
+    const json = readJson(c.path, unread)
     if (!json) continue
     for (const [name, def] of serversIn(pick(json, c.key))) {
       servers.push({ name, client: c.client, configPath: c.path, scope: 'user', def })
@@ -166,7 +176,7 @@ export function discoverServers(options: McpAuditOptions = {}): { servers: RawSe
   for (const project of projects) {
     for (const c of PROJECT_CONFIGS) {
       const path = join(project, c.file)
-      const json = readJson(path)
+      const json = readJson(path, unread)
       if (!json) continue
       for (const [name, def] of serversIn(pick(json, c.key))) {
         servers.push({ name, client: c.client, configPath: path, scope: 'project', def })
@@ -175,7 +185,7 @@ export function discoverServers(options: McpAuditOptions = {}): { servers: RawSe
     }
   }
 
-  return { servers, configsFound: [...configsFound] }
+  return { servers, configsFound: [...configsFound], unread: [...unread] }
 }
 
 // --- package resolution -------------------------------------------------------
@@ -436,6 +446,7 @@ async function checkServer(raw: RawServer, options: McpAuditOptions): Promise<Mc
   let resolved = launch.pinned ? launch.requested : null
   if (!options.offline) {
     const r = await fetchPackument(launch.name, options.fetcher ?? globalThis.fetch)
+    if (r.status === 'unknown') report.unchecked = true
     if (r.status === 'missing') {
       f.push({
         id: 'package-missing',
@@ -518,7 +529,7 @@ const SEVERITY_ORDER: Record<McpSeverity, number> = { high: 0, medium: 1, info: 
 
 /** Audit every MCP server configured for the known AI clients on this machine. Never throws. */
 export async function auditMcpServers(options: McpAuditOptions = {}): Promise<McpAuditReport> {
-  const { servers, configsFound } = discoverServers(options)
+  const { servers, configsFound, unread } = discoverServers(options)
   const reports: McpServerReport[] = []
   for (let i = 0; i < servers.length; i += 6) {
     reports.push(...await Promise.all(servers.slice(i, i + 6).map(s => checkServer(s, options))))
@@ -526,10 +537,17 @@ export async function auditMcpServers(options: McpAuditOptions = {}): Promise<Mc
   for (const r of reports) r.findings.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
   reports.sort((a, b) => worst(a) - worst(b))
   const count = (s: McpSeverity) => reports.reduce((n, r) => n + r.findings.filter(f => f.severity === s).length, 0)
+  const unchecked = reports.filter(r => r.unchecked).map(r => r.name)
+  const incomplete = [
+    ...(isDatabaseLoaded() ? [] : [DATABASE_MISSING]),
+    ...unread.map(p => `${tildify(p, options.home)} could not be read, so the servers in it were not checked`),
+    ...(unchecked.length ? [`npm did not answer about: ${unchecked.join(', ')}`] : []),
+  ]
   return {
     scannedAt: new Date().toISOString(),
     configsFound,
     servers: reports,
+    ...(incomplete.length ? { incomplete } : {}),
     summary: { servers: reports.length, high: count('high'), medium: count('medium'), info: count('info') },
     note: 'Reads MCP configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI. Nothing is edited and no server is started. ' +
       '"Malicious" is only said for versions listed in an advisory; everything else is a fact about the config. Secret values are never shown in full.' +

@@ -19,7 +19,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { guard, REMOVED_MALWARE, NOT_CHECKED, REGISTRY_UNREACHABLE } from './guard.js'
+import { isDatabaseLoaded } from './advisory-db.js'
+import { guard, guardIncomplete, REMOVED_MALWARE } from './guard.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
@@ -234,8 +235,8 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
 }
 
 /** The install goes on, but the person sees that nobody checked it: silence would look like a pass. */
-function notChecked(specs: string[]): string {
-  return JSON.stringify({ systemMessage: `depguard could not check ${specs.join(', ')}: npm did not answer. The install was not stopped.` })
+function notChecked(specs: string[], why = 'npm did not answer'): string {
+  return JSON.stringify({ systemMessage: `depguard could not check ${specs.join(', ')}: ${why}. The install was not stopped.` })
 }
 
 /** Run the checks for a Claude Code PreToolUse payload. Returns the JSON to print, or null to stay silent. */
@@ -257,8 +258,9 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
 
   const v = verdictFor(results)
   if (!v.decision) {
-    const unknown = results.filter(({ result }) => result.reasons.some(r => r === NOT_CHECKED || r === REGISTRY_UNREACHABLE))
-    return unknown.length ? notChecked(unknown.map(r => r.target.spec)) : null
+    const unknown = results.filter(({ result }) => guardIncomplete(result) || !isDatabaseLoaded())
+    const why = !isDatabaseLoaded() ? 'its list of known malware is missing. Reinstall depguard' : undefined
+    return unknown.length ? notChecked(unknown.map(r => r.target.spec), why) : null
   }
   return JSON.stringify({
     hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: v.decision, permissionDecisionReason: v.reason },

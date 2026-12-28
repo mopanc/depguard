@@ -149,7 +149,7 @@ describe('auditTransitive', () => {
     const fetcher = (() => Promise.resolve({ ok: false, status: 404 } as Response)) as FetchFn
     const result = await auditTransitive('nonexistent', { fetcher })
     assert.strictEqual(result.rootVersion, 'unknown')
-    assert.ok(result.warnings.some(w => w.includes('Could not fetch root')))
+    assert.ok(result.warnings.some(w => w.includes('no public package called')))
   })
 
   it('handles diamond dependency (A->B, A->C, B->D, C->D)', async () => {

@@ -6,7 +6,7 @@ import { analyzeCode } from './code-analysis.js'
 import { satisfiesRange } from './semver.js'
 import { analyzeMaintainers } from './maintainer-analysis.js'
 import { analyzePublicationTimeline } from './publication-analysis.js'
-import { disputedAdvisoryReason } from './advisory-db.js'
+import { disputedAdvisoryReason, isDatabaseLoaded, DATABASE_MISSING } from './advisory-db.js'
 
 const INSTALL_SCRIPT_NAMES = ['preinstall', 'install', 'postinstall']
 
@@ -101,6 +101,8 @@ export function mergeAdvisories(
 export const PACKAGE_UNAVAILABLE_WARNING = 'Could not fetch package data from npm registry'
 /** Warning emitted when the weekly download count is unknown (weeklyDownloads is then 0) */
 export const DOWNLOADS_UNAVAILABLE_WARNING = 'Could not fetch download counts'
+/** Warning emitted when npm has no package with this name */
+export const PACKAGE_NOT_FOUND_WARNING = 'npm has no public package with this name'
 /** Warning emitted when no source of known vulnerabilities answered (vulnerabilities is then empty) */
 export const ADVISORIES_UNAVAILABLE_WARNING = 'Known vulnerabilities could not be checked: npm and GitHub did not answer. This is not a clean result'
 
@@ -121,7 +123,8 @@ export async function audit(
 
   if (!pkg) {
     // A private package (404) has nothing to look up; anything else was simply not checked.
-    const unchecked = (await packageExists(name, fetcher)) !== false
+    const missing = (await packageExists(name, fetcher)) === false
+    const unchecked = !missing || !isDatabaseLoaded()
     return {
       ...(unchecked ? { unchecked } : {}),
       name,
@@ -138,7 +141,7 @@ export async function audit(
       scriptAnalysis: { suspicious: false, risks: [] },
       fixSuggestions: [],
       licenseCompatibility: checkLicenseCompatibility(null, targetLicense),
-      warnings: [PACKAGE_UNAVAILABLE_WARNING],
+      warnings: [PACKAGE_UNAVAILABLE_WARNING, ...(missing ? [PACKAGE_NOT_FOUND_WARNING] : []), ...(isDatabaseLoaded() ? [] : [DATABASE_MISSING])],
     }
   }
 
@@ -162,8 +165,10 @@ export async function audit(
   ])
 
   // Both sources carry the same reviewed advisories, so one answer is enough.
-  const unchecked = npmAnswer === null && ghAnswer === null
-  if (unchecked) warnings.push(ADVISORIES_UNAVAILABLE_WARNING)
+  const noAnswer = npmAnswer === null && ghAnswer === null
+  const unchecked = noAnswer || !isDatabaseLoaded()
+  if (noAnswer) warnings.push(ADVISORIES_UNAVAILABLE_WARNING)
+  if (!isDatabaseLoaded()) warnings.push(DATABASE_MISSING)
   const npmAdvisories = npmAnswer ?? []
   const ghAdvisories = ghAnswer ?? []
 

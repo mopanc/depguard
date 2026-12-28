@@ -5,7 +5,7 @@ import { audit } from './audit.js'
 import { findLockfile, getInstalledPackages, getDependencyParents, isEmptyNpmLock } from './lockfile.js'
 import type { InstalledPackage } from './lockfile.js'
 import { fetchBulkAdvisories } from './registry.js'
-import { disputedAdvisoryReason } from './advisory-db.js'
+import { disputedAdvisoryReason, isDatabaseLoaded } from './advisory-db.js'
 
 /** Options for bulk audit */
 export interface BulkAuditOptions {
@@ -57,6 +57,8 @@ export interface BulkAuditReport {
   packageManagerAudit?: AuditReport
   /** Packages whose known vulnerabilities could not be looked up: unknown, and not counted as clean. */
   unchecked?: string[]
+  /** The lock file exists but no package could be read from it, so transitive dependencies were not checked. */
+  unreadableLockfile?: string
   warnings?: string[]
 }
 
@@ -123,7 +125,8 @@ export async function auditBulk(
 }
 
 function uncheckedWarning(names: string[]): string {
-  return `Known vulnerabilities could not be checked for ${names.length} package(s), because npm did not answer: ` +
+  const why = isDatabaseLoaded() ? 'because npm did not answer' : 'because depguard\'s list of known malware could not be loaded or npm did not answer'
+  return `Known vulnerabilities could not be checked for ${names.length} package(s), ${why}: ` +
     `${names.slice(0, 5).join(', ')}${names.length > 5 ? ', ...' : ''}. This audit is incomplete, not clean: run it again.`
 }
 
@@ -209,7 +212,7 @@ export async function auditProject(
     }
     const directOnly = await auditBulk(directPackages, bulkOptions)
     const all = [...warnings, ...(directOnly.warnings ?? [])]
-    return { ...directOnly, packageManagerAudit, ...(all.length > 0 ? { warnings: all } : {}) }
+    return { ...directOnly, packageManagerAudit, ...(lockfile && !nothingToAudit ? { unreadableLockfile: lockfile } : {}), ...(all.length > 0 ? { warnings: all } : {}) }
   }
 
   const directVersions = new Map<string, string>()

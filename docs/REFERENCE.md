@@ -138,6 +138,16 @@ depguard-cli score <package> [--target-license MIT] [--json]
 depguard-cli stats [--json]
 ```
 
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Finished. `audit` and `guard` also report vulnerabilities and warnings with 0, so read the output. |
+| 1, 2 | Something was found, blocked or missing, or the command was used wrongly. `exposure` uses 2 for known malware; `audit-project`, `audit-workspace` and `mcp` use 2 for the most serious findings. |
+| 3 | Incomplete: npm did not answer, a file could not be read, or the malware list is missing. Not a clean result. |
+
+When something serious is found and something else could not be checked, the code of the finding wins.
+
 ### Is the project set up to resist an attack? (`check`)
 
 `depguard-cli check [path]` reads the project's own files and says, as facts, each with the one line that fixes it. No network, and nothing is changed.

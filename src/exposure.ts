@@ -21,8 +21,8 @@ import { readdirSync, readFileSync, existsSync, realpathSync, statSync } from 'n
 import { join, resolve, dirname } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
-import { parseLockfilePackages, LOCKFILE_NAMES } from './lockfile.js'
-import { getCompromisedIncidents, getDBVersion, getDBSize } from './advisory-db.js'
+import { readLockfilePackages, LOCKFILE_NAMES } from './lockfile.js'
+import { getCompromisedIncidents, getDBVersion, getDBSize, isDatabaseLoaded, DATABASE_MISSING } from './advisory-db.js'
 import type { Incident } from './advisory-db.js'
 import { analyzeReach } from './reach.js'
 import type { PackageReach } from './reach.js'
@@ -77,6 +77,10 @@ export interface ExposureReport {
     unreadableDirs: number
   }
   exposed: boolean
+  /** Why the answer is not complete, one line each. Present only when something that should be checked was not. */
+  incomplete?: string[]
+  /** Lock files that could not be read: damaged, or not readable by this user. */
+  unreadableLockfiles?: string[]
   findings: ExposureFinding[]
   nextSteps: string[]
   note: string
@@ -134,11 +138,15 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
 
   const stats = { lockfiles: 0, globalPackages: 0, cacheEntries: 0, packagesChecked: 0, unreadableDirs: 0 }
 
+  const unreadableLockfiles: string[] = []
+
   // 1. Lock files
   for (const lockPath of findLockfiles(roots, maxDepth, stats)) {
+    const packages = readLockfilePackages(lockPath)
+    if (packages === null) { unreadableLockfiles.push(lockPath); continue }
     stats.lockfiles++
     const projectDir = dirname(lockPath)
-    for (const pkg of parseLockfilePackages(lockPath)) {
+    for (const pkg of packages) {
       record(pkg.name, pkg.version, {
         kind: 'lockfile',
         path: lockPath,
@@ -198,6 +206,10 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
   const shipped = findings.some(f => f.locations.some(l => l.runsIn?.some(x => x.context === 'browser')))
 
   const dbVersion = getDBVersion()
+  const incomplete = [
+    ...(isDatabaseLoaded() ? [] : [DATABASE_MISSING]),
+    ...(unreadableLockfiles.length ? [`${unreadableLockfiles.length} lock file${unreadableLockfiles.length === 1 ? '' : 's'} could not be read, so the packages listed there were not checked`] : []),
+  ]
   return {
     scannedAt: new Date().toISOString(),
     dbVersion,
@@ -205,11 +217,13 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
     roots,
     stats,
     exposed: findings.length > 0,
+    ...(incomplete.length ? { incomplete } : {}),
+    ...(unreadableLockfiles.length ? { unreadableLockfiles } : {}),
     findings,
     nextSteps: findings.length > 0 ? remediationSteps(findings, rotationSteps(accountCredentials(options.home ?? homedir()), secrets, options.secretNames !== false), shipped) : [],
     note:
       `Matches exact installed versions against ${getDBSize()} known-malicious npm packages ` +
-      `(advisory DB ${dbVersion}). A clean result means no KNOWN malicious version was found; ` +
+      `(advisory DB ${dbVersion}).${incomplete.length ? ' This scan is incomplete, not clean: see `incomplete`.' : ''} A clean result means no KNOWN malicious version was found; ` +
       'it cannot detect malware that has not been reported yet. Yarn PnP zip caches are not scanned.',
   }
 }

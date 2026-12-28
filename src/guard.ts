@@ -9,9 +9,9 @@
 
 import type { GuardResult, GuardOptions, VerifyResult, VerifyOptions, NpmPackageData } from './types.js'
 import { fetchPackage, packageExists } from './registry.js'
-import { audit, DOWNLOADS_UNAVAILABLE_WARNING } from './audit.js'
+import { audit, ADVISORIES_UNAVAILABLE_WARNING, DOWNLOADS_UNAVAILABLE_WARNING, PACKAGE_UNAVAILABLE_WARNING } from './audit.js'
 import { score } from './scorer.js'
-import { getCompromisedIncidents, getIncidents, isSecurityPlaceholder } from './advisory-db.js'
+import { getCompromisedIncidents, getIncidents, isSecurityPlaceholder, DATABASE_MISSING } from './advisory-db.js'
 import { releaseSignals } from './release-signals.js'
 import { releaseAge, resolveMinAgeHours, isExcludedFromMinAge, formatAge, formatWait } from './release-age.js'
 import type { ReleaseAge } from './release-age.js'
@@ -204,6 +204,11 @@ export const REMOVED_MALWARE = 'Package no longer exists on npm, and versions of
 export const NOT_CHECKED = 'Known vulnerabilities could not be checked, because npm did not answer. Nothing is known to be wrong, but nothing was checked either'
 /** npm did not answer at all. */
 export const REGISTRY_UNREACHABLE = 'Could not reach the npm registry, so nothing was checked'
+
+/** True when the answer is missing something, whatever else was found. */
+export function guardIncomplete(result: Pick<GuardResult, 'reasons'>): boolean {
+  return result.reasons.some(r => r === NOT_CHECKED || r === REGISTRY_UNREACHABLE || r === DATABASE_MISSING)
+}
 
 const NEW_NAME_DAYS = 90
 const FEW_DOWNLOADS = 500
@@ -415,7 +420,8 @@ export async function guard(
     const lesser = auditReport.vulnerabilities.total - auditReport.vulnerabilities.critical - auditReport.vulnerabilities.high
     if (lesser > 0) reasons.push(`${lesser} less severe ${plural(lesser)}`)
     if (auditReport.unchecked) {
-      reasons.push(NOT_CHECKED)
+      if (auditReport.warnings.includes(DATABASE_MISSING)) reasons.push(DATABASE_MISSING)
+      if (auditReport.warnings.some(w => w === ADVISORIES_UNAVAILABLE_WARNING || w === PACKAGE_UNAVAILABLE_WARNING)) reasons.push(NOT_CHECKED)
       decision = 'warn'
     }
     // Worth knowing, but not a security problem: it never changes the decision

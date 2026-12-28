@@ -1,6 +1,7 @@
 import type { AdvisorOptions, Recommendation } from './types.js'
 import { search } from './search.js'
 import { score } from './scorer.js'
+import { SEARCH_UNAVAILABLE } from './registry.js'
 import { findNativeAlternative } from './native-alternatives.js'
 
 /**
@@ -48,7 +49,22 @@ export async function shouldUse(
     }
   }
 
-  const results = await search(intent, { limit, fetcher })
+  const results = await search(intent, { limit, fetcher }).catch(() => null)
+
+  // Not the same as finding nothing: that would send people off to write what already exists
+  if (results === null) {
+    return {
+      intent,
+      action: 'caution',
+      package: null,
+      score: null,
+      nativeAlternative: null,
+      alternatives: [],
+      reasoning: SEARCH_UNAVAILABLE,
+      warnings: [SEARCH_UNAVAILABLE],
+      unchecked: true,
+    }
+  }
 
   if (results.length === 0) {
     return {
@@ -72,11 +88,25 @@ export async function shouldUse(
   )
 
   // Sort by score descending
-  scored.sort((a, b) => b.score - a.score)
+  scored.sort((a, b) => (b.score ?? -1) - (a.score ?? -1))
 
   const best = scored[0]
   const alternatives = scored.slice(1).map(s => ({ name: s.name, score: s.score }))
   const allWarnings = scored.flatMap(s => s.warnings)
+
+  if (best.score === null) {
+    return {
+      intent,
+      action: 'caution',
+      package: best.name,
+      score: null,
+      nativeAlternative: null,
+      alternatives,
+      reasoning: `"${best.name}" is the closest match, but it could not be checked. Try again later, or check it with guard before installing`,
+      warnings: [...new Set(allWarnings)],
+      unchecked: true,
+    }
+  }
 
   const action = decideAction(best.score, threshold)
   const reasoning = buildReasoning(action, best.name, best.score, threshold)

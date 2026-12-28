@@ -154,14 +154,17 @@ export interface LicenseCompatibility {
 /** Score breakdown */
 export interface ScoreResult {
   name: string
-  total: number
+  /** 0-100, or null when the package could not be checked. */
+  total: number | null
   breakdown: {
-    security: number
-    maintenance: number
-    popularity: number
-    license: number
-    dependencies: number
+    security: number | null
+    maintenance: number | null
+    popularity: number | null
+    license: number | null
+    dependencies: number | null
   }
+  /** True when the package could not be checked, so there is no score. */
+  unchecked?: true
   warnings: string[]
 }
 
@@ -206,9 +209,11 @@ export interface Recommendation {
   package: string | null
   score: number | null
   nativeAlternative: NativeAlternativeInfo | null
-  alternatives: Array<{ name: string; score: number }>
+  alternatives: Array<{ name: string; score: number | null }>
   reasoning: string
   warnings: string[]
+  /** True when npm did not answer, so this is not a recommendation. */
+  unchecked?: true
 }
 
 /** Advisor options */
@@ -423,6 +428,8 @@ export interface TransitiveAuditResult {
   }
   /** Packages whose known vulnerabilities could not be looked up. They are not clean, just unknown. */
   unchecked?: string[]
+  /** npm has no public package with this name. */
+  notFound?: true
   warnings: string[]
 }
 

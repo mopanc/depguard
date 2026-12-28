@@ -1,5 +1,5 @@
 import type { AuditReport, FetchFn, ScoreResult, ScoreWeights } from './types.js'
-import { audit, DOWNLOADS_UNAVAILABLE_WARNING } from './audit.js'
+import { audit, DOWNLOADS_UNAVAILABLE_WARNING, PACKAGE_UNAVAILABLE_WARNING } from './audit.js'
 import { isVersionCompromised } from './advisory-db.js'
 
 const DEFAULT_WEIGHTS: ScoreWeights = {
@@ -13,6 +13,9 @@ const DEFAULT_WEIGHTS: ScoreWeights = {
 /**
  * Score a package from 0-100 based on security, maintenance, popularity,
  * license compatibility, and dependency health.
+ *
+ * `total` is null when the security of the package could not be checked: a number
+ * would look like a judgement nobody made.
  */
 export async function score(
   name: string,
@@ -59,6 +62,10 @@ export async function score(
     return { name, total: 0, breakdown, warnings: report.warnings }
   }
 
+  if (notScorable(report)) {
+    return { name, total: null, breakdown: { security: null, maintenance: null, popularity: null, license: null, dependencies: null }, unchecked: true, warnings: report.warnings }
+  }
+
   // Hard ceiling: packages with critical/high security scores cannot score above thresholds
   if (breakdown.security <= 15) total = Math.min(total, 30)  // Critical vulns → max 30
   else if (breakdown.security <= 40) total = Math.min(total, 50)  // High vulns → max 50
@@ -71,6 +78,11 @@ export async function score(
   }
 }
 
+/** Nothing was read about the package, or its known vulnerabilities could not be looked up. */
+function notScorable(report: AuditReport): boolean {
+  return report.unchecked === true || report.warnings.includes(PACKAGE_UNAVAILABLE_WARNING)
+}
+
 /** An unknown download count is left out of the score instead of being read as zero users. */
 function knownWeights(report: AuditReport, weights: ScoreWeights): ScoreWeights {
   return report.warnings.includes(DOWNLOADS_UNAVAILABLE_WARNING) ? { ...weights, popularity: 0 } : weights
@@ -79,8 +91,10 @@ function knownWeights(report: AuditReport, weights: ScoreWeights): ScoreWeights 
 /**
  * Compute a score from an existing AuditReport without fetching again.
  * Used by bulk/project audit to include scores in condensed output.
+ * Null when the package could not be checked.
  */
-export function scoreFromReport(report: AuditReport): number {
+export function scoreFromReport(report: AuditReport): number | null {
+  if (!isVersionCompromised(report.name, report.version) && notScorable(report)) return null
   const weights = knownWeights(report, DEFAULT_WEIGHTS)
   const breakdown = {
     security: computeSecurityScore(report),

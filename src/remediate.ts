@@ -56,6 +56,8 @@ export interface RemediateReport {
    * but with no actionable direct-dep target.
    */
   unattributed: TransitiveVulnerability[]
+  /** True when part of the project could not be checked: no remediation does not mean nothing to fix. */
+  incomplete?: true
   warnings: string[]
 }
 
@@ -190,6 +192,7 @@ export async function remediate(
     totalVulnerableTransitives: audit.transitiveSummary?.vulnerable ?? 0,
     remediations,
     unattributed,
+    ...(audit.unchecked || audit.unreadableLockfile ? { incomplete: true as const } : {}),
     warnings: audit.warnings ?? [],
   }
 }

@@ -6,7 +6,7 @@ import { audit } from './audit.js'
 import { search } from './search.js'
 import { score } from './scorer.js'
 import { shouldUse } from './advisor.js'
-import { guard } from './guard.js'
+import { guard, guardIncomplete } from './guard.js'
 import { parseMinAge } from './release-age.js'
 import { sweep } from './sweep.js'
 import { auditTransitive } from './transitive.js'
@@ -29,7 +29,7 @@ import { auditProject } from './bulk.js'
 import { auditToSarif, auditProjectToSarif, workspaceToSarif } from './sarif.js'
 import type { SarifLog } from './sarif.js'
 import { loadStats, recordCall } from './stats.js'
-import { initAdvisoryUpdates } from './advisory-db.js'
+import { initAdvisoryUpdates, isDatabaseLoaded } from './advisory-db.js'
 import { existsSync, writeFileSync } from 'node:fs'
 
 const { values, positionals } = parseArgs({
@@ -129,6 +129,11 @@ Common options
   --format sarif               SARIF 2.1.0 (audit, audit-project, audit-workspace)
   --target-license <id>        Your project's license (default MIT)
   -h, --help    -v, --version
+
+Exit codes
+  0  finished (audit and guard also report warnings with 0: read the output)
+  1, 2  something was found, blocked or missing, or the command was used wrongly
+  3  incomplete: something could not be checked, so it is not a clean result
 `
 
 if (values.help || command === 'help') {
@@ -203,8 +208,16 @@ function printWorkspaceAudit(result: WorkspaceAuditResult): void {
   console.log(`  Surfaces checked: ${result.surfacesChecked.length}${result.surfacesChecked.length > 0 ? ` (${result.surfacesChecked.join(', ')})` : ''}`)
   console.log('')
 
+  if (result.unread) {
+    console.log('  INCOMPLETE  These files could not be read, so they were not checked. Open them in a plain text editor before you open the repo:')
+    for (const file of result.unread) console.log(`    - ${file}`)
+    console.log('')
+  }
+
   if (result.findings.length === 0) {
-    if (result.surfacesChecked.length === 0) {
+    if (result.unread) {
+      // Said above: nothing here may read as clean.
+    } else if (result.surfacesChecked.length === 0) {
       console.log('  No auto-execution surfaces present in this repo.')
     } else {
       console.log('  Nothing found that runs by itself, and no hidden text. Instructions you can read are not judged: read them.')
@@ -250,6 +263,15 @@ function printMcpAudit(r: McpAuditReport): void {
   const label: Record<McpSeverity, string> = { high: paint('1;31', 'HIGH  '), medium: paint('1;33', 'MEDIUM'), info: paint('2', 'INFO  ') }
 
   console.log('depguard mcp audit')
+  const incomplete = () => {
+    console.log(`  ${paint('1;33', 'INCOMPLETE')}  This is not a clean result:`)
+    for (const reason of r.incomplete ?? []) console.log(`    - ${reason}`)
+  }
+  if (r.servers.length === 0 && r.incomplete) {
+    incomplete()
+    console.log('')
+    return
+  }
   if (r.servers.length === 0) {
     console.log('  No MCP servers configured for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf or Gemini CLI were found.')
     console.log('  Project configs (.mcp.json, .cursor/mcp.json, .vscode/mcp.json) are read from the current folder: run it inside a project, or pass project folders.')
@@ -260,7 +282,7 @@ function printMcpAudit(r: McpAuditReport): void {
   console.log('')
   for (const s of r.servers) {
     const what = s.package ? `npm ${s.package.name}${s.package.pinned ? '@' + s.package.requested : ''}` : s.url ? s.url.replace(/\?.*$/, '') : s.command ?? s.transport
-    const status = s.findings.some(f => f.severity !== 'info') ? '' : paint('1;32', '  OK')
+    const status = s.findings.some(f => f.severity !== 'info') ? '' : s.unchecked || !isDatabaseLoaded() ? paint('1;33', '  NOT CHECKED') : paint('1;32', '  OK')
     console.log(`  ${s.name}  (${s.client}, ${what})${status}`)
     for (const f of s.findings) {
       console.log(`    ${label[f.severity]}  ${f.title}`)
@@ -272,7 +294,8 @@ function printMcpAudit(r: McpAuditReport): void {
     console.log('')
   }
   const { servers, high, medium } = r.summary
-  if (high + medium === 0) console.log(`  ${paint('1;32', 'CLEAN')}  ${servers} MCP server${servers === 1 ? '' : 's'} checked, nothing to fix.`)
+  if (r.incomplete) incomplete()
+  if (high + medium === 0 && !r.incomplete) console.log(`  ${paint('1;32', 'CLEAN')}  ${servers} MCP server${servers === 1 ? '' : 's'} checked, nothing to fix.`)
   else console.log(`  ${servers} MCP server${servers === 1 ? '' : 's'} checked: ${high} high, ${medium} medium. Each one above says what to change.`)
   console.log('  Nothing was changed. "Malicious" is only said for versions listed in an advisory.')
   console.log('')
@@ -292,6 +315,24 @@ function printExposure(r: ExposureReport, wholeMachine = true): void {
   console.log(`  Under:       ${r.roots.join(', ')}`)
   console.log(`  Advisory DB: ${r.dbVersion} (${n(r.dbSize)} known-malicious packages)`)
   console.log('')
+
+  const yellow = (t: string) => (tty ? `\x1b[1;33m${t}\x1b[0m` : t)
+  const printIncomplete = () => {
+    for (const reason of r.incomplete ?? []) console.log(`         - ${reason}`)
+    for (const file of (r.unreadableLockfiles ?? []).slice(0, 10)) console.log(`             ${file}`)
+    if ((r.unreadableLockfiles?.length ?? 0) > 10) console.log('             ... use --json for all of them')
+    console.log('')
+  }
+
+  if (!r.exposed && r.incomplete) {
+    console.log(`  ${yellow('INCOMPLETE')}  This is not a clean result: part of it could not be checked.`)
+    printIncomplete()
+    if (r.dbSize > 0 && stats.packagesChecked > 0) {
+      console.log(`  None of the ${n(stats.packagesChecked)} package versions that could be read matches a known-malicious one.`)
+      console.log('')
+    }
+    return
+  }
 
   if (!r.exposed && stats.packagesChecked === 0) {
     console.log('  NOTHING TO CHECK  No lock files, global packages or npm cache were found here, so there is no answer yet.')
@@ -327,6 +368,10 @@ function printExposure(r: ExposureReport, wholeMachine = true): void {
       if (l.runsIn?.length === 0) console.log('        no import path found; a framework or a plugin may still load it')
     }
     console.log('')
+  }
+  if (r.incomplete) {
+    console.log('  Not everything could be checked:')
+    printIncomplete()
   }
   console.log('  What to do now:')
   r.nextSteps.forEach((step, i) => console.log(`    ${i + 1}. ${step}`))
@@ -383,6 +428,10 @@ async function main() {
       } else {
         output(report, json)
       }
+      if (report.unchecked) {
+        process.stderr.write(`depguard: ${report.name} could not be fully checked, so no findings here does not mean clean.\n`)
+        process.exit(3)
+      }
       break
     }
 
@@ -392,10 +441,14 @@ async function main() {
         console.error('Usage: depguard-cli search <keywords...>')
         process.exit(1)
       }
-      const results = await search(keywords, { limit })
+      const results = await search(keywords, { limit }).catch((err: Error) => {
+        console.error(err.message)
+        process.exit(3)
+      })
       if (json) {
         output(results, true)
       } else {
+        if (results.length === 0) console.log('No packages found.')
         for (const entry of results) {
           console.log(`  ${String(entry.score).padStart(3)}/100  ${entry.name}@${entry.version}`)
           if (entry.description) console.log(`         ${entry.description}`)
@@ -412,7 +465,10 @@ async function main() {
         process.exit(1)
       }
       const result = await score(name, { targetLicense })
-      output(result, json)
+      if (json) output(result, true)
+      else if (result.total === null) console.log(`No score for ${name}: it could not be checked.\n${result.warnings.map(w => `  - ${w}`).join('\n')}`)
+      else output(result, false)
+      if (result.total === null) process.exit(3)
       break
     }
 
@@ -424,6 +480,7 @@ async function main() {
       }
       const rec = await shouldUse(intent, { threshold, targetLicense, limit: 5 })
       output(rec, json)
+      if (rec.unchecked) process.exit(3)
       break
     }
 
@@ -461,6 +518,7 @@ async function main() {
         console.log()
       }
       if (result.decision === 'block') process.exit(1)
+      if (guardIncomplete(result)) process.exit(3)
       break
     }
 
@@ -521,6 +579,10 @@ async function main() {
           for (const pkg of v.byPackage) {
             console.log(`    - ${pkg.name} (depth ${pkg.depth}): ${pkg.total} vulns${pkg.critical > 0 ? ' [CRITICAL]' : ''}`)
           }
+        } else if (result.notFound) {
+          console.log('\n  NOT FOUND  There is nothing to check under this name. Use the name only, without a version.')
+        } else if (result.unchecked) {
+          console.log(`\n  INCOMPLETE  ${result.unchecked.length} package(s) could not be checked. This is not a clean result.`)
         } else {
           console.log(`\n  No vulnerabilities found in dependency tree`)
         }
@@ -530,6 +592,8 @@ async function main() {
         }
         console.log()
       }
+      if (result.notFound) process.exit(1)
+      if (result.unchecked) process.exit(3)
       break
     }
 
@@ -575,6 +639,10 @@ async function main() {
       } else {
         process.stdout.write(serialized + '\n')
       }
+      if (bom.metadata?.properties?.some(p => p.name === 'depguard:vulnerabilitiesNotChecked')) {
+        process.stderr.write('depguard: the vulnerability part of this SBOM is incomplete. See depguard:vulnerabilitiesNotChecked in its metadata.\n')
+        process.exitCode = 3
+      }
       break
     }
 
@@ -595,6 +663,7 @@ async function main() {
         const sev = report.summary
         console.log('')
         console.log(`Project: ${pkgPath}`)
+        if (report.incomplete) console.log('INCOMPLETE: part of the project could not be checked. See the warnings below.')
         console.log(`Total remediations: ${report.totalRemediations}`)
         console.log(`Vulnerable transitives: ${report.totalVulnerableTransitives}`)
         console.log(`Severity: ${sev.critical} critical, ${sev.high} high, ${sev.moderate} moderate, ${sev.low} low`)
@@ -616,6 +685,7 @@ async function main() {
           for (const w of report.warnings) console.log(`  - ${w}`)
         }
       }
+      if (report.incomplete) process.exit(3)
       break
     }
 
@@ -636,11 +706,12 @@ async function main() {
         output(report, json)
       }
       if (report.unchecked) process.stderr.write(`depguard: this audit is incomplete. Known vulnerabilities could not be checked for ${report.unchecked.length} package(s).\n`)
+      if (report.unreadableLockfile) process.stderr.write(`depguard: this audit is incomplete. ${report.unreadableLockfile} could not be read, so transitive dependencies were not checked.\n`)
       // Exit code matches severity so CI fails on high/critical findings.
       if (report.summary.critical > 0 || report.summary.high > 0) process.exit(2)
       if (report.summary.moderate > 0 || report.summary.low > 0) process.exit(1)
       // Nothing found, but not everything was checked: a green build would be a false promise.
-      if (report.unchecked) process.exit(3)
+      if (report.unchecked || report.unreadableLockfile) process.exit(3)
       break
     }
 
@@ -687,6 +758,7 @@ async function main() {
       }
       if (result.summary.high > 0) process.exit(2)
       if (result.summary.warn > 0) process.exit(1)
+      if (result.unread) process.exit(3)
       break
     }
 
@@ -708,6 +780,7 @@ async function main() {
       if (json) output(report, true)
       else printExposure(report, roots.length === 0 && !values['skip-global'] && !values['skip-cache'])
       if (report.exposed) process.exit(2)
+      if (report.incomplete) process.exit(3)
       break
     }
 
@@ -719,6 +792,7 @@ async function main() {
       if (json) output(report, true)
       else printMcpAudit(report)
       if (report.summary.high > 0) process.exit(2)
+      if (report.incomplete) process.exit(3)
       break
     }
 
