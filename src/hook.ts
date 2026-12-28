@@ -344,7 +344,7 @@ export async function runHook(payload: unknown, options: HookOptions = {}): Prom
   const base = typeof p.cwd === 'string' ? p.cwd : process.cwd()
   // Gemini CLI names the folder of the command apart from the folder of the session
   const cwd = agent === 'gemini' && typeof p.tool_input.dir_path === 'string' ? resolve(base, p.tool_input.dir_path) : base
-  const out = await checkCommand(command, cwd, { ...options, approved: agent === 'claude' ? new Set() : approvedIn(command) })
+  const out = await checkCommand(command, cwd, { ...options, agent })
   return out === null ? null : answerFor(agent, out)
 }
 
@@ -353,8 +353,20 @@ export interface HookOptions { fetcher?: FetchFn; budgetMs?: number; tree?: Tree
 /** Codex and Gemini CLI cannot ask the user. After the user agrees, the agent repeats the command with this in front. */
 const APPROVE = 'DEPGUARD_APPROVED'
 
-function approvedIn(command: string): Set<string> {
-  return new Set([...command.matchAll(new RegExp(`(?:^|[\\s;&|(])${APPROVE}=["']?([^\\s;&|"']+)`, 'g'))].flatMap(m => m[1].split(',')))
+/**
+ * Packages approved for every command that installs them. The approval has to be set for the
+ * install itself, in front of it or with `export` before it, in the line the agent typed.
+ * The same words in an echo, a comment or a script of the repository approve nothing.
+ */
+function approvedIn(commands: RunCommand[]): Set<string> {
+  const approved = new Set<string>()
+  const refused = new Set<string>()
+  for (const c of commands) {
+    const last = (c.env ?? []).filter(w => w.startsWith(`${APPROVE}=`)).at(-1)
+    const names = new Set(last?.slice(APPROVE.length + 1).split(','))
+    for (const { spec } of installsOf([c.words])) (names.has(spec) ? approved : refused).add(spec)
+  }
+  return new Set([...approved].filter(spec => !refused.has(spec)))
 }
 
 /**
@@ -373,9 +385,11 @@ function answerFor(agent: Agent, json: string): string {
   return agent === 'gemini' ? JSON.stringify({ decision: 'deny', reason }) : decisionJson('deny', reason)
 }
 
-async function checkCommand(command: string, cwd: string, options: HookOptions & { approved: Set<string> }): Promise<string | null> {
+async function checkCommand(command: string, cwd: string, options: HookOptions): Promise<string | null> {
   const commands = commandsRun(command, cwd, managerCommand)
   const targets = installsOf(commands.filter(c => !c.project).map(c => c.words))
+  // Claude Code asks the user itself, so there nothing is approved by text
+  const approved = options.agent === 'claude' ? new Set<string>() : approvedIn(commands.filter(c => !c.project))
   // `npm run build` and `make` run all day: what they install is compared with known malware
   // only, so that the same question does not come back every time.
   const daily = new Map<string, InstallTarget[]>()
@@ -447,7 +461,7 @@ async function checkCommand(command: string, cwd: string, options: HookOptions &
   if (!results) return notChecked(targets.map(t => t.spec))
 
   // Known malware is refused above and in verdictFor whatever was approved
-  const v = verdictFor(results.filter(({ target, result }) => !options.approved.has(target.spec) || result.reasons.some(x => x.startsWith('KNOWN COMPROMISED'))))
+  const v = verdictFor(results.filter(({ target, result }) => !approved.has(target.spec) || result.reasons.some(x => x.startsWith('KNOWN COMPROMISED'))))
   if (!v.decision) {
     const unknown = results.filter(({ result }) => guardIncomplete(result) || !isDatabaseLoaded())
     const why = !isDatabaseLoaded() ? 'its list of known malware is missing. Reinstall depguard' : undefined

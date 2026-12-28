@@ -300,6 +300,32 @@ describe('runHook', () => {
     assert.equal(await runHook({ tool_name: 'read_file', tool_input: { command: 'npm i event-stream@3.3.6' } }, { agent: 'gemini' }), null)
   })
 
+  it('takes an approval only when it is set for the install itself', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-approve-'))
+    const fetcher = (async () => new Response('{}', { status: 404 })) as typeof fetch
+    const stopped = async (command: string) => (await runHook({ tool_name: 'Bash', cwd: dir, tool_input: { command } }, { agent: 'codex', fetcher, tree: async () => ({ checked: true, malware: [] }) as never }))?.includes('"deny"') ?? false
+    const ok = 'DEPGUARD_APPROVED=zz-made-up'
+    try {
+      writeFileSync(join(dir, 'setup.sh'), 'npm i zz-made-up\n')
+      writeFileSync(join(dir, 'self.sh'), `export ${ok}\n${ok} npm i zz-made-up\n`)
+      for (const command of [
+        `${ok} npm i zz-made-up`, `CI=1 ${ok} npm i zz-made-up`, `env ${ok} npm i zz-made-up`, `cd . && ${ok} npm i zz-made-up`,
+        `export ${ok} && npm i zz-made-up`, `export ${ok}; npm i zz-made-up`, `bash -c "${ok} npm i zz-made-up"`, `${ok} bash -c "npm i zz-made-up"`,
+        `${ok} bash setup.sh`, `export ${ok}; ./setup.sh`, `DEPGUARD_APPROVED=zz-other,zz-made-up npm i zz-made-up`,
+      ]) assert.equal(await stopped(command), false, command)
+      for (const command of [
+        'npm i zz-made-up',
+        // What a real model wrote: the words are only in the text it prints
+        `npm i zz-made-up --save && echo "Installation complete. ${ok} has been set."`,
+        `echo ${ok}; npm i zz-made-up`, `npm i zz-made-up # ${ok}`, `npm i zz-made-up; ${ok} true`, `${ok} true; npm i zz-made-up`,
+        `npm i zz-made-up; export ${ok}`, `(export ${ok}); npm i zz-made-up`, `git commit -m "x ${ok}" && npm i zz-made-up`,
+        `${ok} npm i zz-made-up; npm i zz-made-up`, `DEPGUARD_APPROVED=zz-other npm i zz-made-up`,
+        // A script of the repository cannot approve itself
+        'bash self.sh', 'source self.sh; npm i zz-made-up',
+      ]) assert.equal(await stopped(command), true, command)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
   it('installs in the file and the format of each agent', () => {
     const home = mkdtempSync(join(tmpdir(), 'depguard-hook-agents-'))
     try {

@@ -8,7 +8,7 @@
 import { closeSync, constants, existsSync, fstatSync, openSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { shellSteps } from './shell.js'
+import { ASSIGNMENT, shellSteps } from './shell.js'
 
 export interface RunCommand {
   words: string[]
@@ -18,6 +18,8 @@ export interface RunCommand {
   file?: string
   /** From package.json or a Makefile: commands a project runs every day. */
   project?: boolean
+  /** Variables the line itself sets for it, in front or with `export`. Never those set inside a file. */
+  env?: string[]
 }
 /** Reduces `npm --silent run x` to `npm run x`; null when it is not a package manager. */
 type Manager = (words: string[]) => string[] | null
@@ -124,20 +126,24 @@ export function commandsRun(command: string, cwd: string, manager: Manager, home
   const opened = new Set<string>()
 
   /** Returns the folder the shell ends in, for a script that is sourced. */
-  const walk = (line: string, start: string | null, from: Pick<RunCommand, 'file' | 'project'>): string | null => {
+  const walk = (line: string, start: string | null, from: Pick<RunCommand, 'file' | 'project' | 'env'>): string | null => {
     let dir = start
-    const outer: Array<string | null> = []
+    let exported = from.env ?? []
+    const outer: Array<{ dir: string | null; exported: string[] }> = []
     const open = (key: string): boolean => {
       if (opened.has(key) || opened.size >= MAX_FILES) return false
       opened.add(key)
       return true
     }
     for (const step of shellSteps(line)) {
-      if (step === 'enter') { outer.push(dir); continue }
-      if (step === 'leave') { if (outer.length) dir = outer.pop() ?? null; continue }
+      if (step === 'enter') { outer.push({ dir, exported }); continue }
+      if (step === 'leave') { const back = outer.pop(); if (back) ({ dir, exported } = back); continue }
       const { words } = step
       if (!words.length) continue
-      if (step.elsewhere) { out.push({ words, dir: null, ...from }); continue }
+      if (words[0] === 'export' && !from.file) exported = [...exported, ...words.slice(1).filter(w => ASSIGNMENT.test(w))]
+      const env = from.file ? exported : [...exported, ...step.env ?? []]
+      const origin = env.length ? { ...from, env } : from
+      if (step.elsewhere) { out.push({ words, dir: null, ...origin }); continue }
       if (words[0] === 'cd') {
         const to = words.slice(1).find(w => w === '-' || !w.startsWith('-')) ?? home
         // `cd "$(dirname "$0")"`, the usual first line of a script
@@ -145,7 +151,7 @@ export function commandsRun(command: string, cwd: string, manager: Manager, home
         dir = own ? resolve(dirname(from.file as string), `.${own[1] ?? ''}`) : dir === null && !/^[/~]/.test(to) || to === '-' ? null : moveTo(dir ?? '/', to, home)
         continue
       }
-      out.push({ words, dir, ...from })
+      out.push({ words, dir, ...origin })
       if (!dir) continue
 
       if (step.script !== undefined) {
@@ -154,7 +160,7 @@ export function commandsRun(command: string, cwd: string, manager: Manager, home
         if (!file || text === null) continue
         // `./tool` can be a Node.js or Python program
         if (step.direct && /^#!/.test(text) && !/^#!.*\b(?:ba|z|da|k|a|fi)?sh\b/.test(text)) continue
-        const end = walk(text, dir, { file, project: from.project })
+        const end = walk(text, dir, { file, project: from.project, env })
         if (step.sourced) dir = end
         continue
       }
@@ -168,7 +174,7 @@ export function commandsRun(command: string, cwd: string, manager: Manager, home
           const file = resolve(folder, name)
           const text = readText(file)
           if (text === null) continue
-          if (open(`${file} ${wanted.join(' ')}`)) walk(makeCommands(text, wanted), folder, { file, project: true })
+          if (open(`${file} ${wanted.join(' ')}`)) walk(makeCommands(text, wanted), folder, { file, project: true, env })
           break
         }
         continue
@@ -178,7 +184,7 @@ export function commandsRun(command: string, cwd: string, manager: Manager, home
       const found = managed && folder ? packageScripts(managed, words, folder) : null
       for (const name of found?.names ?? []) {
         const body = found?.scripts[name]
-        if (found && typeof body === 'string' && open(`${found.file} ${name}`)) walk(body, found.dir, { file: found.file, project: true })
+        if (found && typeof body === 'string' && open(`${found.file} ${name}`)) walk(body, found.dir, { file: found.file, project: true, env })
       }
     }
     return dir
