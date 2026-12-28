@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`exposure` reads projects with no lock file** from their `node_modules` folder, and those with Bun's old binary lock file.
 - **The Claude Code hook checks the lock file** when a command installs from it: `npm ci`, `npm install`, `pnpm install`, `yarn`, `bun install`. A known malicious version listed there stops the install. The check uses no network.
 - **`guard`, its MCP tool and the hook check the packages an install would bring**, not only the one it names. npm works out the list in an empty temporary folder, and downloads and runs none of the packages. A known malicious version anywhere in it stops the install, with the name of the package that brings it. When npm cannot work out the list, the answer says it was not checked, and `guard` exits with code 3.
+- **The hook finds installs inside other commands**: `bash -c '...'`, `(...)`, `$(...)`, `if ...; then`, `timeout`, `sudo -E`, `docker exec`, `| sh`, and lines continued with a backslash.
 
 ### Changed
 - `search()` throws when npm does not answer, and `score()` can return `total: null`. Code that uses depguard as a library may need to handle both.

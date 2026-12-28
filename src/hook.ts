@@ -27,6 +27,7 @@ import type { TreeCheck, TreeChecker } from './tree.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
+import { shellSteps } from './shell.js'
 import type { FetchFn, GuardResult } from './types.js'
 
 export interface InstallTarget { spec: string; name: string; version: string | null }
@@ -61,24 +62,6 @@ const VALUE_FLAGS = new Set([
   '--registry', '--prefix', '-w', '--workspace', '--filter', '-F', '--cwd', '-C', '--dir', '--tag', '--cache',
   '--userconfig', '--save-prefix', '--omit', '--include', '--install-strategy', '--network-concurrency',
 ])
-
-/** Split a shell command into words, honouring quotes. Not a full shell parser: enough to find installs. */
-export function shellWords(segment: string): string[] {
-  const words: string[] = []
-  let cur = ''
-  let quote: string | null = null
-  let has = false
-  for (const ch of segment) {
-    if (quote) {
-      if (ch === quote) quote = null
-      else cur += ch
-    } else if (ch === '"' || ch === "'") { quote = ch; has = true }
-    else if (/\s/.test(ch)) { if (cur || has) words.push(cur); cur = ''; has = false }
-    else { cur += ch; has = true }
-  }
-  if (cur || has) words.push(cur)
-  return words
-}
 
 function isRegistrySpec(spec: string): boolean {
   if (!spec || spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('~')) return false
@@ -148,11 +131,14 @@ const FOLDER_FLAG = /^(?:--prefix|--cwd|--dir|-C)(?:=(.+))?$/
 export function lockfilesUsed(command: string, cwd: string, home = homedir()): string[] {
   const out = new Set<string>()
   let dir: string | null = cwd
+  const outer: Array<string | null> = []
   const go = (from: string, to: string): string | null => /[$`*]/.test(to) ? null : resolve(from, to.replace(/^~(?=\/|$)/, home))
-  for (const segment of command.split(/&&|\|\||;|\||\n/)) {
-    const words = shellWords(segment.trim().replace(/^\(\s*/, ''))
-    while (words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]) || ['sudo', 'env', 'time', 'command', 'exec'].includes(words[0]))) words.shift()
-    if (words[0] === 'cd' && dir) { dir = go(dir, words[1] ?? home); continue }
+  for (const step of shellSteps(command)) {
+    if (step === 'enter') { outer.push(dir); continue }
+    if (step === 'leave') { if (outer.length) dir = outer.pop() ?? null; continue }
+    const { words } = step
+    if (step.elsewhere) continue
+    if (words[0] === 'cd') { if (dir) dir = go(dir, words[1] ?? home); continue }
     const managed = managerCommand(words)
     if (!managed || !dir) continue
     const [tool, verb = 'install'] = managed
@@ -194,10 +180,9 @@ function lockedMalware(lockfiles: string[], named: Set<string>): { found: string
 /** The registry packages an (agent-written) shell command would install or run. */
 export function extractInstalls(command: string): InstallTarget[] {
   const out = new Map<string, InstallTarget>()
-  for (const segment of command.split(/&&|\|\||;|\||\n/)) {
-    let words = shellWords(segment.trim())
-    while (words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]) || ['sudo', 'env', 'time', 'command', 'exec'].includes(words[0]))) words = words.slice(1)
-    if (!words.length) continue
+  for (const step of shellSteps(command)) {
+    if (typeof step === 'string' || !step.words.length) continue
+    let { words } = step
     const managed = managerCommand(words)
     if (managed) words = managed
     const tool = words[0].split('/').pop() ?? ''
@@ -211,7 +196,9 @@ export function extractInstalls(command: string): InstallTarget[] {
     if (launch) {
       // `npx tsc` usually runs a binary already installed in the project: only check runs
       // that download (-y/--yes, --package) or name a version.
-      const downloads = words.some(w => w === '-y' || w === '--yes' || w === '-p' || w.startsWith('--package')) || launch.requested !== null || tool === 'bunx' || words[1] === 'dlx'
+      // Only the flags before the name are for npx: in `npx tsc -p .` the -p is for tsc.
+      const own = words.slice(0, words.includes(launch.spec) ? words.indexOf(launch.spec) : undefined)
+      const downloads = own.some(w => w === '-y' || w === '--yes' || w === '-p' || w.startsWith('--package')) || launch.requested !== null || tool === 'bunx' || words[1] === 'dlx'
       if (downloads && isRegistrySpec(launch.spec)) out.set(launch.spec, { spec: launch.spec, name: launch.name, version: launch.requested })
       continue
     }
