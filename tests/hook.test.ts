@@ -387,7 +387,7 @@ describe('hook install, what it tells the user', () => {
 
   it('says Codex is not protected until the hook is trusted', () => {
     const out = install('codex')
-    assert.match(out, /NOT ACTIVE YET.*\/hooks/)
+    assert.match(out, /NOT ACTIVE YET.*\/hooks.*after every depguard update/)
     assert.doesNotMatch(out, /Codex now checks/)
   })
 

@@ -812,8 +812,9 @@ async function main() {
         if (sub === 'install') {
           const r = installHook(path, DEPGUARD_VERSION, agent)
           console.log(`depguard hook installed in ${tildify(r.path)}${r.backup ? ` (backup: ${tildify(r.backup)})` : ''}.`)
-          // Codex ignores a hook until the user trusts it: never say it protects before that
-          if (agent === 'codex') console.log('NOT ACTIVE YET: open Codex, type /hooks and trust the depguard hook. Until then Codex skips it and nothing is checked.')
+          // Codex ignores a hook until the user trusts it: never say it protects before that.
+          // The trust is tied to the command, which has the version in it, so each update asks again.
+          if (agent === 'codex') console.log('NOT ACTIVE YET: open Codex and trust the depguard hook (it asks when it opens, or type /hooks). Until then Codex skips it and nothing is checked, and "codex exec" does not warn you. Do this again after every depguard update.')
           console.log(`${agent === 'codex' ? 'After that, Codex' : `${AGENT_NAMES[agent]} now`} checks every npm, pnpm, yarn and bun install, and npx -y, before it runs.`)
           if (agent === 'claude') console.log('It stays silent unless a package is malicious (blocked) or risky (you are asked). Restart Claude Code to load it.')
           else console.log(`It stays silent unless a package is malicious (blocked) or risky (stopped, and ${AGENT_NAMES[agent]} is told to ask you).`)
