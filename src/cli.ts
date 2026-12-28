@@ -812,10 +812,11 @@ async function main() {
         if (sub === 'install') {
           const r = installHook(path, DEPGUARD_VERSION, agent)
           console.log(`depguard hook installed in ${tildify(r.path)}${r.backup ? ` (backup: ${tildify(r.backup)})` : ''}.`)
-          console.log(`${AGENT_NAMES[agent]} now checks every npm, pnpm, yarn and bun install, and npx -y, before it runs.`)
+          // Codex ignores a hook until the user trusts it: never say it protects before that
+          if (agent === 'codex') console.log('NOT ACTIVE YET: open Codex, type /hooks and trust the depguard hook. Until then Codex skips it and nothing is checked.')
+          console.log(`${agent === 'codex' ? 'After that, Codex' : `${AGENT_NAMES[agent]} now`} checks every npm, pnpm, yarn and bun install, and npx -y, before it runs.`)
           if (agent === 'claude') console.log('It stays silent unless a package is malicious (blocked) or risky (you are asked). Restart Claude Code to load it.')
           else console.log(`It stays silent unless a package is malicious (blocked) or risky (stopped, and ${AGENT_NAMES[agent]} is told to ask you).`)
-          if (agent === 'codex') console.log('One more step: open Codex, type /hooks and trust the depguard hook. Codex does not run it before that.')
           if (agent === 'gemini') console.log('Restart Gemini CLI to load it.')
         } else {
           console.log(uninstallHook(path, agent) ? `depguard hook removed from ${tildify(path)}.` : `No depguard hook in ${tildify(path)}.`)

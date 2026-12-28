@@ -374,3 +374,26 @@ describe('installHook', () => {
     }
   })
 })
+
+describe('hook install, what it tells the user', () => {
+  const install = (agent: string) => {
+    const home = mkdtempSync(join(tmpdir(), 'depguard-hook-say-'))
+    try {
+      const r = spawnSync(process.execPath, ['--import', 'tsx', 'src/cli.ts', 'hook', 'install', '--agent', agent], { env: { ...process.env, HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex') }, encoding: 'utf8' })
+      assert.equal(r.status, 0, r.stderr)
+      return r.stdout
+    } finally { rmSync(home, { recursive: true, force: true }) }
+  }
+
+  it('says Codex is not protected until the hook is trusted', () => {
+    const out = install('codex')
+    assert.match(out, /NOT ACTIVE YET.*\/hooks/)
+    assert.doesNotMatch(out, /Codex now checks/)
+  })
+
+  it('says Gemini CLI is protected, with nothing to trust', () => {
+    const out = install('gemini')
+    assert.match(out, /Gemini CLI now checks/)
+    assert.doesNotMatch(out, /NOT ACTIVE/)
+  })
+})
