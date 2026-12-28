@@ -533,10 +533,12 @@ const TREE_NOT_CHECKED = 'The packages this one brings were not checked: npm cou
 
 /** `guard`, plus the packages the install would bring. */
 export async function guardInstall(packageName: string, options: GuardOptions = {}, tree: TreeChecker = checkTree): Promise<GuardResult> {
+  const { name: self, version } = parsePackageSpec(packageName)
+  // A version known to be malicious is refused from the local list: npm has nothing to add
+  if (version && getCompromisedIncidents(self, version.replace(/^v/, '')).length) return guard(packageName, options)
   const [result, dependencies] = await Promise.all([guard(packageName, options), tree([packageName])])
   // Already refused, or not on npm: what it brings changes nothing
   if (!result.exists || result.decision === 'block' && !dependencies.malware.length) return result
-  const self = parsePackageSpec(packageName).name
   const brought = dependencies.malware.filter(m => m.name !== self)
   const add = (reason: string) => { result.reasons = [...result.reasons.filter(r => r !== NOTHING_FOUND), reason] }
   if (brought.length) {

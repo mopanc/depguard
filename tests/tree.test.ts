@@ -73,9 +73,9 @@ describe('checkTree', () => {
 describe('what an install brings, in the hook and in guard', () => {
   const old = '2020-01-01T00:00:00.000Z'
   const npm = (async (url: string | URL | Request, init?: RequestInit) => {
-    const u = String(url)
-    if (u.includes('/advisories')) return Response.json(u.includes('github') ? [] : {})
-    if (u.includes('api.npmjs.org')) return Response.json({ downloads: 5_000_000 })
+    const u = new URL(String(url))
+    if (u.pathname.includes('/advisories')) return Response.json(u.hostname === 'api.github.com' ? [] : {})
+    if (u.hostname === 'api.npmjs.org') return Response.json({ downloads: 5_000_000 })
     if (init?.method === 'HEAD') return new Response(null, { status: 200 })
     return Response.json({ name: 'zq-widgets', 'dist-tags': { latest: '1.0.0' }, time: { created: old, modified: old, '1.0.0': old }, license: 'MIT', maintainers: [{ name: 'a' }], versions: { '1.0.0': { name: 'zq-widgets', version: '1.0.0', license: 'MIT', dist: {} } } })
   }) as typeof fetch
@@ -90,6 +90,13 @@ describe('what an install brings, in the hook and in guard', () => {
     assert.match(out.permissionDecisionReason, /zq-widgets brings event-stream@3\.3\.6/)
     assert.equal(await hook(clean), null)
     assert.match(await hook(unknown) ?? '', /could not check zq-widgets: npm could not work out/)
+  })
+
+  it('guard does not start npm for a version already known to be malicious', async () => {
+    let started = false
+    const r = await guardInstall('event-stream@3.3.6', { fetcher: npm }, async () => { started = true; return clean() })
+    assert.equal(r.decision, 'block')
+    assert.equal(started, false)
   })
 
   it('guard blocks, allows, or says it is incomplete', async () => {
