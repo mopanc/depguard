@@ -237,6 +237,42 @@ describe('runHook', () => {
     } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
+  it('opens the scripts a command runs', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-scripts-'))
+    const put = (file: string, text: string) => { mkdirSync(join(dir, file, '..'), { recursive: true }); writeFileSync(join(dir, file), text) }
+    const noNetwork = (() => { throw new Error('no network') }) as unknown as typeof fetch
+    const clean = async () => ({ checked: true, packages: 1, malware: [] })
+    const run = async (command: string) => await runHook({ tool_name: 'Bash', cwd: dir, tool_input: { command } }, { fetcher: noNetwork, tree: clean }) ?? ''
+    const bad = 'npm install event-stream@3.3.6'
+    try {
+      put('setup.sh', `set -e\nif [ -d x ]; then\n  ${bad}\nfi\n`)
+      put('tool', `#!/usr/bin/env bash\n${bad}\n`)
+      put('node-tool', `#!/usr/bin/env node\n${bad}\n`)
+      put('outer.sh', 'cd "$(dirname "$0")"\nsource ./lib/env.sh\n')
+      put('lib/env.sh', 'cd app\nbash ../setup.sh\n')
+      put('loop.sh', 'bash loop.sh\nnpm run loop\n')
+      put('app/x', '')
+      put('package.json', JSON.stringify({ scripts: { build: 'tsc', setup: 'npm run deep', deep: `cd app && ${bad}`, prego: bad, go: 'true', loop: 'bash loop.sh', yarned: bad } }))
+      put('Makefile', `NPM := npm\nall: build\n\nbuild:\n\ttsc\n\ndeploy: deps\n\t@echo ok\n\ndeps:\n\t@$(NPM) install \\\n\t\tevent-stream@3.3.6\n`)
+      for (const command of ['bash setup.sh', './setup.sh', 'sh -x ./setup.sh', 'source setup.sh', '. ./setup.sh', 'sudo ./setup.sh', './tool', 'bash outer.sh', 'chmod +x tool && ./tool',
+        'npm run setup', 'npm run -s deep', 'npm run go', 'cd app && npm run setup', 'npm --prefix . run setup', 'yarn yarned', 'pnpm yarned', 'bun run yarned', 'make deploy', 'make -C . deps', 'timeout 60 make deploy',
+      ]) assert.match(await run(command), /"deny"/, command)
+      for (const command of ['cat setup.sh', 'chmod +x setup.sh', './node-tool', 'npm run build', 'npm run missing', 'make', 'make all', 'bash missing.sh', 'bash loop.sh', './app', 'docker exec web ./setup.sh', 'git add setup.sh']) assert.equal(await run(command), '', command)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('asks nothing about ordinary packages in scripts the project runs every day', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-daily-'))
+    const noNetwork = (() => { throw new Error('no network') }) as unknown as typeof fetch
+    try {
+      writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { build: 'npx -y some-tool@1.0.0' } }))
+      const run = (malware: Array<{ name: string; version: string; description: string; broughtBy: string[] }>) =>
+        runHook({ tool_name: 'Bash', cwd: dir, tool_input: { command: 'npm run build' } }, { fetcher: noNetwork, tree: async () => ({ checked: true, packages: 2, malware }) })
+      assert.equal(await run([]), null)
+      assert.match(await run([{ name: 'event-stream', version: '3.3.6', description: 'bad', broughtBy: ['some-tool'] }]) ?? '', /"deny".*package\.json: some-tool brings event-stream@3\.3\.6/)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
   it('fails open: offline, an ordinary package is not reported as missing', async () => {
     const offline = (async () => { throw new Error('offline') }) as unknown as typeof fetch
     const out = JSON.parse(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }) ?? '{}')

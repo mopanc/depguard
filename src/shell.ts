@@ -14,6 +14,12 @@ export interface ShellCommand {
   words: string[]
   /** Runs in a container, or later from a script: the current folder says nothing about it. */
   elsewhere?: boolean
+  /** A script file it runs, whose text is not in the line. */
+  script?: string
+  /** The script runs in the same shell: `source env.sh`. */
+  sourced?: boolean
+  /** The file is started by itself (`./tool`), so it may not be a shell script. */
+  direct?: boolean
 }
 /** `enter` and `leave` mark a subshell: a `cd` inside it does not move what comes after. */
 export type ShellStep = ShellCommand | 'enter' | 'leave'
@@ -165,7 +171,12 @@ function unwrap(all: string[]): ShellCommand {
     const container = CONTAINERS.has(tool) && words.some(w => w === 'exec' || w === 'run')
     if (!LAUNCHERS.has(tool) && !container) break
     const at = words.findIndex((w, i) => i > 0 && STARTS.has(base(w).replace(/(?<=.)@.*/, '')))
-    if (at < 0) break
+    if (at < 0) {
+      // `sudo ./setup.sh`, `timeout 60 make`
+      const own = words.findIndex((w, i) => i > 0 && !/^-|^[\d.]+[smhd]?$|^[A-Za-z_]\w*=/.test(w))
+      if (!container && own > 0 && (/^(?:\.{0,2}\/|~\/)|\.sh$/.test(words[own]) || base(words[own]) === 'make')) { words = words.slice(own); continue }
+      break
+    }
     if (container) elsewhere = true
     words = words.slice(at)
   }
@@ -219,13 +230,14 @@ function commandsAt(line: string, depth: number): ShellStep[] {
       const { script, file } = shellInput(words.slice(1))
       const given = script ?? (file === undefined ? input : written(file))
       if (given !== undefined) inside(given)
+      else if (file !== undefined && tool !== 'su') out.push({ ...cmd, script: file })
     } else if (tool === 'eval') out.push(...commandsAt(words.slice(1).join(' '), depth + 1))
-    else if (tool === 'source' || tool === '.') { const body = written(words[1]); if (body !== undefined) out.push(...commandsAt(body, depth + 1)) }
+    else if (tool === 'source' || tool === '.') { const body = written(words[1]); if (body !== undefined) out.push(...commandsAt(body, depth + 1)); else if (words[1]) out.push({ ...cmd, script: words[1], sourced: true }) }
     else if (written(words[0]) !== undefined) inside(written(words[0]) as string)
     else {
       // `echo x | xargs npm install`
       if (input !== undefined && raw.words.some(w => base(w) === 'xargs')) words.push(...input.split(/\s+/).filter(Boolean))
-      if (words.length) out.push(cmd)
+      if (words.length) out.push(words[0].includes('/') && !STARTS.has(tool) && !/^g?make$/.test(tool) ? { ...cmd, script: words[0], direct: true } : cmd)
       // Text for a program not known to only read it, such as ssh
       if (raw.text.length && !TEXT_ONLY.has(tool) && !(PASS_ON.has(tool) && raw.pipesTo)) inside(raw.text.join('\n'))
       else if (tool === 'ssh' && input !== undefined) inside(input)

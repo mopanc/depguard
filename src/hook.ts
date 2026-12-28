@@ -18,7 +18,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join } from 'node:path'
 import { getCompromisedIncidents, isDatabaseLoaded } from './advisory-db.js'
 import { guard, guardIncomplete, REMOVED_MALWARE } from './guard.js'
 import { readLockfilePackages } from './lockfile.js'
@@ -27,6 +27,8 @@ import type { TreeCheck, TreeChecker } from './tree.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
+import { commandsRun, folderOf } from './scripts.js'
+import type { RunCommand } from './scripts.js'
 import { shellSteps } from './shell.js'
 import type { FetchFn, GuardResult } from './types.js'
 
@@ -125,35 +127,24 @@ const TOOL_LOCKS: Record<string, string[]> = {
   yarn: ['yarn.lock'],
   bun: ['bun.lock'],
 }
-const FOLDER_FLAG = /^(?:--prefix|--cwd|--dir|-C)(?:=(.+))?$/
 
 interface InstallSource { lockfile?: string; manifest?: string }
 
 /** The lock files a command would install from. Reads the disk only to see which files exist. */
 export function lockfilesUsed(command: string, cwd: string, home = homedir()): string[] {
-  return installSources(command, cwd, home).flatMap(s => s.lockfile ?? [])
+  return installSources(commandsRun(command, cwd, managerCommand, home), home).flatMap(s => s.lockfile ?? [])
 }
 
 /** The lock file and package.json of each project a command would install. */
-export function installSources(command: string, cwd: string, home = homedir()): InstallSource[] {
+function installSources(commands: RunCommand[], home = homedir()): InstallSource[] {
   const out = new Map<string, InstallSource>()
-  let dir: string | null = cwd
-  const outer: Array<string | null> = []
-  const go = (from: string, to: string): string | null => /[$`*]/.test(to) ? null : resolve(from, to.replace(/^~(?=\/|$)/, home))
-  for (const step of shellSteps(command)) {
-    if (step === 'enter') { outer.push(dir); continue }
-    if (step === 'leave') { if (outer.length) dir = outer.pop() ?? null; continue }
-    const { words } = step
-    if (step.elsewhere) continue
-    if (words[0] === 'cd') { if (dir) dir = go(dir, words[1] ?? home); continue }
+  for (const { words, dir } of commands) {
     const managed = managerCommand(words)
     if (!managed || !dir) continue
     const [tool, verb = 'install'] = managed
     if (!LOCKED_VERBS.has(verb) && !INSTALL_VERBS[tool].has(verb)) continue
     if (words.some(w => w === '-g' || w === '--global') || words.includes('global')) continue
-    const at = words.findIndex(w => FOLDER_FLAG.test(w))
-    const folder = at < 0 ? undefined : FOLDER_FLAG.exec(words[at])?.[1] ?? words[at + 1]
-    let here = folder ? go(dir, folder) : dir
+    let here = folderOf(words, dir, home)
     // A command run inside a project uses the lock file at its top
     let manifest: string | undefined
     while (here) {
@@ -222,10 +213,13 @@ function lockedMalware(lockfiles: string[], named: Set<string>): { found: string
 
 /** The registry packages an (agent-written) shell command would install or run. */
 export function extractInstalls(command: string): InstallTarget[] {
+  return installsOf(shellSteps(command).flatMap(step => typeof step === 'string' || !step.words.length ? [] : [step.words]))
+}
+
+function installsOf(commands: string[][]): InstallTarget[] {
   const out = new Map<string, InstallTarget>()
-  for (const step of shellSteps(command)) {
-    if (typeof step === 'string' || !step.words.length) continue
-    let { words } = step
+  for (const command of commands) {
+    let words = command
     const managed = managerCommand(words)
     if (managed) words = managed
     const tool = words[0].split('/').pop() ?? ''
@@ -333,16 +327,24 @@ function notChecked(specs: string[], why = 'npm did not answer'): string {
 export async function runHook(payload: unknown, options: { fetcher?: FetchFn; budgetMs?: number; tree?: TreeChecker } = {}): Promise<string | null> {
   const p = payload as { tool_name?: string; cwd?: unknown; tool_input?: { command?: unknown } }
   if (p?.tool_name !== 'Bash' || typeof p.tool_input?.command !== 'string') return null
-  const targets = extractInstalls(p.tool_input.command)
-  const sources = installSources(p.tool_input.command, typeof p.cwd === 'string' ? p.cwd : process.cwd())
-  if (!targets.length && !sources.length) return null
+  const commands = commandsRun(p.tool_input.command, typeof p.cwd === 'string' ? p.cwd : process.cwd(), managerCommand)
+  const targets = installsOf(commands.filter(c => !c.project).map(c => c.words))
+  // `npm run build` and `make` run all day: what they install is compared with known malware
+  // only, so that the same question does not come back every time.
+  const daily = new Map<string, InstallTarget[]>()
+  for (const file of new Set(commands.flatMap(c => c.project && c.file ? [c.file] : []))) {
+    const found = installsOf(commands.filter(c => c.project && c.file === file).map(c => c.words)).filter(t => !targets.some(x => x.spec === t.spec))
+    if (found.length) daily.set(file, found)
+  }
+  const sources = installSources(commands)
+  if (!targets.length && !sources.length && !daily.size) return null
   const lockfiles = sources.flatMap(s => s.lockfile ?? [])
   const named = new Set(targets.map(t => t.name))
   const fetcher = options.fetcher ?? globalThis.fetch
 
   // The malware list is on this machine. Ask it first about every exact version, so that a long
   // command or a slow network cannot make a known malicious version go by unchecked.
-  const known = targets.flatMap(t => {
+  const known = [...targets, ...[...daily.values()].flat()].flatMap(t => {
     const incident = t.version ? getCompromisedIncidents(t.name, t.version.replace(/^[v=]/, ''))[0] : undefined
     return incident ? [`${t.spec}: known malicious version: ${incident.description.replace(/\.+$/, '')}`] : []
   })
@@ -354,7 +356,10 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
     return decisionJson('deny', `depguard: ${locked.found.slice(0, 5).join(' | ')}${more}. Do not install from this lock file. First move the package to a clean version by name (for example: npm install <package>@<clean version>), or update the one that brings it. Then run depguard-cli exposure: it may already be on this machine.`)
   }
   const treeCheck = options.tree ?? (options.fetcher ? undefined : checkTree)
-  const unlocked = sources.map(s => ({ ...unlockedSpecs(s, named), manifest: s.manifest as string }))
+  const unlocked = [
+    ...sources.map(s => ({ ...unlockedSpecs(s, named), manifest: s.manifest as string })),
+    ...[...daily].map(([manifest, found]) => ({ manifest, unknown: [] as string[], specs: found.map(t => t.version ? `${t.name}@${t.version}` : t.name) })),
+  ]
   // An exact version is looked up here: npm may have removed it, and then cannot say what it brings
   const written = unlocked.flatMap(u => u.specs.flatMap(spec => {
     const { name, requested } = parseSpec(spec)
@@ -368,10 +373,10 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
     const done = await Promise.race([manifestWork, late]).catch(() => null)
     const bad = (done ?? []).flatMap(u => (u.tree?.malware ?? []).map(m => `${u.manifest}: ${describeTreeMalware(m)}`))
     const unread = unlocked.filter(u => u.unknown.length || u.specs.length && (!done || done.some(d => d.manifest === u.manifest && d.tree?.checked === false))).map(u => u.manifest)
-    return { deny: bad.length ? decisionJson('deny', `depguard: ${bad.slice(0, 5).join(' | ')}. Do not install this project. Change the version in package.json, or the package that brings it.`) : null, unread }
+    return { deny: bad.length ? decisionJson('deny', `depguard: ${bad.slice(0, 5).join(' | ')}. Do not install it. Change the version in that file, or the package that brings it.`) : null, unread }
   }
   if (!targets.length) {
-    if (!isDatabaseLoaded()) return notChecked(sources.map(s => s.lockfile ?? s.manifest ?? ''), 'its list of known malware is missing. Reinstall depguard')
+    if (!isDatabaseLoaded()) return notChecked([...sources.map(s => s.lockfile ?? s.manifest ?? ''), ...daily.keys()], 'its list of known malware is missing. Reinstall depguard')
     const { deny, unread } = await manifestResult()
     if (deny) return deny
     if (locked.unread.length) return notChecked(locked.unread, 'the lock file could not be read')
