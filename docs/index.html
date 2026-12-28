@@ -1263,6 +1263,84 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
 </div><!-- /early-warning -->
 
+<div data-page="limits" hidden>
+
+    <div class="page-head">
+      <div class="label">Limits</div>
+      <h1 class="rise">What depguard does not catch</h1>
+      <p class="lede rise rise-2">No tool catches everything. These are the limits we know about, and what you can do about each one.</p>
+    </div>
+
+    <section id="answers" style="padding-top:48px">
+      <div class="label">Reading an answer</div>
+      <h2>What each answer means</h2>
+      <p class="intro">depguard says what it looked for and did not find. It never says that a package is safe.</p>
+      <div class="table-wrap stack">
+        <table aria-label="What each answer means">
+          <thead><tr><th scope="col">Answer</th><th scope="col">What it means</th></tr></thead>
+          <tbody>
+            <tr><td><code>ALLOW</code>, or a clean scan</td><td>No known malware was found. Malware nobody has reported yet can still be there.</td></tr>
+            <tr><td><code>WARN</code></td><td>Something needs a person to look at it. It may be harmless.</td></tr>
+            <tr><td><code>BLOCK</code></td><td>Known malware, or a package or version that npm does not have. With <code>--block</code>, warnings too.</td></tr>
+            <tr><td>Incomplete, exit code 3</td><td>Part of the check could not be done. Do not read it as clean.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="unknown">
+      <div class="label">Any package</div>
+      <h2>Malware nobody has reported</h2>
+      <p class="intro">Most checks compare exact versions with a list of known malicious ones. A new attack is not on the list for the first hours.</p>
+      <div class="table-wrap stack">
+        <table aria-label="Malware nobody has reported">
+          <thead><tr><th scope="col">Limit</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>A new hijacked release may look normal</td><td>Keep the 24-hour wait for new releases on. Most are caught within hours.</td></tr>
+            <tr><td>The <a href="/early-warning" data-nav>early warning</a> compares recent releases with older ones. A careful attacker can avoid its signals</td><td>When it asks, read the changes before you allow the install.</td></tr>
+            <tr><td>Code analysis looks for patterns. Well hidden code, or code downloaded later, can get past it</td><td>Treat a clean code analysis as one signal, not as proof.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="machine">
+      <div class="label">exposure</div>
+      <h2>What the machine scan does not see</h2>
+      <p class="intro">It reads lock files, installed packages, global installs and the download caches of npm, Yarn, pnpm and Bun.</p>
+      <div class="table-wrap stack">
+        <table aria-label="What the machine scan does not see">
+          <thead><tr><th scope="col">Limit</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>Projects outside your home folder, or more than 8 folders deep</td><td>Pass the folder: <code>exposure /path/to/project</code>.</td></tr>
+            <tr><td>Containers, other computers and other user accounts</td><td>Run it there too.</td></tr>
+            <tr><td>A package that was removed, with its lock file and caches deleted</td><td>Nothing is left to find. Check the lock file history in git.</td></tr>
+            <tr><td>A cache moved to a custom folder in a config file</td><td>Set the variable of that manager, such as <code>YARN_CACHE_FOLDER</code>.</td></tr>
+            <tr><td>The pnpm 11 cache, with Node.js older than 22.13</td><td>The scan says it is incomplete. Update Node.js and run it again.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="hook">
+      <div class="label">Claude Code hook</div>
+      <h2>Installs the hook does not see</h2>
+      <p class="intro">It checks the commands Claude Code runs. When npm does not answer, it says so and lets the install go on, so that it never stops your work.</p>
+      <div class="table-wrap stack">
+        <table aria-label="Installs the hook does not see">
+          <thead><tr><th scope="col">Limit</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>Commands you type in your own terminal</td><td>Run <code>guard &lt;package&gt;</code> first.</td></tr>
+            <tr><td>Installs inside a script that was already there, a Makefile or an npm script</td><td>Read the script, or run <code>exposure</code> after it.</td></tr>
+            <tr><td>Packages from git, a URL or a private registry set only in the project</td><td>depguard says it could not check them, or leaves them out.</td></tr>
+            <tr><td>Other AI agents</td><td>They can call depguard through MCP, but nothing makes them do it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+</div><!-- /limits -->
+
 <div data-page="contact" hidden>
 
     <div class="page-head">
@@ -1544,6 +1622,84 @@ morgan  50 &rarr; <em>92</em></pre></div>
 
 </div><!-- /pt-early-warning -->
 
+<div data-page="pt-limits" lang="pt-PT" hidden>
+
+    <div class="page-head">
+      <div class="label">Limites</div>
+      <h1 class="rise">O que o depguard não apanha</h1>
+      <p class="lede rise rise-2">Nenhuma ferramenta apanha tudo. Estes são os limites que conhecemos, e o que podes fazer em cada caso.</p>
+    </div>
+
+    <section id="respostas" style="padding-top:48px">
+      <div class="label">Ler uma resposta</div>
+      <h2>O que quer dizer cada resposta</h2>
+      <p class="intro">O depguard diz o que procurou e não encontrou. Nunca diz que um pacote é seguro.</p>
+      <div class="table-wrap stack">
+        <table aria-label="O que quer dizer cada resposta">
+          <thead><tr><th scope="col">Resposta</th><th scope="col">O que quer dizer</th></tr></thead>
+          <tbody>
+            <tr><td><code>ALLOW</code>, ou uma análise limpa</td><td>Não foi encontrado malware conhecido. Pode haver malware que ainda ninguém reportou.</td></tr>
+            <tr><td><code>WARN</code></td><td>Há algo que uma pessoa deve ver. Pode ser inofensivo.</td></tr>
+            <tr><td><code>BLOCK</code></td><td>Malware conhecido, ou um pacote ou versão que o npm não tem. Com <code>--block</code>, também os avisos.</td></tr>
+            <tr><td>Incompleto, código de saída 3</td><td>Uma parte não pôde ser verificada. Não a leias como limpa.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="desconhecido">
+      <div class="label">Qualquer pacote</div>
+      <h2>Malware que ninguém reportou</h2>
+      <p class="intro">Quase todas as verificações comparam versões exatas com uma lista de versões maliciosas conhecidas. Nas primeiras horas, um ataque novo não está na lista.</p>
+      <div class="table-wrap stack">
+        <table aria-label="Malware que ninguém reportou">
+          <thead><tr><th scope="col">Limite</th><th scope="col">O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td>Uma versão sequestrada há pouco pode parecer normal</td><td>Mantém ligada a espera de 24 horas para versões novas. A maioria é apanhada em horas.</td></tr>
+            <tr><td>O <a href="/pt/early-warning" data-nav>alerta precoce</a> compara versões recentes com as anteriores. Um atacante cuidadoso pode evitar os sinais</td><td>Quando ele perguntar, lê as alterações antes de autorizar.</td></tr>
+            <tr><td>A análise de código procura padrões. Código bem escondido, ou descarregado mais tarde, pode passar</td><td>Uma análise de código limpa é um sinal, não uma prova.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="maquina">
+      <div class="label">exposure</div>
+      <h2>O que a análise da máquina não vê</h2>
+      <p class="intro">Lê os lock files, os pacotes instalados, as instalações globais e as caches do npm, Yarn, pnpm e Bun.</p>
+      <div class="table-wrap stack">
+        <table aria-label="O que a análise da máquina não vê">
+          <thead><tr><th scope="col">Limite</th><th scope="col">O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td>Projetos fora da tua pasta pessoal, ou a mais de 8 pastas de profundidade</td><td>Indica a pasta: <code>exposure /caminho/do/projeto</code>.</td></tr>
+            <tr><td>Contentores, outros computadores e outras contas de utilizador</td><td>Corre-o lá também.</td></tr>
+            <tr><td>Um pacote já removido, com o lock file e as caches apagados</td><td>Não sobra nada para encontrar. Vê o histórico do lock file no git.</td></tr>
+            <tr><td>Uma cache mudada para outra pasta num ficheiro de configuração</td><td>Define a variável desse gestor, por exemplo <code>YARN_CACHE_FOLDER</code>.</td></tr>
+            <tr><td>A cache do pnpm 11, com Node.js anterior ao 22.13</td><td>A análise diz que está incompleta. Atualiza o Node.js e repete.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="hook-pt">
+      <div class="label">Hook do Claude Code</div>
+      <h2>Instalações que o hook não vê</h2>
+      <p class="intro">Verifica os comandos que o Claude Code corre. Quando o npm não responde, diz-te isso e deixa a instalação seguir, para nunca parar o teu trabalho.</p>
+      <div class="table-wrap stack">
+        <table aria-label="Instalações que o hook não vê">
+          <thead><tr><th scope="col">Limite</th><th scope="col">O que fazer</th></tr></thead>
+          <tbody>
+            <tr><td>Comandos que escreves no teu terminal</td><td>Corre primeiro <code>guard &lt;pacote&gt;</code>.</td></tr>
+            <tr><td>Instalações dentro de um script que já existia, de um Makefile ou de um script npm</td><td>Lê o script, ou corre o <code>exposure</code> a seguir.</td></tr>
+            <tr><td>Pacotes de git, de um URL ou de um registo privado definido só no projeto</td><td>O depguard diz que não os conseguiu verificar, ou deixa-os de fora.</td></tr>
+            <tr><td>Outros agentes de IA</td><td>Podem chamar o depguard por MCP, mas nada os obriga.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+</div><!-- /pt-limits -->
+
 <div data-page="pt-contact" lang="pt-PT" hidden>
 
     <div class="page-head">
@@ -1594,6 +1750,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
       <a href="/early-warning" data-nav data-pt="Alerta precoce" data-pt-href="/pt/early-warning">Early warning</a>
       <a href="/ranking" data-nav>Ranking</a>
       <a href="/security" data-nav>Security</a>
+      <a href="/limits" data-nav data-pt="Limites" data-pt-href="/pt/limites">Limits</a>
       <a href="/changelog" data-nav>Changelog</a>
       <a href="/contact" data-nav data-pt="Contacto" data-pt-href="/pt/contact">Contact</a>
       <a href="/pt" data-nav data-pt="English" data-pt-href="/" hreflang="pt-PT">Português</a>
@@ -1604,15 +1761,17 @@ morgan  50 &rarr; <em>92</em></pre></div>
 <script>
 // ============ ROUTER (History API, real paths) ============
 const SITE = 'https://depguard.dev';
-const PAGES = { '/': 'home', '/docs': 'docs', '/ranking': 'ranking', '/security': 'security', '/changelog': 'changelog', '/contact': 'contact', '/early-warning': 'early-warning', '/pt': 'pt-home', '/pt/early-warning': 'pt-early-warning', '/pt/contact': 'pt-contact' };
+const PAGES = { '/': 'home', '/docs': 'docs', '/ranking': 'ranking', '/security': 'security', '/changelog': 'changelog', '/contact': 'contact', '/early-warning': 'early-warning', '/pt': 'pt-home', '/pt/early-warning': 'pt-early-warning', '/limits': 'limits', '/pt/limites': 'pt-limits', '/pt/contact': 'pt-contact' };
 const PATH_OF = Object.fromEntries(Object.entries(PAGES).map(([path, page]) => [page, path]));
 // Pages that exist in both languages: English page <-> Portuguese page.
-const TWIN = { home: 'pt-home', 'early-warning': 'pt-early-warning', contact: 'pt-contact' };
+const TWIN = { home: 'pt-home', 'early-warning': 'pt-early-warning', contact: 'pt-contact', limits: 'pt-limits' };
 Object.entries(TWIN).forEach(([en, pt]) => { TWIN[pt] = en; });
 const isPt = page => page.startsWith('pt-');
 const DESCRIPTIONS = {
-  'pt-home': 'Verifica em segundos se algum projeto, instalação global ou a cache do npm na tua máquina tem uma versão maliciosa conhecida: npx depguard-cli@latest exposure. Gratuito, open source, nada sai da tua máquina.',
+  'pt-home': 'Verifica em segundos se algum projeto, instalação global ou a cache do npm na tua máquina tem uma versão maliciosa conhecida: npx depguard-cli@latest exposure. Gratuito e open source. O teu código nunca sai da tua máquina.',
   'pt-early-warning': 'Antes de instalar, o depguard compara a versão com as dez anteriores do pacote e pergunta-te se mudou como mudam as versões sequestradas, sem esperar pelo aviso oficial.',
+  limits: 'What depguard cannot catch: malware nobody has reported, places the scan does not read, and installs the hook does not see. With what to do about each one.',
+  'pt-limits': 'O que o depguard não apanha: malware que ninguém reportou, sítios que a análise não lê e instalações que o hook não vê. Com o que fazer em cada caso.',
   'pt-contact': 'Contactos do depguard: issues, relatórios de segurança privados e o autor.',
 };
 const TITLES = {
@@ -1625,6 +1784,8 @@ const TITLES = {
   'early-warning': 'Early warning: unusual npm releases flagged before any advisory | depguard',
   'pt-home': 'depguard: a tua máquina foi atingida por um ataque à cadeia de fornecimento do npm?',
   'pt-early-warning': 'Alerta precoce: versões npm invulgares assinaladas antes do aviso | depguard',
+  limits: 'Limits: what depguard does not catch | depguard',
+  'pt-limits': 'Limites: o que o depguard não apanha | depguard',
   'pt-contact': 'Contacto | depguard',
 };
 
