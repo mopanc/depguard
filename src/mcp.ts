@@ -176,10 +176,10 @@ const TOOLS = [
   },
   {
     name: 'depguard_audit',
-    description: 'Full audit of one package: source scan for malware, vulnerabilities, install scripts, license.',
+    description: 'Details of one published package: vulnerabilities, source scan, install scripts, license. Before an install, use depguard_guard.',
     inputSchema: {
       type: 'object' as const,
-      properties: { name: { type: 'string', description: 'Package name' }, version: { type: 'string', description: 'Default latest' }, targetLicense: LIC },
+      properties: { name: { type: 'string', description: 'Package name, or name@version' }, version: { type: 'string', description: 'Default latest' }, targetLicense: LIC },
       required: ['name'],
     },
   },
@@ -243,7 +243,7 @@ const TOOLS = [
   },
   {
     name: 'depguard_audit_bulk',
-    description: 'Audit several packages at once (names, or a dependencies object).',
+    description: 'Details of several published packages (names, name@version, or a dependencies object). Before an install, use depguard_guard.',
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -582,7 +582,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
             const packageNames: string[] = Array.isArray(raw)
               ? raw as string[]
               : typeof raw === 'object' && raw !== null
-                ? Object.keys(raw as Record<string, unknown>)
+                ? Object.entries(raw as Record<string, unknown>).map(([name, range]) => typeof range === 'string' && /^\d+\.\d+\.\d+/.test(range) ? `${name}@${range}` : name)
                 : []
 
             if (packageNames.length === 0) {

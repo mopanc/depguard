@@ -58,12 +58,12 @@ export async function score(
   // Compromise check is version-aware: only score 0 if the audited version is
   // actually in a known-malicious range. Avoids flagging clean post-incident
   // versions of historically compromised packages.
-  if (isVersionCompromised(name, report.version)) {
-    return { name, total: 0, breakdown, warnings: report.warnings }
+  if (isVersionCompromised(report.name, report.version)) {
+    return { name: report.name, total: 0, breakdown, warnings: report.warnings }
   }
 
   if (notScorable(report)) {
-    return { name, total: null, breakdown: { security: null, maintenance: null, popularity: null, license: null, dependencies: null }, unchecked: true, warnings: report.warnings }
+    return { name: report.name, total: null, breakdown: { security: null, maintenance: null, popularity: null, license: null, dependencies: null }, unchecked: true, warnings: report.warnings }
   }
 
   // Hard ceiling: packages with critical/high security scores cannot score above thresholds
@@ -71,7 +71,7 @@ export async function score(
   else if (breakdown.security <= 40) total = Math.min(total, 50)  // High vulns → max 50
 
   return {
-    name,
+    name: report.name,
     total,
     breakdown,
     warnings: report.warnings,

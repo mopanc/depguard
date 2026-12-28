@@ -487,11 +487,35 @@ describe('auditProject', () => {
     const report = await auditProject(join(tmpDir, 'package.json'), { fetcher: down })
     // A private package is not on npm: nothing to look up, so it does not make the audit incomplete
     assert.deepEqual(report.unchecked, ['pkg-a', 'deep'])
-    assert.equal(report.clean, 1)
+    assert.deepEqual(report.notFound, ['my-private'])
+    // and nobody looked at it, so it is not counted as clean either
+    assert.equal(report.clean, 0)
     assert.ok(report.warnings?.some(w => w.includes('incomplete, not clean')))
     clearCache()
     const fine = await auditProject(join(tmpDir, 'package.json'), { fetcher: inner })
     assert.equal(fine.unchecked, undefined)
-    assert.equal(fine.clean, 2)
+    assert.equal(fine.clean, 1)
+    assert.ok(fine.warnings?.some(w => /no public package called my-private/.test(w)))
+  })
+
+  it('never calls known malware or a made-up name clean', async () => {
+    const bad = `event-stream@${['3', '3', '6'].join('.')}`
+    const report = await auditBulk([bad, 'zz-made-up', 'pkg-a', 'pkg-a@1.0.0'], { fetcher: createMockFetch(['pkg-a']) })
+    assert.equal(report.total, 4)
+    assert.equal(report.clean, 2)
+    assert.equal(report.vulnerable, 1)
+    assert.equal(report.summary.critical, 1)
+    assert.deepEqual(report.notFound, ['zz-made-up'])
+    assert.match(report.results[0].warnings[0], /^KNOWN MALICIOUS/)
+  })
+
+  it('finds known malware deep in the lock file with its own list, even when npm does not report it', async () => {
+    writeFileSync(join(tmpDir, 'package.json'), JSON.stringify({ name: 't', license: 'MIT', dependencies: { 'pkg-a': '^1.0.0' } }))
+    writeFileSync(join(tmpDir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3, packages: {
+      '': { dependencies: { 'pkg-a': '^1.0.0' } }, 'node_modules/pkg-a': { version: '1.0.0' }, 'node_modules/event-stream': { version: ['3', '3', '6'].join('.') },
+    } }))
+    const report = await auditProject(join(tmpDir, 'package.json'), { fetcher: createMockFetch(['pkg-a']) })
+    assert.equal(report.summary.critical, 1)
+    assert.equal(report.transitiveSummary?.details[0].name, 'event-stream')
   })
 })
