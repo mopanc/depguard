@@ -354,6 +354,8 @@ export interface GuardResult {
    * fixes critical or high vulnerabilities of the previous version.
    */
   releaseAge?: import('./release-age.js').ReleaseAge | null
+  /** The packages this one would bring, compared with the known malicious versions (CLI and MCP). */
+  dependencies?: import('./tree.js').TreeCheck
 }
 
 /** Options for guard */

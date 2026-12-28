@@ -17,7 +17,7 @@ import { remediate } from './remediate.js'
 import { search } from './search.js'
 import { score } from './scorer.js'
 import { shouldUse } from './advisor.js'
-import { guard, verify } from './guard.js'
+import { guardInstall, verify } from './guard.js'
 import { sweep } from './sweep.js'
 import { auditTransitive } from './transitive.js'
 import { review } from './review.js'
@@ -648,7 +648,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
           case 'depguard_guard': {
             const name = args.name as string
             if (!name) return error(req.id, -32602, 'name is required')
-            const result = await guard(name, {
+            const result = await guardInstall(name, {
               threshold: args.threshold as number | undefined,
               targetLicense: (args.targetLicense as string) ?? 'MIT',
             })
