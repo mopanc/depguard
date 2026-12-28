@@ -315,7 +315,7 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     }
     const age = r.releaseAge
     if (age?.tooNew && !age.fixesVulnerabilities) {
-      why.push(`${age.version} was published ${formatAge(age.ageHours)} ago, inside depguard's ${formatWait(age.minAgeHours)} wait for new releases (most hijacked releases are caught within hours)${age.previous ? `. Safer: pin ${target.name}@${age.previous}` : ''}`)
+      why.push(`${age.version} was published ${formatAge(age.ageHours)} ago, inside depguard's ${formatWait(age.minAgeHours)} wait for new releases (hijacked releases are often identified in their first day)${age.previous ? `. Safer: pin ${target.name}@${age.previous}` : ''}`)
     }
     if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
   }
