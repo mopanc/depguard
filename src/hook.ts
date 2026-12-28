@@ -22,6 +22,8 @@ import { dirname, join, resolve } from 'node:path'
 import { getCompromisedIncidents, isDatabaseLoaded } from './advisory-db.js'
 import { guard, guardIncomplete, REMOVED_MALWARE } from './guard.js'
 import { readLockfilePackages } from './lockfile.js'
+import { checkTree, describeTreeMalware } from './tree.js'
+import type { TreeCheck, TreeChecker } from './tree.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
@@ -298,7 +300,7 @@ function notChecked(specs: string[], why = 'npm did not answer'): string {
 }
 
 /** Run the checks for a Claude Code PreToolUse payload. Returns the JSON to print, or null to stay silent. */
-export async function runHook(payload: unknown, options: { fetcher?: FetchFn; budgetMs?: number } = {}): Promise<string | null> {
+export async function runHook(payload: unknown, options: { fetcher?: FetchFn; budgetMs?: number; tree?: TreeChecker } = {}): Promise<string | null> {
   const p = payload as { tool_name?: string; cwd?: unknown; tool_input?: { command?: unknown } }
   if (p?.tool_name !== 'Bash' || typeof p.tool_input?.command !== 'string') return null
   const targets = extractInstalls(p.tool_input.command)
@@ -324,20 +326,29 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
     return locked.unread.length ? notChecked(locked.unread, 'the lock file could not be read') : null
   }
 
+  // What the packages would bring, worked out by npm at the same time as the checks below
+  const treeCheck = options.tree ?? (options.fetcher ? undefined : checkTree)
+  let tree: TreeCheck | undefined
+  const treeWork = treeCheck?.(targets.map(t => t.version ? `${t.name}@${t.version}` : t.name)).then(t => { tree = t })
+  const treeDeny = () => tree?.malware.length ? decisionJson('deny', denyReason(tree.malware.map(describeTreeMalware))) : null
+
   const work = inBatches(targets, 10, async target => {
     const result = await guard(target.version ? `${target.name}@${target.version}` : target.name, { fetcher })
     const missing = !result.exists && (await packageExists(target.name, fetcher)) === false
     return { target, result, missing }
   })
   const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), options.budgetMs ?? 45_000).unref())
-  const results = await Promise.race([work, timeout]).catch(() => null)
+  const results = await Promise.race([Promise.all([work, treeWork]).then(([r]) => r), timeout]).catch(() => null)
+  const denied = treeDeny()
+  if (denied) return denied
   if (!results) return notChecked(targets.map(t => t.spec))
 
   const v = verdictFor(results)
   if (!v.decision) {
     const unknown = results.filter(({ result }) => guardIncomplete(result) || !isDatabaseLoaded())
     const why = !isDatabaseLoaded() ? 'its list of known malware is missing. Reinstall depguard' : undefined
-    return unknown.length ? notChecked(unknown.map(r => r.target.spec), why) : null
+    if (unknown.length) return notChecked(unknown.map(r => r.target.spec), why)
+    return tree?.checked === false ? notChecked(targets.map(t => t.spec), 'npm could not work out which other packages it brings') : null
   }
   return decisionJson(v.decision, v.reason)
 }

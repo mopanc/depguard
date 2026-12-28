@@ -7,6 +7,8 @@
  * Zero dependencies — uses only depguard internals.
  */
 
+import { checkTree, describeTreeMalware } from './tree.js'
+import type { TreeChecker } from './tree.js'
 import type { GuardResult, GuardOptions, VerifyResult, VerifyOptions, NpmPackageData } from './types.js'
 import { fetchPackage, packageExists } from './registry.js'
 import { audit, ADVISORIES_UNAVAILABLE_WARNING, DOWNLOADS_UNAVAILABLE_WARNING, PACKAGE_UNAVAILABLE_WARNING } from './audit.js'
@@ -207,7 +209,7 @@ export const REGISTRY_UNREACHABLE = 'Could not reach the npm registry, so nothin
 
 /** True when the answer is missing something, whatever else was found. */
 export function guardIncomplete(result: Pick<GuardResult, 'reasons'>): boolean {
-  return result.reasons.some(r => r === NOT_CHECKED || r === REGISTRY_UNREACHABLE || r === DATABASE_MISSING)
+  return result.reasons.some(r => r === NOT_CHECKED || r === REGISTRY_UNREACHABLE || r === DATABASE_MISSING || r === TREE_NOT_CHECKED)
 }
 
 const NEW_NAME_DAYS = 90
@@ -525,4 +527,24 @@ export async function guard(
     version: targetVersion,
     firstPublished: (await fetchPackage(name, fetcher))?.time?.created ?? null,
   }
+}
+
+const TREE_NOT_CHECKED = 'The packages this one brings were not checked: npm could not work out which they are'
+
+/** `guard`, plus the packages the install would bring. */
+export async function guardInstall(packageName: string, options: GuardOptions = {}, tree: TreeChecker = checkTree): Promise<GuardResult> {
+  const [result, dependencies] = await Promise.all([guard(packageName, options), tree([packageName])])
+  // Already refused, or not on npm: what it brings changes nothing
+  if (!result.exists || result.decision === 'block' && !dependencies.malware.length) return result
+  const self = parsePackageSpec(packageName).name
+  const brought = dependencies.malware.filter(m => m.name !== self)
+  const add = (reason: string) => { result.reasons = [...result.reasons.filter(r => r !== NOTHING_FOUND), reason] }
+  if (brought.length) {
+    for (const m of brought) add(`KNOWN COMPROMISED DEPENDENCY: ${describeTreeMalware(m)}`)
+    result.decision = 'block'
+  } else if (!dependencies.checked) {
+    add(TREE_NOT_CHECKED)
+    if (result.decision === 'allow') result.decision = options.block ? 'block' : 'warn'
+  }
+  return { ...result, dependencies }
 }

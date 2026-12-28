@@ -6,7 +6,7 @@ import { audit } from './audit.js'
 import { search } from './search.js'
 import { score } from './scorer.js'
 import { shouldUse } from './advisor.js'
-import { guard, guardIncomplete } from './guard.js'
+import { guardInstall, guardIncomplete } from './guard.js'
 import { parseMinAge } from './release-age.js'
 import { sweep } from './sweep.js'
 import { auditTransitive } from './transitive.js'
@@ -496,7 +496,7 @@ async function main() {
         console.error('--min-age takes hours or a duration: 24, 24h, 3d, 90m, or 0 to turn the wait off')
         process.exit(1)
       }
-      const result = await guard(name, {
+      const result = await guardInstall(name, {
         threshold: values.threshold === undefined ? undefined : threshold,
         targetLicense,
         block: values.block ?? false,
