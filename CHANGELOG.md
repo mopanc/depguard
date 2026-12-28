@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Claude Code hook checked only the first ten packages of a command** and said nothing about the rest, known malware included. It now checks all of them, and compares exact versions with the local malware list before it asks npm anything.
 
+### Added
+- **`exposure` reads the download caches of Yarn (1 and later), pnpm (up to 11) and Bun**, not only npm's. The pnpm 11 cache needs Node.js 22.13 or later to be read; with an older one the scan says it is incomplete.
+- **`exposure` reads projects with no lock file** from their `node_modules` folder, and those with Bun's old binary lock file.
+- **The Claude Code hook checks the lock file** when a command installs from it: `npm ci`, `npm install`, `pnpm install`, `yarn`, `bun install`. A known malicious version listed there stops the install. The check uses no network.
+
 ### Changed
 - `search()` throws when npm does not answer, and `score()` can return `total: null`. Code that uses depguard as a library may need to handle both.
 

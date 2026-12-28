@@ -43,7 +43,7 @@ export function summaryLines(exposure: ExposureReport, mcp: McpAuditReport, pain
   } else if (exposure.incomplete) {
     lines.push(`  Malware      ${paint('1;33', 'INCOMPLETE')}  ${exposure.incomplete.join('. ')}. Details: depguard-cli exposure`)
   } else if (exposure.stats.packagesChecked === 0) {
-    lines.push('  Malware      nothing to check: no lock files, global packages or npm cache found')
+    lines.push('  Malware      nothing to check: no lock files, installed packages or download caches found')
   } else {
     lines.push(`  Malware      ${paint('1;32', 'CLEAN')}  ${n(exposure.stats.packagesChecked)} package versions checked, none known to be malicious`)
   }
