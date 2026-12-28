@@ -19,7 +19,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { isDatabaseLoaded } from './advisory-db.js'
+import { getCompromisedIncidents, isDatabaseLoaded } from './advisory-db.js'
 import { guard, guardIncomplete, REMOVED_MALWARE } from './guard.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
@@ -180,7 +180,7 @@ export function extractInstalls(command: string): InstallTarget[] {
       add(spec)
     }
   }
-  return [...out.values()].slice(0, 10)
+  return [...out.values()]
 }
 
 export interface HookVerdict { decision: 'deny' | 'ask' | null; reason: string }
@@ -229,7 +229,7 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     }
     if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
   }
-  if (deny.length) return { decision: 'deny', reason: `depguard: ${deny.join(' | ')}. Do not install it; pick another version or package.` }
+  if (deny.length) return { decision: 'deny', reason: denyReason(deny) }
   if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. ${removedMalware ? 'You decide' : 'Nothing is confirmed malicious; you decide'}.` }
   return { decision: null, reason: '' }
 }
@@ -247,11 +247,19 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
   if (!targets.length) return null
   const fetcher = options.fetcher ?? globalThis.fetch
 
-  const work = Promise.all(targets.map(async target => {
+  // The malware list is on this machine. Ask it first about every exact version, so that a long
+  // command or a slow network cannot make a known malicious version go by unchecked.
+  const known = targets.flatMap(t => {
+    const incident = t.version ? getCompromisedIncidents(t.name, t.version.replace(/^[v=]/, ''))[0] : undefined
+    return incident ? [`${t.spec}: known malicious version: ${incident.description.replace(/\.+$/, '')}`] : []
+  })
+  if (known.length) return decisionJson('deny', denyReason(known))
+
+  const work = inBatches(targets, 10, async target => {
     const result = await guard(target.version ? `${target.name}@${target.version}` : target.name, { fetcher })
     const missing = !result.exists && (await packageExists(target.name, fetcher)) === false
     return { target, result, missing }
-  }))
+  })
   const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), options.budgetMs ?? 45_000).unref())
   const results = await Promise.race([work, timeout]).catch(() => null)
   if (!results) return notChecked(targets.map(t => t.spec))
@@ -262,9 +270,20 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
     const why = !isDatabaseLoaded() ? 'its list of known malware is missing. Reinstall depguard' : undefined
     return unknown.length ? notChecked(unknown.map(r => r.target.spec), why) : null
   }
-  return JSON.stringify({
-    hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: v.decision, permissionDecisionReason: v.reason },
-  })
+  return decisionJson(v.decision, v.reason)
+}
+
+function decisionJson(decision: 'deny' | 'ask', reason: string): string {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: reason } })
+}
+
+const denyReason = (deny: string[]): string => `depguard: ${deny.join(' | ')}. Do not install it; pick another version or package.`
+
+/** Every item, a few at a time, so a long command does not flood npm. Results keep their order. */
+async function inBatches<T, R>(items: T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = []
+  for (let i = 0; i < items.length; i += size) out.push(...await Promise.all(items.slice(i, i + size).map(run)))
+  return out
 }
 
 // --- install / uninstall into Claude Code settings ------------------------------------

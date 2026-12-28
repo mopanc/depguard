@@ -130,6 +130,16 @@ describe('runHook', () => {
     assert.equal(parsed.hookSpecificOutput.permissionDecision, 'deny')
   })
 
+  it('checks every package of a long command, also when npm never answers', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => `some-package-${i}`)
+    const command = `npm install ${many.join(' ')} event-stream@3.3.6`
+    assert.equal(extractInstalls(command).length, 31)
+    const silent = (() => new Promise(() => {})) as unknown as typeof fetch
+    const out = JSON.parse(await runHook({ tool_name: 'Bash', tool_input: { command } }, { fetcher: silent, budgetMs: 50 }) ?? '{}')
+    assert.equal(out.hookSpecificOutput.permissionDecision, 'deny')
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /event-stream@3\.3\.6: known malicious version/)
+  })
+
   it('fails open: offline, an ordinary package is not reported as missing', async () => {
     const offline = (async () => { throw new Error('offline') }) as unknown as typeof fetch
     const out = JSON.parse(await runHook({ tool_name: 'Bash', tool_input: { command: 'npm install some-package' } }, { fetcher: offline }) ?? '{}')
