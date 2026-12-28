@@ -406,7 +406,7 @@ Suitable for **EU Cyber Resilience Act**, **US Executive Order 14028 / OMB M-22-
   | npm Registry | `npm audit` advisories |
   | GitHub Advisory DB | GHSAs, often not in npm |
 
-- **Everything stays local.** No telemetry, no usage reporting, nothing about your projects sent anywhere. Audit results are cached in memory (5 min TTL) and on disk under `~/.depguard/cache/` (24h TTL); the cache is cleaned on startup.
+- **Your code stays local.** No telemetry and no usage reporting. Checking a package sends its name and version to npm and GitHub, as `npm audit` does; file contents and paths are never sent. Audit results are cached in memory (5 min TTL) and on disk under `~/.depguard/cache/` (24h TTL); the cache is cleaned on startup.
 
 - **The website counts visits, the tool does not.** depguard.dev uses Cloudflare Web Analytics to count page views: no cookies, no personal data, no cross-site tracking. The CLI, the MCP server and the npm package send nothing.
 

@@ -575,3 +575,14 @@ footer::before { height: 3px; opacity: 1; background: linear-gradient(90deg, var
 @media (max-width: 760px) { .places.four { grid-template-columns: minmax(0, 1fr); } }
 
 /* The mark: an iris made of circuits. One file everywhere, /mark.svg: header, tab icon, attack diagrams. */
+
+/* Two-column tables whose second column must be seen: one under the other on a phone */
+.table-wrap.stack { margin-top: 32px; }
+@media (max-width: 640px) {
+  .table-wrap.stack table { min-width: 0; }
+  .table-wrap.stack :is(table, tbody, tr, td) { display: block; width: auto; }
+  .table-wrap.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .table-wrap.stack tr { padding-block: 14px; border-bottom: 1px solid var(--line); }
+  .table-wrap.stack td { padding: 0; border: 0; }
+  .table-wrap.stack td + td { margin-top: 6px; }
+}
