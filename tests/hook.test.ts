@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { extractInstalls, lockfilesUsed, shellWords, verdictFor, runHook, installHook, uninstallHook, hookCommand } from '../src/hook.js'
+import { extractInstalls, lockfilesUsed, verdictFor, runHook, installHook, uninstallHook, hookCommand } from '../src/hook.js'
 import { REMOVED_MALWARE } from '../src/guard.js'
 import type { GuardResult } from '../src/types.js'
 
@@ -61,8 +61,39 @@ describe('extractInstalls', () => {
     assert.deepEqual(specs('echo npm install express'), [])
   })
 
-  it('splits words with quotes', () => {
-    assert.deepEqual(shellWords(`a "b c" 'd' e`), ['a', 'b c', 'd', 'e'])
+  const names = (command: string) => extractInstalls(command).map(t => t.spec).join(' ')
+
+  it('finds installs inside other commands', () => {
+    for (const command of [
+      "bash -c 'npm install zz'", 'sh -lc "cd app && npm i zz"', "bash -eo pipefail -c 'npm i zz'", '(npm install zz)', '{ npm install zz; }',
+      'x=$(npm install zz)', 'echo "$(npm install zz)"', '`npm install zz`', 'if true; then npm install zz; fi', 'for a in 1 2; do npm i zz; done',
+      'nohup npm install zz &', 'timeout 60 npm i zz', 'sudo -E npm i zz', 'env -i A=1 npm i zz', "eval 'npm i zz'", '! npm i zz',
+      'docker exec app npm i zz', 'echo zz | xargs npm i', 'npm i zz 2>&1', 'npm i zz>log.txt', 'npm i zz > log.txt', 'npm i \\\n  zz',
+      "bash <<'EOF'\nnpm i zz\nEOF", 'cat <<EOF | sh\nnpm i zz\nEOF', "echo 'npm i zz' | bash", "bash <<< 'npm i zz'", "ssh host <<EOF\nnpm i zz\nEOF",
+      "cat > run <<EOF\nnpm i zz\nEOF\nbash run", "cat > setup.sh <<EOF\nnpm i zz\nEOF", "cat > run <<EOF\n#!/bin/sh\nnpm i zz\nEOF",
+      "cat > a.md <<EOF\ntext\nEOF\nnpm i zz", "bash -c \"bash -c 'npm i zz'\"", "echo it's && npm i zz", '# do not stop\nnpm i zz',
+    ]) assert.equal(names(command), 'zz', command)
+    assert.equal(names('npm i zz & npm i yy'), 'zz yy')
+  })
+
+  it('does not take text for commands', () => {
+    for (const command of [
+      "git commit -m 'a && npm install zz'", 'git commit -m "a\nnpm install zz\nb"', 'echo "docs; npm install zz"', "grep -r 'x\\|npx zz@1' .",
+      "cat > a.md <<'EOF'\nnpm install zz\nEOF", 'gh pr create --body-file - <<EOF\nnpm install zz\nEOF', "git commit -F - <<EOF\nnpm i zz\nEOF",
+      'ls # npm i zz', "python3 - <<'E'\nprint('x')\nnpm i zz\nE", 'npx tsc --noEmit -p .', '(npx tsc -p . && npx eslint src)',
+    ]) assert.equal(names(command), '', command)
+  })
+
+  it('a cd inside a subshell does not move the commands after it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-cd-'))
+    try {
+      mkdirSync(join(dir, 'app'))
+      const lock = join(dir, 'app', 'package-lock.json')
+      writeFileSync(lock, '{}')
+      assert.deepEqual(lockfilesUsed('(cd app && ls); npm ci', dir), [])
+      assert.deepEqual(lockfilesUsed("bash -c 'cd app && npm ci'", dir), [lock])
+      assert.deepEqual(lockfilesUsed('docker exec web npm ci', join(dir, 'app')), [])
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 })
 
