@@ -223,7 +223,7 @@ Or set them up separately (use the plugin or these commands, not both):
 npx depguard-cli@latest hook install
 
 # Claude Code: the MCP tools
-claude mcp add --scope user depguard -- npx -y depguard-cli --mcp
+claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp
 
 # Any MCP client (Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code)
 # Add to your MCP config:
@@ -231,7 +231,7 @@ claude mcp add --scope user depguard -- npx -y depguard-cli --mcp
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli", "--mcp"]
+      "args": ["-y", "depguard-cli@1.26.1", "--mcp"]
     }
   }
 }

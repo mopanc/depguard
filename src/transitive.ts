@@ -18,7 +18,8 @@ import type {
   TransitiveDepNode,
   VulnerabilitySummary,
 } from './types.js'
-import { fetchPackage, fetchAdvisories, lookupGitHubAdvisories, isGitHubRateLimited } from './registry.js'
+import { fetchPackage, fetchAdvisories, lookupGitHubAdvisories, isGitHubRateLimited, packageExists } from './registry.js'
+import { isDatabaseLoaded, DATABASE_MISSING } from './advisory-db.js'
 import { mergeAdvisories } from './audit.js'
 
 /** Maximum total packages to fetch (safety cap) */
@@ -71,6 +72,7 @@ export async function auditTransitive(
   // Step 1: Fetch root package
   const rootPkg = await fetchPackage(name, fetcher)
   if (!rootPkg) {
+    const missing = (await packageExists(name, fetcher)) === false
     return {
       root: name,
       rootVersion: 'unknown',
@@ -81,7 +83,8 @@ export async function auditTransitive(
       nodes: [],
       circularDeps: [],
       aggregateVulnerabilities: { total: 0, critical: 0, high: 0, moderate: 0, low: 0, byPackage: [] },
-      warnings: [`Could not fetch root package "${name}" from npm registry`],
+      ...(missing ? { notFound: true as const } : { unchecked: [name] }),
+      warnings: [missing ? `npm has no public package called "${name}"` : `Could not fetch root package "${name}" from npm registry. This is not a clean result`],
     }
   }
 
@@ -99,6 +102,7 @@ export async function auditTransitive(
     // Safety cap
     if (totalFetches >= MAX_TOTAL_FETCHES) {
       warnings.push(`Reached maximum fetch limit (${MAX_TOTAL_FETCHES}). Some transitive dependencies may not be audited.`)
+      unchecked.push(...new Set(queue.map(item => item.name).filter(n => !visited.has(n))))
       break
     }
 
@@ -171,6 +175,7 @@ export async function auditTransitive(
         advisories = mergeAdvisories(npmAdv ?? [], ghAdv ?? [], version, item.name)
       } catch {
         warnings.push(`Could not fetch advisories for "${item.name}"`)
+        unchecked.push(item.name)
       }
 
       const node: TransitiveDepNode = {
@@ -195,7 +200,10 @@ export async function auditTransitive(
     }
   }
 
-  if (unchecked.length > 0) {
+  if (!isDatabaseLoaded()) {
+    warnings.push(DATABASE_MISSING)
+    unchecked.push(...[name, ...visited.keys()].filter(n => !unchecked.includes(n)))
+  } else if (unchecked.length > 0) {
     warnings.push(`Known vulnerabilities could not be checked for ${unchecked.length} package(s): ${unchecked.slice(0, 5).join(', ')}${unchecked.length > 5 ? ', ...' : ''}. This is not a clean result`)
   }
 

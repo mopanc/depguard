@@ -594,21 +594,35 @@ export function isEmptyNpmLock(lockPath: string): boolean {
  * name, nested npm copies skipped), this is what an exposure check needs: a
  * malicious version hidden at node_modules/a/node_modules/b must not be missed.
  *
- * Dispatches on the file's basename. Returns [] on unknown formats or parse errors.
+ * Dispatches on the file's basename. Returns [] on unknown formats or parse errors:
+ * use readLockfilePackages to tell those apart from a lock file with no packages.
  */
 export function parseLockfilePackages(lockPath: string): InstalledPackage[] {
+  return readLockfilePackages(lockPath) ?? []
+}
+
+/** What every lock file of a format has, also one that lists no package. */
+const LOCK_MARKER: Record<string, RegExp> = {
+  'pnpm-lock.yaml': /^lockfileVersion:/m,
+  'yarn.lock': /^# yarn lockfile|^__metadata:/m,
+}
+
+/** Same as parseLockfilePackages, but null when the file could not be read as a lock file. A blank file lists nothing. */
+export function readLockfilePackages(lockPath: string): InstalledPackage[] | null {
   const base = lockPath.split(/[\\/]/).pop() ?? ''
   try {
-    const raw = readFileSync(lockPath, 'utf-8')
+    const raw = readFileSync(lockPath, 'utf-8').replace(/^\uFEFF/, '')
+    if (!raw.trim()) return []
     let result: InstalledPackage[]
     if (base === 'package-lock.json' || base === 'npm-shrinkwrap.json') result = parseNpmLockPackages(raw)
     else if (base === 'pnpm-lock.yaml') result = parsePnpmLockPackages(raw)
     else if (base === 'yarn.lock') result = parseYarnLockPackages(raw)
     else if (base === 'bun.lock') result = parseBunLockPackages(raw)
     else return []
+    if (result.length === 0 && LOCK_MARKER[base] && !LOCK_MARKER[base].test(raw)) return null
     return dedupePackages(result)
   } catch {
-    return []
+    return null
   }
 }
 

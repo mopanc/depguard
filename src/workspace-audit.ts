@@ -17,7 +17,7 @@
  */
 
 import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { readAgentConfig } from './agent-config.js'
 
 export type AutoExecSeverity = 'INFO' | 'WARN' | 'HIGH'
@@ -47,6 +47,8 @@ export interface WorkspaceAuditResult {
   scannedPath: string
   findings: AutoExecFinding[]
   surfacesChecked: string[]
+  /** Files that run things by themselves, are there, and could not be read: damaged, too large or not readable. Not checked, so not clean. */
+  unread?: string[]
   summary: { info: number; warn: number; high: number }
   note: string
 }
@@ -192,7 +194,8 @@ function truncate(s: string, max = MAX_COMMAND_DISPLAY): string {
 
 export function parseJsonc(raw: string): unknown {
   try {
-    const stripped = stripJsoncComments(raw).replace(/,(\s*[}\]])/g, '$1')
+    // Editors ignore a byte order mark; JSON.parse does not
+    const stripped = stripJsoncComments(raw.replace(/^\uFEFF/, '')).replace(/,(\s*[}\]])/g, '$1')
     return JSON.parse(stripped)
   } catch {
     return null
@@ -250,15 +253,26 @@ function stripJsoncComments(raw: string): string {
 
 // --- File reading helpers --------------------------------------------------
 
+/** Files the audit in progress found but could not read. The audit is synchronous, so one set is enough. */
+let unread = new Set<string>()
+
 function safeRead(path: string): string | null {
   try {
     const st = statSync(path)
     if (!st.isFile()) return null
-    if (st.size > MAX_FILE_BYTES) return null
+    if (st.size > MAX_FILE_BYTES) { unread.add(path); return null }
     return readFileSync(path, 'utf8')
   } catch {
+    if (existsSync(path)) unread.add(path)
     return null
   }
+}
+
+/** Editors open a damaged JSON file as far as it goes, so one that does not parse here may still run something. */
+function parseConfig(raw: string, path: string): unknown {
+  const parsed = parseJsonc(raw)
+  if (parsed === null && raw.trim()) unread.add(path)
+  return parsed
 }
 
 function safeReaddir(path: string): string[] {
@@ -283,7 +297,7 @@ function detectVscodeTasks(repoPath: string, findings: AutoExecFinding[], checke
   if (raw === null) return
   checked.push(rel)
 
-  const obj = parseJsonc(raw)
+  const obj = parseConfig(raw, join(repoPath, rel))
   if (!isObject(obj)) return
   scanTasks(obj.tasks, rel, findings)
 }
@@ -412,7 +426,7 @@ function detectCodeWorkspaceFiles(repoPath: string, findings: AutoExecFinding[],
     const raw = safeRead(join(repoPath, rel))
     if (raw === null) continue
     checked.push(rel)
-    const obj = parseJsonc(raw)
+    const obj = parseConfig(raw, join(repoPath, rel))
     if (!isObject(obj)) continue
     if (isObject(obj.tasks)) scanTasks(obj.tasks.tasks, rel, findings)
     if (isObject(obj.settings)) scanSettings(obj.settings, rel, repoPath, findings)
@@ -427,7 +441,7 @@ function detectVscodeSettings(repoPath: string, findings: AutoExecFinding[], che
   if (raw === null) return
   checked.push(rel)
 
-  const obj = parseJsonc(raw)
+  const obj = parseConfig(raw, join(repoPath, rel))
   if (!isObject(obj)) return
   scanSettings(obj, rel, repoPath, findings)
 }
@@ -567,7 +581,7 @@ function detectDevcontainer(repoPath: string, findings: AutoExecFinding[], check
     const raw = safeRead(join(repoPath, rel))
     if (raw === null) continue
     checked.push(rel)
-    const obj = parseJsonc(raw)
+    const obj = parseConfig(raw, join(repoPath, rel))
     if (!isObject(obj)) continue
 
     for (const hook of DEVCONTAINER_HOOKS) {
@@ -891,7 +905,7 @@ function detectAgentConfig(repoPath: string, findings: AutoExecFinding[], checke
   const text = (file: string) => safeRead(join(repoPath, file))
   const result = readAgentConfig({
     text,
-    json: file => { const raw = text(file); return raw === null ? null : parseJsonc(raw) },
+    json: file => { const raw = text(file); return raw === null ? null : parseConfig(raw, join(repoPath, file)) },
     list: dir => safeReaddir(join(repoPath, dir)),
     exists: file => existsSync(join(repoPath, file)),
   })
@@ -919,6 +933,7 @@ function detectAgentConfig(repoPath: string, findings: AutoExecFinding[], checke
 export function auditWorkspace(repoPath: string): WorkspaceAuditResult {
   const findings: AutoExecFinding[] = []
   const surfacesChecked: string[] = []
+  unread = new Set()
 
   detectVscodeTasks(repoPath, findings, surfacesChecked)
   detectVscodeSettings(repoPath, findings, surfacesChecked)
@@ -943,6 +958,7 @@ export function auditWorkspace(repoPath: string): WorkspaceAuditResult {
     scannedPath: repoPath,
     findings,
     surfacesChecked,
+    ...(unread.size ? { unread: [...unread].map(p => relative(repoPath, p)).sort() } : {}),
     summary: {
       info: findings.filter(f => f.severity === 'INFO').length,
       warn: findings.filter(f => f.severity === 'WARN').length,

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Some commands could call a result clean when they had not been able to check.** Each case below now says INCOMPLETE and exits with code 3:
+  - `exposure`: a damaged lock file was counted as scanned, and with the malware list missing the machine was called CLEAN.
+  - `audit-deep`: "No vulnerabilities found" when npm did not answer.
+  - `score`: a security score of 100 for a package nobody had looked at. There is no score now (`null` in JSON and in the API).
+  - `audit`, `guard`, `remediate`, `sbom --include-vex`: said it in the text, and still exited with code 0.
+  - `audit-project`: exit code 0 when the lock file was damaged and only direct dependencies were checked.
+  - `mcp`: a server was marked OK when npm had not answered about it, and a config file that could not be read was skipped in silence.
+  - `audit-workspace`: a damaged or very large `tasks.json`, `settings.json` or agent settings file was skipped in silence. A file that starts with a byte order mark is now read.
+  - `search` and `should-use`: no answer from npm looked the same as no package found.
+- **The Claude Code hook stayed silent when its malware list was missing.** It now tells you the install was not checked.
+
+- **Numbers and claims that did not match the code.** There are 17 MCP tools, not 16; `crypto.randomUUID()` needs Node 14.17, not 19; the README and the site now say that package names are sent to npm and GitHub when a package is checked; and the site no longer says that the hook updates itself. A test compares these numbers with the code.
+- **The setup instructions started the MCP server without a version**, which `depguard-cli mcp` itself warns about. They now carry the exact version, and the release script keeps it current.
+
+### Changed
+- `search()` throws when npm does not answer, and `score()` can return `total: null`. Code that uses depguard as a library may need to handle both.
+
 ## [1.26.1] - 2026-12-27
 
 ### Fixed

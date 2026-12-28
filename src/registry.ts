@@ -211,7 +211,9 @@ export async function fetchBulkDownloads(
   return result
 }
 
-/** Search npm registry */
+export const SEARCH_UNAVAILABLE = 'npm search did not answer, so nothing was searched. Try again later'
+
+/** Search npm. Throws when npm does not answer, so callers can tell that apart from no matches. */
 export async function searchPackages(
   keywords: string,
   limit = 10,
@@ -221,19 +223,17 @@ export async function searchPackages(
   const cached = getCached<NpmSearchResult>(key)
   if (cached) return cached
 
-  const empty: NpmSearchResult = { objects: [], total: 0 }
-
   try {
     const params = new URLSearchParams({ text: keywords, size: String(limit) })
     const res = await fetchWithRetry(fetcher, `${SEARCH_URL}?${params}`, {
       headers: { 'Accept': 'application/json' },
     })
-    if (!res.ok) return empty
+    if (!res.ok) throw new Error(SEARCH_UNAVAILABLE)
     const data = (await res.json()) as NpmSearchResult
     setCache(key, data)
     return data
   } catch {
-    return empty
+    throw new Error(SEARCH_UNAVAILABLE)
   }
 }
 

@@ -126,7 +126,7 @@ AI agents now install and run third-party MCP servers with access to email, file
 
 - [x] **One command:** `npx depguard-cli@latest` checks the machine and offers the setup (1.19).
 - [x] **Claude Code install hook:** every `npm`, `pnpm`, `yarn` and `bun` install and `npx -y` run is checked before it executes, at no context cost (1.19).
-- [x] **Smaller MCP footprint:** 6 security tools listed by default, about 1,100 tokens instead of 4,100; all 16 stay callable (1.19).
+- [x] **Smaller MCP footprint:** 6 security tools listed by default, about 1,100 tokens instead of 4,100; all of them stay callable (1.19).
 - [x] **Signed daily updates of the advisory database:** a pinned install learns new advisories the next day; Ed25519 signature, SHA-256 pinned deltas, anti-replay, off with `DEPGUARD_OFFLINE=1` (1.20).
 - [x] **Claude Code plugin:** `/plugin install depguard --marketplace mopanc/depguard#plugin` installs the hook and the MCP tools together, pinned to the same version, and updates with each release (1.21).
 

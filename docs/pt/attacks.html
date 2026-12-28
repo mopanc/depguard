@@ -98,7 +98,7 @@
           <li data-flow="a&gt;leak:bad:chaves roubadas" data-state="leak:bad"><b>Procura chaves</b><p>Recolhe as passwords e chaves de acesso desse computador, e algumas foram publicadas numa página pública.</p></li>
           <li data-flow="a&gt;npm:bad:novas vítimas"><b>Usa as chaves para se espalhar</b><p>Se o programador também publica pacotes, o worm publica versões envenenadas desses.</p></li>
           <li data-flow="npm&gt;b:bad:instala|b&gt;c:bad:e segue" data-state="b:bad,c:bad"><b>E continua</b><p>Cada nova vítima que publica pacotes passa a ser uma nova fonte.</p></li>
-          <li class="guard" data-flow="npm&gt;a:stop:muito recente" data-state="a:ok,b:ok,c:ok,leak:ok"><b>O depguard quebra a cadeia</b><p>As versões acabadas de sair ficam em espera, e o <code>check</code> diz-te se o teu projeto deixa os pacotes correr código durante a instalação.</p></li>
+          <li class="guard" data-flow="npm&gt;a:stop:muito recente" data-state="a:ok,b:ok,c:ok,leak:ok"><b>O depguard dificulta o passo seguinte</b><p>As versões acabadas de sair ficam em espera, e o <code>check</code> diz-te se o teu projeto deixa os pacotes correr código durante a instalação.</p></li>
         </ol>
         <div class="ctl"><button class="go" type="button" data-do="play">Ver</button><button type="button" data-do="prev">Anterior</button><button type="button" data-do="next">Seguinte</button><span class="dots" aria-hidden="true"></span></div>
       </div>
@@ -220,7 +220,7 @@
       </div>
       <div class="casegrid">
         <div>
-          <h3>event-stream, outono de 2018</h3>
+          <h3>event-stream, setembro a novembro de 2018</h3>
           <p>O novo responsável juntou o pacote escondido a 9 de setembro. O npm só foi avisado a 26 de novembro. O código procurava contas com mais de 100 Bitcoin na carteira Copay.</p>
           <p class="src">Fontes: <a href="https://blog.npmjs.org/post/180565383195/details-about-the-event-stream-incident" rel="noopener">npm</a>, <a href="https://registry.npmjs.org/event-stream" rel="noopener">horas de publicação no npm</a></p>
         </div>

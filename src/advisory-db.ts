@@ -135,8 +135,8 @@ function ensureLoaded(): void {
         loadExceptions(exc)
       } catch { /* optional */ }
       applyUpdate()
-    } catch { /* silently degrade — empty DB is safe */ }
-  } catch { /* silently degrade — empty DB is safe */ }
+    } catch { /* no database: isDatabaseLoaded says so */ }
+  } catch { /* no database: isDatabaseLoaded says so */ }
 }
 
 /** Layer the cached, verified update over the bundled data. Any problem leaves the bundled data as it is. */
@@ -195,6 +195,20 @@ export async function initAdvisoryUpdates(options: UpdateOptions & { waitMs?: nu
   if (waitMs <= 0) return 'pending'
   const timeout = new Promise<'pending'>(resolve => setTimeout(() => resolve('pending'), waitMs).unref())
   return Promise.race([inflight, timeout])
+}
+
+/** What to say when the malware list itself could not be loaded: every lookup would come back empty. */
+export const DATABASE_MISSING = 'depguard\'s list of known malware could not be loaded, so nothing was compared with it. Reinstall depguard'
+
+/** False when the malware list could not be loaded. An empty list matches nothing, which must never read as clean. */
+export function isDatabaseLoaded(): boolean {
+  ensureLoaded()
+  return (db?.size ?? 0) > 0
+}
+
+/** Behave as if no database file could be read, until resetAdvisoryUpdates (tests). */
+export function dropDatabaseForTests(): void {
+  db = new Map()
 }
 
 /** Back to the bundled database only (tests). */

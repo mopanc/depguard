@@ -8,6 +8,8 @@ Everything depguard does, in detail. To get started, run `npx depguard-cli@lates
 npx depguard-cli@latest exposure
 ```
 
+Example output:
+
 ```
 depguard exposure scan
   Scanned:     143 lock files, 816 global packages, 167 cached tarballs (14,530 distinct versions)
@@ -47,9 +49,9 @@ npx depguard-cli@latest exposure . --skip-global --skip-cache
 
 ## MCP server
 
-depguard exposes 16 [MCP](https://modelcontextprotocol.io/) tools over stdio. Add it to any MCP-compatible client and your AI agent calls them automatically when it's about to install something, audit a project, or check the machine.
+depguard exposes 17 [MCP](https://modelcontextprotocol.io/) tools over stdio. Add it to any MCP-compatible client and your AI agent calls them automatically when it's about to install something, audit a project, or check the machine.
 
-**Light on context.** A tool list is sent to the model in every session, used or not. depguard lists the 6 security tools by default (about 1,100 tokens); the other 10 stay callable and are named in the server instructions. Start it with `--mcp --all-tools` to list all 16.
+**Light on context.** A tool list is sent to the model in every session, used or not. depguard lists the 6 security tools by default (about 1,100 tokens); the other 11 stay callable and are named in the server instructions. Start it with `--mcp --all-tools` to list all 17.
 
 **Even lighter: the Claude Code hook.** `npx depguard-cli@latest hook install` checks every `npm`, `pnpm`, `yarn` and `bun` install (and `npx -y`) before Claude Code runs it, with no context cost at all. It stays silent unless a version is known to be malicious (the install is blocked) or a package is risky: not on the registry, a lookalike name, critical or high vulnerabilities, a suspicious install script, an unusual recent release (you are asked). Low scores and deprecation never interrupt. Any error lets the command run. `hook uninstall` removes it; `--project` writes to `.claude/settings.json` in the current folder instead of your user settings. Without the hook, the MCP server in Claude Code mentions it once per session, in the first `depguard_guard` answer, and tells the model not to install it without asking you.
 
@@ -62,7 +64,7 @@ depguard exposes 16 [MCP](https://modelcontextprotocol.io/) tools over stdio. Ad
 **Setup, Claude Code one-liner:**
 
 ```bash
-claude mcp add --transport stdio depguard -- npx -y depguard-cli --mcp
+claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.26.1 --mcp
 ```
 
 **Setup, generic MCP config** (Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code):
@@ -72,7 +74,7 @@ claude mcp add --transport stdio depguard -- npx -y depguard-cli --mcp
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli", "--mcp"]
+      "args": ["-y", "depguard-cli@1.26.1", "--mcp"]
     }
   }
 }
@@ -137,6 +139,16 @@ depguard-cli search <keywords...> [--limit 10] [--json]
 depguard-cli score <package> [--target-license MIT] [--json]
 depguard-cli stats [--json]
 ```
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Finished. `audit` and `guard` also report vulnerabilities and warnings with 0, so read the output. |
+| 1, 2 | Something was found, blocked or missing, or the command was used wrongly. `exposure` uses 2 for known malware; `audit-project`, `audit-workspace` and `mcp` use 2 for the most serious findings. |
+| 3 | Incomplete: npm did not answer, a file could not be read, or the malware list is missing. Not a clean result. |
+
+When something serious is found and something else could not be checked, the code of the finding wins.
 
 ### Is the project set up to resist an attack? (`check`)
 
@@ -258,9 +270,9 @@ Only security changes the decision: known malware, a name that does not exist or
 ```yaml
 # .github/workflows/depguard.yml
 - name: Pre-open workspace audit
-  run: npx -y depguard-cli audit-workspace . --format sarif -o workspace.sarif || true
+  run: npx -y depguard-cli@1.26.1 audit-workspace . --format sarif -o workspace.sarif || true
 - name: Project dependency audit
-  run: npx -y depguard-cli audit-project ./package.json --format sarif -o project.sarif || true
+  run: npx -y depguard-cli@1.26.1 audit-project ./package.json --format sarif -o project.sarif || true
 - uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: |
@@ -360,7 +372,7 @@ depguard downloads the package tarball, extracts JS files, and scans for 18+ mal
 
 ### Native-alternative advisor
 
-`should_use` checks for native Node.js APIs before recommending packages, `fetch` (18+), `crypto.randomUUID()` (19+), `structuredClone()` (17+), and 20+ more. Each comes with example code and the minimum Node version.
+`should_use` checks for native Node.js APIs before recommending packages, `fetch` (18+), `crypto.randomUUID()` (14.17+), `structuredClone()` (17+), and 20+ more. Each comes with example code and the minimum Node version.
 
 ### Fix suggestions
 

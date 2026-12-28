@@ -98,7 +98,7 @@
           <li data-flow="a&gt;leak:bad:stolen keys" data-state="leak:bad"><b>It looks for keys</b><p>Passwords and access keys on that computer are collected, and some were posted on a public page.</p></li>
           <li data-flow="a&gt;npm:bad:new victims"><b>It uses the keys to spread</b><p>If the developer publishes packages too, the worm publishes poisoned versions of those.</p></li>
           <li data-flow="npm&gt;b:bad:install|b&gt;c:bad:and on" data-state="b:bad,c:bad"><b>And it goes on</b><p>Each new victim who publishes packages becomes a new source.</p></li>
-          <li class="guard" data-flow="npm&gt;a:stop:too new" data-state="a:ok,b:ok,c:ok,leak:ok"><b>depguard breaks the chain</b><p>Brand-new versions are held back, and <code>check</code> tells you if your project lets packages run code during installation.</p></li>
+          <li class="guard" data-flow="npm&gt;a:stop:too new" data-state="a:ok,b:ok,c:ok,leak:ok"><b>depguard makes the next step harder</b><p>Brand-new versions are held back, and <code>check</code> tells you if your project lets packages run code during installation.</p></li>
         </ol>
         <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
       </div>
@@ -220,7 +220,7 @@
       </div>
       <div class="casegrid">
         <div>
-          <h3>event-stream, autumn 2018</h3>
+          <h3>event-stream, September to November 2018</h3>
           <p>The new maintainer added the hidden package on 9 September. npm was told on 26 November. The code looked for accounts with more than 100 Bitcoin in the Copay wallet.</p>
           <p class="src">Sources: <a href="https://blog.npmjs.org/post/180565383195/details-about-the-event-stream-incident" rel="noopener">npm</a>, <a href="https://registry.npmjs.org/event-stream" rel="noopener">npm publish times</a></p>
         </div>

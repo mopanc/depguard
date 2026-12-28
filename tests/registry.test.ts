@@ -196,10 +196,8 @@ describe('searchPackages', () => {
     assert.strictEqual(result.objects[0].package.name, 'foo')
   })
 
-  it('returns empty result on error', async () => {
-    const result = await searchPackages('foo', 10, failingFetch())
-    assert.strictEqual(result.objects.length, 0)
-    assert.strictEqual(result.total, 0)
+  it('throws when npm does not answer, so it is not read as no matches', async () => {
+    await assert.rejects(searchPackages('foo', 10, failingFetch()), /did not answer/)
   })
 })
 

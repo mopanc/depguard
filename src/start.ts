@@ -40,13 +40,16 @@ export function summaryLines(exposure: ExposureReport, mcp: McpAuditReport, pain
   const lines: string[] = []
   if (exposure.exposed) {
     lines.push(`  Malware      ${paint('1;31', 'FOUND')}  ${exposure.findings.length} known-malicious version${exposure.findings.length === 1 ? '' : 's'} on this machine. Details: depguard-cli exposure`)
+  } else if (exposure.incomplete) {
+    lines.push(`  Malware      ${paint('1;33', 'INCOMPLETE')}  ${exposure.incomplete.join('. ')}. Details: depguard-cli exposure`)
   } else if (exposure.stats.packagesChecked === 0) {
     lines.push('  Malware      nothing to check: no lock files, global packages or npm cache found')
   } else {
     lines.push(`  Malware      ${paint('1;32', 'CLEAN')}  ${n(exposure.stats.packagesChecked)} package versions checked, none known to be malicious`)
   }
   const { servers, high, medium } = mcp.summary
-  if (servers === 0) lines.push('  MCP servers  none configured')
+  if (mcp.incomplete && high + medium === 0) lines.push(`  MCP servers  ${paint('1;33', 'INCOMPLETE')}  ${mcp.incomplete.join('. ')}. Details: depguard-cli mcp`)
+  else if (servers === 0) lines.push('  MCP servers  none configured')
   else if (high + medium === 0) lines.push(`  MCP servers  ${paint('1;32', 'CLEAN')}  ${servers} checked, nothing to fix`)
   else lines.push(`  MCP servers  ${paint(high ? '1;31' : '1;33', 'TO FIX')}  ${high + medium} finding${high + medium === 1 ? '' : 's'} in ${servers} servers. Details: depguard-cli mcp`)
   return lines
@@ -63,7 +66,7 @@ function claudeOnPath(): boolean {
 
 export const MCP_ADD = `claude mcp add --scope user depguard -- npx -y depguard-cli@${DEPGUARD_VERSION} --mcp`
 
-/** Returns the exit code: 2 when malware was found, 0 otherwise. */
+/** Returns the exit code: 2 when malware was found, 3 when something could not be checked, 0 otherwise. */
 export async function runStart(): Promise<number> {
   const tty = process.stdout.isTTY && process.stdin.isTTY
   const color = process.stdout.isTTY && !process.env.NO_COLOR
@@ -123,5 +126,5 @@ export async function runStart(): Promise<number> {
   console.log('')
   console.log('  Run it again when a new attack makes the news. All commands: depguard-cli --help')
   console.log('')
-  return exposure.exposed ? 2 : 0
+  return exposure.exposed ? 2 : exposure.incomplete || mcp.incomplete ? 3 : 0
 }
