@@ -63,7 +63,7 @@ Call this when the user describes what they need (not a specific package).
 
 ### 2. `depguard_audit` — Deep analysis of a specific package.
 
-Call this when the user wants to install a specific named package.
+Call this when the user wants the details of a published package. To decide on an install, call `depguard_guard` instead: it answers `allow`, `warn` or `block`.
 
 **Input:** `{ "name": "express", "targetLicense": "MIT" }` or with a specific version: `{ "name": "express", "version": "4.17.1" }`
 **Returns:** Full report with vulnerabilities, score, license compatibility, install script analysis, fix suggestions.
@@ -99,7 +99,7 @@ Call this to review all dependencies in a project at once. Scans direct deps (fu
 
 ### 6. `depguard_audit_bulk` — Audit multiple specific packages.
 
-Call this to audit a list of packages in parallel.
+Call this to compare packages. Before an install, call `depguard_guard` once for each package instead. Names npm does not have come back in `notFound`, and are not clean.
 
 **Input:** `{ "packages": ["react", "express", "lodash"], "targetLicense": "MIT" }`
 **Returns:** Same as audit_project but for a specific list.
@@ -151,19 +151,18 @@ User needs functionality
   depguard_should_use(intent)
         │
         ├─ "use-native" → Show native API + example code. Do NOT install.
-        ├─ "install" → Proceed with npm install.
+        ├─ "install" → Call depguard_guard, then install.
         ├─ "caution" → Warn user. Show risks. Ask before installing.
         └─ "write-from-scratch" → Suggest implementing it. Explain why.
 
 User names a specific package
         │
         ▼
-  depguard_audit(package)
+  depguard_guard(package)
         │
-        ├─ Score >= 60, no critical vulns → Safe to install.
-        ├─ Score 40-59 or moderate vulns → Warn user. Suggest alternatives.
-        ├─ Score < 40 or critical vulns → Do NOT install. Explain risks.
-        └─ Suspicious install scripts → BLOCK. Alert user immediately.
+        ├─ "allow" → Nothing known against it. Install.
+        ├─ "warn"  → Tell the user the reasons. Wait for a yes.
+        └─ "block" → Do NOT install. Explain why.
 ```
 
 ## Score Interpretation
@@ -202,7 +201,7 @@ Both are estimates, not measurements.
 ## Best Practices
 
 1. **Always check `depguard_should_use` first** for new intents — it may recommend a native Node.js API
-2. **Never skip the audit** for packages you haven't checked before
+2. **Call `depguard_guard` before every install**, once for each package
 3. **The score is about quality, not safety**: mention a low one, but let `guard` decide on security
 4. **Mention native alternatives** when they exist — they reduce attack surface
 5. **Use `depguard_audit_project`** when starting work on an existing project
@@ -221,6 +220,10 @@ Or set them up separately (use the plugin or these commands, not both):
 ```bash
 # Claude Code: check every install before it runs, no context cost
 npx depguard-cli@latest hook install
+
+# Codex (then trust the hook when Codex opens, or in /hooks) and Gemini CLI: the same check
+npx depguard-cli@latest hook install --agent codex
+npx depguard-cli@latest hook install --agent gemini
 
 # Claude Code: the MCP tools
 claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp

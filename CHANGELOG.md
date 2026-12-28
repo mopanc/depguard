@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The Claude Code hook checked only the first ten packages of a command** and said nothing about the rest, known malware included. It now checks all of them, and compares exact versions with the local malware list before it asks npm anything.
 
-- **`audit` and its bulk MCP tool could call known malware clean.** `depguard_audit_bulk` counted `name@version` and names npm does not have as clean. `name@version` is now read as a package and its version, a version on the malware list is a critical finding even when npm removed it, and a name npm does not have is listed in `notFound` and is not clean. `audit-project` uses the same list. Before an install, `guard` is still the check to use, and the tool descriptions now say so.
+- **`audit` and its bulk MCP tool could call known malware clean.** `depguard_audit_bulk` counted `name@version` and names npm does not have as clean. `name@version` is now read as a package and its version, a version on the malware list is a critical finding even when npm removed it, and a name npm does not have is listed in `notFound` and is not clean. `audit-project` uses the same list. Before an install, `guard` is still the check to use, and the tool descriptions and the guide for agents (`docs/AGENT-SKILL.md`) now say so.
 
 - **On macOS, long output sent to another program was cut at 64 KB** when depguard also exited with an error code, so `audit-project --json | jq` failed on projects with findings.
 - **`score chalk@5.6.1` gave 30 to known malware.** It is 0, as `score` already gave when the version was passed apart.

@@ -78,7 +78,7 @@
       "Known-malicious packages database: 117,000+ npm packages from GitHub malware advisories plus hijacked releases of legitimate packages such as debug, color, eslint-config-prettier, ua-parser-js and event-stream, with signed daily updates (Ed25519, SHA-256 pinned deltas)",
       "MCP server audit: checks the MCP servers configured for Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI for malware, the wrong package, unpinned versions, plain-text keys and plain HTTP",
       "Early-warning release signals: compares a new release with the package's own history (provenance, install script, publisher, injected code) and reports facts, never a verdict",
-      "Claude Code plugin and install hook: every npm, pnpm, yarn and bun install is checked before it runs",
+      "Install hook for Claude Code, Codex and Gemini CLI: npm, pnpm, yarn and bun installs are checked before they run",
       "AI Code Review: detects console.logs, empty catch blocks, broken imports, orphan files, abandoned TODOs left by AI agents",
       "Local usage statistics: tracks calls, estimated tokens saved and threats blocked (data never leaves the machine, no telemetry)",
       "Comment-aware code analysis: strips comments before scanning, eliminates false positives from documentation URLs",
@@ -254,7 +254,7 @@
         <div class="place">
           <div class="mark warn"></div>
           <h3>What about the next install?</h3>
-          <p>In Claude Code, every install is checked before it runs. Malware is blocked, risky packages ask you first, everything else stays silent. Install the hook alone, or the Claude Code plugin for the hook and the MCP tools together.</p>
+          <p>In Claude Code, Codex and Gemini CLI, a hook checks the install before it runs. Known malware is blocked, risky packages ask you first, everything else stays silent. For Claude Code there is also a plugin, with the hook and the MCP tools together.</p>
           <div class="path">depguard-cli hook install</div>
         </div>
       </div>
@@ -356,7 +356,7 @@
       <div class="label">Getting started</div>
       <h2>Start in three steps</h2>
       <ol class="doc-steps">
-        <li><h3>Run one command</h3><p>In any terminal, with Node.js 18 or later: <code>npx depguard-cli@latest</code>. It reads the lock files under your home folder, your global installs, the npm cache and the MCP servers your AI tools start. Nothing is installed.</p></li>
+        <li><h3>Run one command</h3><p>In any terminal, with Node.js 18 or later: <code>npx depguard-cli@latest</code>. It reads the lock files under your home folder, your global installs, the npm, Yarn, pnpm and Bun caches and the MCP servers your AI tools start. Nothing is installed.</p></li>
         <li><h3>Read the answer</h3><p><b>CLEAN</b> means no known-malicious version was found. <b>EXPOSED</b> lists each malicious version, where it is, whether it ran, and what to do (see <a href="#hit">If you were hit</a>). <b>NOTHING TO CHECK</b> means no lock files or caches were found where it looked.</p></li>
         <li><h3>Protect your agent</h3><p>In Claude Code, it then offers to check every install before it runs. Say yes, or install the plugin (<a href="#setup">In your AI agent</a>). Nothing changes without a yes, and every change can be undone.</p></li>
       </ol>
@@ -370,7 +370,7 @@
         <table aria-label="Commands">
           <thead><tr><th scope="col">When</th><th scope="col">Command</th><th scope="col">What you get</th><th scope="col">Exit code</th></tr></thead>
           <tbody>
-            <tr><td>An npm attack is in the news</td><td><code>exposure [paths]</code></td><td>Known-malicious versions in lock files, global installs and the npm cache. <code>--skip-global</code>, <code>--skip-cache</code>, <code>--max-depth 8</code></td><td>0 clean, 2 exposed</td></tr>
+            <tr><td>An npm attack is in the news</td><td><code>exposure [paths]</code></td><td>Known-malicious versions in lock files, global installs and the download caches of npm, Yarn, pnpm and Bun. <code>--skip-global</code>, <code>--skip-cache</code>, <code>--max-depth 8</code></td><td>0 clean, 2 exposed</td></tr>
             <tr><td>You added an MCP server</td><td><code>mcp</code></td><td>Malware, the wrong package, unpinned versions, plain-text keys and plain HTTP in your MCP configs, each with the fix. <code>--offline</code> checks the configs only</td><td>2 on a high finding</td></tr>
             <tr><td>Before installing a package</td><td><code>guard &lt;package&gt;</code></td><td>allow, warn or block, with the reasons. A release published under 24 hours ago is held back with the version to pin (<code>--min-age 3d</code>, <code>0</code> turns it off). <code>--block</code> turns a warning into a block</td><td>1 on block</td></tr>
             <tr><td>Is this project set up to resist an attack?</td><td><code>check</code></td><td>Lock file committed, a wait for new releases in npm, pnpm, yarn or bun, install scripts, <code>npm ci</code> in CI and the Claude Code hook, each gap with its one-line fix. Reads files only</td><td>1 with something to fix</td></tr>
@@ -379,6 +379,7 @@
             <tr><td>Checking a project's dependencies</td><td><code>audit-project package.json</code></td><td>Vulnerabilities, malware and licenses of every dependency, transitives included. <code>--include-dev</code></td><td>1 moderate or low, 2 critical or high</td></tr>
             <tr><td>A customer asks for an SBOM</td><td><code>sbom package.json</code></td><td>CycloneDX 1.6. <code>--include-vex</code> adds vulnerabilities, <code>-o sbom.json</code> writes a file</td><td>0</td></tr>
             <tr><td>Claude Code, without the plugin</td><td><code>hook install</code></td><td>Every install Claude Code runs is checked first. <code>hook uninstall</code> removes it; <code>--project</code> for one folder only</td><td>0</td></tr>
+            <tr><td>Codex or Gemini CLI</td><td><code>hook install --agent codex</code></td><td>The same check, or <code>--agent gemini</code>. A risky package stops the command and the agent is told to ask you. Codex skips the hook until you trust it</td><td>0</td></tr>
           </tbody>
         </table>
       </div>
@@ -407,6 +408,10 @@
 <span class="t-comment">// Or set them up separately (not both):</span>
 <span class="t-comment">// Claude Code: check every install, no context cost</span>
 <span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install</span>
+
+<span class="t-comment">// The same check in Codex (then trust the hook: open Codex, or /hooks) and Gemini CLI</span>
+<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install --agent codex</span>
+<span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install --agent gemini</span>
 
 <span class="t-comment">// Claude Code: security tools for the agent</span>
 <span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli@1.26.1 --mcp</span>
@@ -477,6 +482,7 @@
           <tbody>
             <tr><td>Claude Code plugin</td><td>Turn on auto-update once: <code>/plugin</code>, Marketplaces, depguard. Or <code>claude plugin update depguard@depguard</code></td><td><code>claude plugin uninstall depguard@depguard</code></td></tr>
             <tr><td>Claude Code hook</td><td>Stays on the version that installed it. To update, run <code>npx depguard-cli@latest hook install</code> again</td><td><code>npx depguard-cli@latest hook uninstall</code> (your settings were backed up)</td></tr>
+            <tr><td>Codex or Gemini CLI hook</td><td>The same, with <code>--agent codex</code> or <code>--agent gemini</code>. In Codex, trust the hook again after each update</td><td><code>npx depguard-cli@latest hook uninstall --agent codex</code></td></tr>
             <tr><td>MCP server in Claude Code</td><td>Stays on the version in the command. To update, remove it and add it again with the new version</td><td><code>claude mcp remove depguard -s user</code></td></tr>
             <tr><td>MCP server in other agents</td><td>Change the version number in the MCP config file</td><td>Delete the <code>depguard</code> entry from the MCP config file</td></tr>
             <tr><td>Command line</td><td><code>@latest</code> always runs the newest release</td><td>Nothing to remove. A global install: <code>npm uninstall -g depguard-cli</code></td></tr>
@@ -1472,7 +1478,7 @@ morgan  50 &rarr; <em>92</em></pre></div>
         <div class="place">
           <div class="mark warn"></div>
           <h3>E a próxima instalação?</h3>
-          <p>No Claude Code, cada instalação é verificada antes de correr. Malware é bloqueado, pacotes de risco perguntam-te primeiro, o resto passa em silêncio. Instala só o hook, ou o plugin do Claude Code, que traz o hook e as ferramentas MCP juntos.</p>
+          <p>No Claude Code, no Codex e no Gemini CLI, um hook verifica a instalação antes de ela correr. Malware conhecido é bloqueado, pacotes de risco perguntam-te primeiro, o resto passa em silêncio. Para o Claude Code há também um plugin, que traz o hook e as ferramentas MCP juntos.</p>
           <div class="path">depguard-cli hook install</div>
         </div>
       </div>

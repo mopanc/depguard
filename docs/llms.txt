@@ -86,8 +86,8 @@ Dead dependency detection. Scan project source files for imports and find unused
 - Output: `{ unused: [...], maybeUnused: [...], estimatedSavingsKB: number }`
 
 ### depguard_audit
-Full security audit with static code analysis. Downloads package tarball, scans source code for 18+ malware patterns, combines npm + GitHub Advisory Database, analyzes install scripts, checks license compatibility. Returns SecurityFinding[] with rich explanations.
-- Input: `{ name: string, targetLicense?: string }`
+Details of one published package. Before an install, use depguard_guard. Security audit with static code analysis. Downloads package tarball, scans source code for 18+ malware patterns, combines npm + GitHub Advisory Database, analyzes install scripts, checks license compatibility. Returns SecurityFinding[] with rich explanations.
+- Input: `{ name: string, version?: string, targetLicense?: string }`, or `name@version` in `name`
 - Output: Full audit report with vulnerabilities, securityFindings, codeAnalysis, script analysis, fix suggestions.
 
 ### depguard_review
@@ -111,7 +111,7 @@ Given an intent (e.g. "yaml parser"), checks native Node.js alternatives first, 
 - Input: `{ intent: string, threshold?: number }`
 
 ### depguard_audit_bulk
-Audit multiple packages in parallel.
+Details of several packages in parallel. Before an install, use depguard_guard for each one. Names npm does not have are listed in `notFound`.
 - Input: `{ packages: string[] | Record<string,string>, targetLicense?: string }`
 
 ### depguard_audit_project
@@ -138,7 +138,8 @@ Generate a CycloneDX 1.6 Software Bill of Materials for an npm project. Reads pa
 - Known-malicious database: 117,000+ npm packages from GitHub malware advisories plus hijacked releases of legitimate packages. Signed daily updates (Ed25519 signature, SHA-256 pinned deltas), off with DEPGUARD_OFFLINE=1. Blocks on guard, score 0 on audit.
 - Early-warning release signals in guard: a new release is compared with the package's own history (provenance, install script, publisher, injected code). Reported as facts; a combination warns, it never blocks without an advisory.
 - MCP server audit (`depguard mcp`): malware, the wrong package, unpinned versions, plain-text keys and plain HTTP in the MCP configs of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf and Gemini CLI.
-- Claude Code install hook and plugin: every npm, pnpm, yarn and bun install is checked before it runs, at no context cost.
+- Install hook for Claude Code, Codex (`hook install --agent codex`, then trust it in Codex) and Gemini CLI (`--agent gemini`): npm, pnpm, yarn and bun installs are checked before they run, at no context cost. Claude Code also has a plugin.
+- What depguard does not catch: https://depguard.dev/limits
 - Dual advisory databases (npm + GitHub Advisory Database)
 - Comment-aware code analysis: strips comments before scanning to eliminate false positives
 - Code analysis findings are informational (do not reduce score). Only CVEs and advisory DB affect scoring.
