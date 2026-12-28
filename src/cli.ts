@@ -93,7 +93,7 @@ depguard-cli <command> [options]
 
 Check
   (no command)                 Check this machine and offer protection
-  exposure [paths...]          Known-malicious versions in lock files, global installs and the npm cache
+  exposure [paths...]          Known-malicious versions in projects, global installs and download caches
                                --skip-global  --skip-cache  --max-depth <n> (default 8)
   mcp [project paths...]       MCP servers of Claude Code, Claude Desktop, Cursor, VS Code, Windsurf, Gemini
                                --offline (config checks only)
@@ -250,6 +250,8 @@ function describeLocation(l: ExposureLocation): string {
     return `npm cache    tarball downloaded${l.downloadedAt ? ` on ${l.downloadedAt.slice(0, 10)}` : ''}`
   }
   if (l.kind === 'global') return `global       ${l.path}`
+  if (l.kind === 'installed') return `installed    ${l.path}`
+  if (l.kind !== 'lockfile') return `${l.kind.replace('-', ' ').padEnd(12)} ${l.path}`
   const notes: string[] = []
   if (l.onDisk === true) notes.push('installed on disk')
   if (l.onDisk === false) notes.push('in lock file, not on disk')
@@ -311,7 +313,7 @@ function printExposure(r: ExposureReport, wholeMachine = true): void {
   const red = (t: string) => (tty ? `\x1b[1;31m${t}\x1b[0m` : t)
 
   console.log('depguard exposure scan')
-  console.log(`  Scanned:     ${n(stats.lockfiles)} lock files, ${n(stats.globalPackages)} global packages, ${n(stats.cacheEntries)} cached tarballs (${n(stats.packagesChecked)} distinct versions)`)
+  console.log(`  Scanned:     ${n(stats.lockfiles)} lock files, ${n(stats.globalPackages)} global packages, ${n(stats.cacheEntries)} cached downloads (${n(stats.packagesChecked)} distinct versions)`)
   console.log(`  Under:       ${r.roots.join(', ')}`)
   console.log(`  Advisory DB: ${r.dbVersion} (${n(r.dbSize)} known-malicious packages)`)
   console.log('')
@@ -335,7 +337,7 @@ function printExposure(r: ExposureReport, wholeMachine = true): void {
   }
 
   if (!r.exposed && stats.packagesChecked === 0) {
-    console.log('  NOTHING TO CHECK  No lock files, global packages or npm cache were found here, so there is no answer yet.')
+    console.log('  NOTHING TO CHECK  No lock files, installed packages or download caches were found here, so there is no answer yet.')
     console.log('         Run it without arguments to scan your whole home folder.')
     console.log('')
     return
@@ -349,7 +351,6 @@ function printExposure(r: ExposureReport, wholeMachine = true): void {
     console.log('  What this means:')
     console.log(`    - You are clear of every npm attack reported up to ${r.dbVersion}.`)
     console.log('    - Malware nobody has reported yet cannot be seen. Run this again when a new attack makes the news.')
-    console.log('    - Yarn PnP zip caches are not scanned.')
     console.log('')
     return
   }
@@ -769,7 +770,7 @@ async function main() {
         console.error('--max-depth must be a non-negative number')
         process.exit(1)
       }
-      if (!json) process.stderr.write('Scanning lock files, global packages and the npm cache...\n')
+      if (!json) process.stderr.write('Scanning lock files, installed packages and download caches...\n')
       const report = scanExposure({
         roots,
         maxDepth,

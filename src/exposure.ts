@@ -21,6 +21,7 @@ import { readdirSync, readFileSync, existsSync, realpathSync, statSync } from 'n
 import { join, resolve, dirname } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
+import { defaultCacheDirs, readOtherCaches } from './caches.js'
 import { readLockfilePackages, LOCKFILE_NAMES } from './lockfile.js'
 import { getCompromisedIncidents, getDBVersion, getDBSize, isDatabaseLoaded, DATABASE_MISSING } from './advisory-db.js'
 import type { Incident } from './advisory-db.js'
@@ -30,7 +31,8 @@ import { rotationSteps } from './reach-text.js'
 import { accountCredentials } from './secrets.js'
 import type { EnvSecret } from './secrets.js'
 
-export type ExposureLocationKind = 'lockfile' | 'global' | 'npm-cache'
+/** `installed`: a node_modules folder with no lock file. The caches hold downloaded copies. */
+export type ExposureLocationKind = 'lockfile' | 'installed' | 'global' | 'npm-cache' | 'yarn-cache' | 'pnpm-cache' | 'bun-cache'
 
 export interface ExposureLocation {
   kind: ExposureLocationKind
@@ -75,6 +77,8 @@ export interface ExposureReport {
     cacheEntries: number
     packagesChecked: number
     unreadableDirs: number
+    /** node_modules folders read because their project has no lock file. */
+    installedFolders?: number
   }
   exposed: boolean
   /** Why the answer is not complete, one line each. Present only when something that should be checked was not. */
@@ -95,10 +99,12 @@ export interface ExposureOptions {
   includeGlobal?: boolean
   /** Global node_modules directories. Default: `npm root -g`. */
   globalRoots?: string[]
-  /** Scan the npm download cache. Default true. */
+  /** Scan the download caches of npm, Yarn, pnpm and Bun. Default true. */
   includeCache?: boolean
   /** npm cache directory (the one containing _cacache). Default: $npm_config_cache or ~/.npm */
   cacheDir?: string
+  /** Caches of Yarn, pnpm and Bun. Default: their usual places, unless `cacheDir` is given. */
+  otherCaches?: ReturnType<typeof defaultCacheDirs>
   /** Home folder, for credential files. Tests pass a temporary one. */
   home?: string
   /** Put the names of .env variables in the next steps. Off for answers that go to an AI model. Default true. */
@@ -136,12 +142,13 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
     entry.locations.push(location)
   }
 
-  const stats = { lockfiles: 0, globalPackages: 0, cacheEntries: 0, packagesChecked: 0, unreadableDirs: 0 }
+  const stats = { lockfiles: 0, globalPackages: 0, cacheEntries: 0, packagesChecked: 0, unreadableDirs: 0, installedFolders: 0 }
 
   const unreadableLockfiles: string[] = []
 
   // 1. Lock files
-  for (const lockPath of findLockfiles(roots, maxDepth, stats)) {
+  const { lockfiles, bare } = findProjects(roots, maxDepth, stats)
+  for (const lockPath of lockfiles) {
     const packages = readLockfilePackages(lockPath)
     if (packages === null) { unreadableLockfiles.push(lockPath); continue }
     stats.lockfiles++
@@ -157,6 +164,20 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
     }
   }
 
+  // Installed packages of projects that have no lock file depguard can read
+  const visitedBare = new Set<string>()
+  for (const { dir, binaryLock } of bare) {
+    const modules = join(dir, 'node_modules')
+    if (!existsSync(modules)) {
+      if (binaryLock) unreadableLockfiles.push(binaryLock)
+      continue
+    }
+    stats.installedFolders++
+    for (const root of [modules, ...pnpmCopies(modules)]) {
+      for (const pkg of walkNodeModules(root, visitedBare)) record(pkg.name, pkg.version, { kind: 'installed', path: pkg.dir, onDisk: true })
+    }
+  }
+
   // 2. Global installs
   if (options.includeGlobal !== false) {
     const visited = new Set<string>()
@@ -168,7 +189,8 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
     }
   }
 
-  // 3. npm download cache
+  // 3. Download caches
+  const unreadCaches: string[] = []
   if (options.includeCache !== false) {
     const cacheDir = options.cacheDir ?? defaultNpmCacheDir()
     for (const entry of readNpmCacheTarballs(cacheDir)) {
@@ -178,6 +200,15 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
         path: entry.indexFile,
         ...(entry.downloadedAt ? { downloadedAt: entry.downloadedAt } : {}),
       })
+    }
+    // A caller that names the npm cache is asking about that one only
+    if (options.otherCaches || !options.cacheDir) {
+      const others = readOtherCaches(options.otherCaches ?? defaultCacheDirs(options.home))
+      unreadCaches.push(...others.unread)
+      for (const pkg of others.packages) {
+        stats.cacheEntries++
+        record(pkg.name, pkg.version, { kind: `${pkg.manager}-cache`, path: pkg.path })
+      }
     }
   }
 
@@ -209,6 +240,7 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
   const incomplete = [
     ...(isDatabaseLoaded() ? [] : [DATABASE_MISSING]),
     ...(unreadableLockfiles.length ? [`${unreadableLockfiles.length} lock file${unreadableLockfiles.length === 1 ? '' : 's'} could not be read, so the packages listed there were not checked`] : []),
+    ...unreadCaches,
   ]
   return {
     scannedAt: new Date().toISOString(),
@@ -224,17 +256,24 @@ export function scanExposure(options: ExposureOptions = {}): ExposureReport {
     note:
       `Matches exact installed versions against ${getDBSize()} known-malicious npm packages ` +
       `(advisory DB ${dbVersion}).${incomplete.length ? ' This scan is incomplete, not clean: see `incomplete`.' : ''} A clean result means no KNOWN malicious version was found; ` +
-      'it cannot detect malware that has not been reported yet. Yarn PnP zip caches are not scanned.',
+      'it cannot detect malware that has not been reported yet.',
   }
 }
 
-/** Find lock files under the roots, without following symlinks or entering dependency trees. */
-function findLockfiles(roots: string[], maxDepth: number, stats: { unreadableDirs: number }): string[] {
+interface Projects {
+  lockfiles: string[]
+  /** Folders with installed packages, or Bun's old binary lock file, and no lock file that can be read here or above. */
+  bare: Array<{ dir: string; binaryLock?: string }>
+}
+
+/** Find projects under the roots, without following symlinks or entering dependency trees. */
+function findProjects(roots: string[], maxDepth: number, stats: { unreadableDirs: number }): Projects {
+  const bare: Projects['bare'] = []
   const found: string[] = []
   const visited = new Set<string>()
   const lockNames = new Set<string>(LOCKFILE_NAMES)
 
-  const walk = (dir: string, depth: number): void => {
+  const walk = (dir: string, depth: number, locked: boolean): void => {
     let real: string
     try {
       real = realpathSync(dir)
@@ -256,17 +295,21 @@ function findLockfiles(roots: string[], maxDepth: number, stats: { unreadableDir
     for (const e of entries) {
       if (e.isFile() && lockNames.has(e.name)) found.push(join(dir, e.name))
     }
+    // In a monorepo the lock file at the top covers the folders below
+    const covered = locked || entries.some(e => e.isFile() && lockNames.has(e.name))
+    const binaryLock = entries.some(e => e.isFile() && e.name === 'bun.lockb') ? join(dir, 'bun.lockb') : undefined
+    if (!covered && (binaryLock || entries.some(e => e.isDirectory() && e.name === 'node_modules'))) bare.push({ dir, ...(binaryLock ? { binaryLock } : {}) })
     if (depth >= maxDepth) return
     for (const e of entries) {
       if (!e.isDirectory() || e.isSymbolicLink() || SKIP_DIRS.has(e.name)) continue
-      walk(join(dir, e.name), depth + 1)
+      walk(join(dir, e.name), depth + 1, covered)
     }
   }
 
   for (const root of roots) {
-    if (existsSync(root)) walk(root, 0)
+    if (existsSync(root)) walk(root, 0, false)
   }
-  return found.sort()
+  return { lockfiles: found.sort(), bare }
 }
 
 /** Read a package.json version, or null if absent or unreadable. */
@@ -301,6 +344,11 @@ function defaultGlobalRoots(): string[] {
   return roots
 }
 
+/** pnpm links the packages asked for, and keeps every real copy in .pnpm/<name>/node_modules. */
+function pnpmCopies(modules: string): string[] {
+  try { return readdirSync(join(modules, '.pnpm')).map(entry => join(modules, '.pnpm', entry, 'node_modules')) } catch { return [] }
+}
+
 /** Where Yarn 1, Bun and pnpm keep global installs, at their default locations. */
 export function otherGlobalRoots(home: string): string[] {
   const roots = [
@@ -312,10 +360,8 @@ export function otherGlobalRoots(home: string): string[] {
     let layouts: string[] = []
     try { layouts = readdirSync(base) } catch { continue }
     for (const layout of layouts) {
-      // pnpm links the packages asked for, and keeps every real copy in .pnpm/<name>/node_modules
       const modules = join(base, layout, 'node_modules')
-      roots.push(modules)
-      try { for (const entry of readdirSync(join(modules, '.pnpm'))) roots.push(join(modules, '.pnpm', entry, 'node_modules')) } catch { /* flat layout */ }
+      roots.push(modules, ...pnpmCopies(modules))
     }
   }
   return roots.filter(r => existsSync(r))
@@ -468,7 +514,7 @@ function describeReach(findings: ExposureFinding[]): EnvSecret[] {
   const secrets = new Map<string, EnvSecret[]>()
   for (const f of findings) {
     for (const l of f.locations) {
-      if (l.kind === 'npm-cache') continue
+      if (l.kind.endsWith('-cache')) continue
       const projectDir = dirname(l.path)
       const pkgDir = l.kind === 'global' ? l.path : join(projectDir, l.installPath ?? join('node_modules', f.name))
       if (l.onDisk) {
@@ -494,9 +540,16 @@ function describeReach(findings: ExposureFinding[]): EnvSecret[] {
 }
 
 function remediationSteps(findings: ExposureFinding[], rotate: string[], shipped: boolean): string[] {
-  const ranHere = findings.some(f => f.locations.some(l => l.onDisk === true || l.kind === 'global' || l.kind === 'npm-cache'))
+  const ranHere = findings.some(f => f.locations.some(l => l.onDisk === true || l.kind !== 'lockfile'))
   const onDiskUnknown = findings.some(f => f.locations.some(l => l.kind === 'lockfile' && l.onDisk === undefined))
 
+  const kinds = new Set(findings.flatMap(f => f.locations.map(l => l.kind)))
+  const clean = [
+    ...(kinds.has('yarn-cache') ? ['yarn cache clean'] : []),
+    ...(kinds.has('pnpm-cache') ? ['pnpm store prune'] : []),
+    ...(kinds.has('bun-cache') ? ['bun pm cache rm'] : []),
+    'npm cache clean --force',
+  ]
   const cleanup = [
     'In each affected project: upgrade or pin the package to a version outside the malicious range, delete node_modules, and reinstall with `npm ci --ignore-scripts` (or your package manager\'s equivalent); review before re-enabling scripts.',
     'If CI or another machine installed from these lock files, treat that environment as compromised and rotate its secrets.',
@@ -504,7 +557,7 @@ function remediationSteps(findings: ExposureFinding[], rotate: string[], shipped
 
   if (!ranHere && !onDiskUnknown) {
     return [
-      'The malicious version is recorded in lock files but was not found installed on disk, in global packages, or in the npm cache, so it does not appear to have run on this machine. Do not run an install until the lock files are fixed.',
+      'The malicious version is recorded in lock files but was not found installed on disk, in global packages, or in a download cache, so it does not appear to have run on this machine. Do not run an install until the lock files are fixed.',
       ...cleanup,
     ]
   }
@@ -519,6 +572,6 @@ function remediationSteps(findings: ExposureFinding[], rotate: string[], shipped
     ...(shipped ? ['The malicious version could have shipped to the browsers of your users. Publish a clean build, clear the CDN cache, and check which pages were live with it.'] : []),
     'Check your GitHub account for repositories, workflows, deploy keys or OAuth apps you did not create, and review recent npm publishes of packages you maintain.',
     ...cleanup,
-    'Clear the npm cache so the malicious tarball cannot be reinstalled offline: `npm cache clean --force`.',
+    `Clear the download cache so the malicious copy cannot be installed again: ${clean.map(c => `\`${c}\``).join(', ')}.`,
   ]
 }

@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { extractInstalls, shellWords, verdictFor, runHook, installHook, uninstallHook, hookCommand } from '../src/hook.js'
+import { extractInstalls, lockfilesUsed, shellWords, verdictFor, runHook, installHook, uninstallHook, hookCommand } from '../src/hook.js'
 import { REMOVED_MALWARE } from '../src/guard.js'
 import type { GuardResult } from '../src/types.js'
 
@@ -128,6 +128,51 @@ describe('runHook', () => {
     assert.ok(out)
     const parsed = JSON.parse(out)
     assert.equal(parsed.hookSpecificOutput.permissionDecision, 'deny')
+  })
+
+  it('checks every package of a long command, also when npm never answers', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => `some-package-${i}`)
+    const command = `npm install ${many.join(' ')} event-stream@3.3.6`
+    assert.equal(extractInstalls(command).length, 31)
+    const silent = (() => new Promise(() => {})) as unknown as typeof fetch
+    const out = JSON.parse(await runHook({ tool_name: 'Bash', tool_input: { command } }, { fetcher: silent, budgetMs: 50 }) ?? '{}')
+    assert.equal(out.hookSpecificOutput.permissionDecision, 'deny')
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /event-stream@3\.3\.6: known malicious version/)
+  })
+
+  it('checks the lock file of installs that name no package', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-lock-'))
+    const lock = (version: string) => JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/a/node_modules/event-stream': { version } } })
+    const noNetwork = (() => { throw new Error('the lock file check must not use the network') }) as unknown as typeof fetch
+    const run = async (command: string, cwd = dir) => {
+      const out = await runHook({ tool_name: 'Bash', cwd, tool_input: { command } }, { fetcher: noNetwork })
+      return out === null ? null : JSON.parse(out)
+    }
+    try {
+      mkdirSync(join(dir, 'app', 'src'), { recursive: true })
+      mkdirSync(join(dir, 'app', '.git'))
+      const file = join(dir, 'app', 'package-lock.json')
+      writeFileSync(file, lock('3.3.6'))
+      for (const command of ['cd app && npm ci', 'npm --prefix app install', 'npm --prefix=app ci', 'cd app/src; npm i', '(cd app && npm install --omit=dev)', `cd ${join(dir, 'app')} && CI=1 npm ci`]) {
+        const out = await run(command)
+        assert.equal(out?.hookSpecificOutput.permissionDecision, 'deny', command)
+        assert.match(out.hookSpecificOutput.permissionDecisionReason, /package-lock\.json lists event-stream@3\.3\.6/)
+      }
+      // Not an install from this lock file, or the command that repairs it
+      for (const command of ['cd app && npm test', 'cd app && npm run build', 'cd app && npm uninstall event-stream', 'cd app && npm update event-stream', 'cd app && yarn install', 'npm ci', 'cd $X && npm ci', 'cd app && npm ls -g']) {
+        assert.equal(await run(command), null, command)
+      }
+      assert.deepEqual(lockfilesUsed('cd app && npm install -g x', dir), [])
+      writeFileSync(file, lock('4.0.1'))
+      assert.equal(await run('cd app && npm ci'), null)
+      writeFileSync(file, '{"lockfileV')
+      assert.match((await run('cd app && npm ci')).systemMessage, /lock file could not be read/)
+
+      const old = 'event-stream@3.3.6'
+      writeFileSync(join(dir, 'app', 'yarn.lock'), `# yarn lockfile v1\n\n${old}:\n  version "3.3.6"\n  resolved "https://registry.yarnpkg.com/event-stream/-/event-stream-3.3.6.tgz#x"\n`)
+      for (const command of ['cd app && yarn', 'cd app && yarn --frozen-lockfile', 'yarn --cwd app install']) assert.equal((await run(command))?.hookSpecificOutput.permissionDecision, 'deny', command)
+      assert.equal(await run('cd app && yarn build'), null)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
   it('fails open: offline, an ordinary package is not reported as missing', async () => {

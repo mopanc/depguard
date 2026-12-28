@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Numbers and claims that did not match the code.** There are 17 MCP tools, not 16; `crypto.randomUUID()` needs Node 14.17, not 19; the README and the site now say that package names are sent to npm and GitHub when a package is checked; and the site no longer says that the hook updates itself. A test compares these numbers with the code.
 - **The setup instructions started the MCP server without a version**, which `depguard-cli mcp` itself warns about. They now carry the exact version, and the release script keeps it current.
 
+- **The Claude Code hook checked only the first ten packages of a command** and said nothing about the rest, known malware included. It now checks all of them, and compares exact versions with the local malware list before it asks npm anything.
+
+### Added
+- **`exposure` reads the download caches of Yarn (1 and later), pnpm (up to 11) and Bun**, not only npm's. The pnpm 11 cache needs Node.js 22.13 or later to be read; with an older one the scan says it is incomplete.
+- **`exposure` reads projects with no lock file** from their `node_modules` folder, and those with Bun's old binary lock file.
+- **The Claude Code hook checks the lock file** when a command installs from it: `npm ci`, `npm install`, `pnpm install`, `yarn`, `bun install`. A known malicious version listed there stops the install. The check uses no network.
+
 ### Changed
 - `search()` throws when npm does not answer, and `score()` can return `total: null`. Code that uses depguard as a library may need to handle both.
 

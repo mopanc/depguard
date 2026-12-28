@@ -18,9 +18,10 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { isDatabaseLoaded } from './advisory-db.js'
+import { dirname, join, resolve } from 'node:path'
+import { getCompromisedIncidents, isDatabaseLoaded } from './advisory-db.js'
 import { guard, guardIncomplete, REMOVED_MALWARE } from './guard.js'
+import { readLockfilePackages } from './lockfile.js'
 import { npmLaunch, parseSpec } from './mcp-audit.js'
 import { packageExists } from './registry.js'
 import { formatAge, formatWait } from './release-age.js'
@@ -131,6 +132,63 @@ function createPackage(spec: string): string {
   return `${scope}/${pkg ? `create-${pkg}` : 'create'}${version}`
 }
 
+/** Verbs that install what the lock file lists, besides the ones in INSTALL_VERBS. */
+const LOCKED_VERBS = new Set(['ci', 'clean-install', 'ic', 'install-clean', 'install-test', 'it', 'install-ci-test', 'cit', 'install'])
+const TOOL_LOCKS: Record<string, string[]> = {
+  npm: ['npm-shrinkwrap.json', 'package-lock.json'],
+  pnpm: ['pnpm-lock.yaml'],
+  yarn: ['yarn.lock'],
+  bun: ['bun.lock'],
+}
+const FOLDER_FLAG = /^(?:--prefix|--cwd|--dir|-C)(?:=(.+))?$/
+
+/** The lock files a command would install from. Reads the disk only to see which files exist. */
+export function lockfilesUsed(command: string, cwd: string, home = homedir()): string[] {
+  const out = new Set<string>()
+  let dir: string | null = cwd
+  const go = (from: string, to: string): string | null => /[$`*]/.test(to) ? null : resolve(from, to.replace(/^~(?=\/|$)/, home))
+  for (const segment of command.split(/&&|\|\||;|\||\n/)) {
+    const words = shellWords(segment.trim().replace(/^\(\s*/, ''))
+    while (words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]) || ['sudo', 'env', 'time', 'command', 'exec'].includes(words[0]))) words.shift()
+    if (words[0] === 'cd' && dir) { dir = go(dir, words[1] ?? home); continue }
+    const managed = managerCommand(words)
+    if (!managed || !dir) continue
+    const [tool, verb = 'install'] = managed
+    if (!LOCKED_VERBS.has(verb) && !INSTALL_VERBS[tool].has(verb)) continue
+    if (words.some(w => w === '-g' || w === '--global') || words.includes('global')) continue
+    const at = words.findIndex(w => FOLDER_FLAG.test(w))
+    const folder = at < 0 ? undefined : FOLDER_FLAG.exec(words[at])?.[1] ?? words[at + 1]
+    let here = folder ? go(dir, folder) : dir
+    // A command run inside a project uses the lock file at its top
+    while (here) {
+      const found = TOOL_LOCKS[tool].map(name => join(here as string, name)).find(path => existsSync(path))
+      if (found) { out.add(found); break }
+      const up = dirname(here)
+      here = up === here || here === home || existsSync(join(here, '.git')) ? null : up
+    }
+  }
+  return [...out]
+}
+
+/** Known malicious versions a lock file would install. Packages named in the command are left out: it may be replacing them. */
+function lockedMalware(lockfiles: string[], named: Set<string>): { found: string[]; unread: string[] } {
+  const found: string[] = []
+  const unread: string[] = []
+  for (const path of lockfiles) {
+    const packages = readLockfilePackages(path)
+    if (!packages) { unread.push(path); continue }
+    const seen = new Set<string>()
+    for (const { name, version } of packages) {
+      const spec = `${name}@${version}`
+      if (named.has(name) || seen.has(spec)) continue
+      seen.add(spec)
+      const incident = getCompromisedIncidents(name, version)[0]
+      if (incident) found.push(`${path} lists ${spec}, a known malicious version: ${incident.description.replace(/\.+$/, '')}`)
+    }
+  }
+  return { found, unread }
+}
+
 /** The registry packages an (agent-written) shell command would install or run. */
 export function extractInstalls(command: string): InstallTarget[] {
   const out = new Map<string, InstallTarget>()
@@ -180,7 +238,7 @@ export function extractInstalls(command: string): InstallTarget[] {
       add(spec)
     }
   }
-  return [...out.values()].slice(0, 10)
+  return [...out.values()]
 }
 
 export interface HookVerdict { decision: 'deny' | 'ask' | null; reason: string }
@@ -229,7 +287,7 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     }
     if (why.length) ask.push(`${target.spec}: ${why.join('; ')}`)
   }
-  if (deny.length) return { decision: 'deny', reason: `depguard: ${deny.join(' | ')}. Do not install it; pick another version or package.` }
+  if (deny.length) return { decision: 'deny', reason: denyReason(deny) }
   if (ask.length) return { decision: 'ask', reason: `depguard: ${ask.join(' | ')}. ${removedMalware ? 'You decide' : 'Nothing is confirmed malicious; you decide'}.` }
   return { decision: null, reason: '' }
 }
@@ -241,17 +299,36 @@ function notChecked(specs: string[], why = 'npm did not answer'): string {
 
 /** Run the checks for a Claude Code PreToolUse payload. Returns the JSON to print, or null to stay silent. */
 export async function runHook(payload: unknown, options: { fetcher?: FetchFn; budgetMs?: number } = {}): Promise<string | null> {
-  const p = payload as { tool_name?: string; tool_input?: { command?: unknown } }
+  const p = payload as { tool_name?: string; cwd?: unknown; tool_input?: { command?: unknown } }
   if (p?.tool_name !== 'Bash' || typeof p.tool_input?.command !== 'string') return null
   const targets = extractInstalls(p.tool_input.command)
-  if (!targets.length) return null
+  const lockfiles = lockfilesUsed(p.tool_input.command, typeof p.cwd === 'string' ? p.cwd : process.cwd())
+  if (!targets.length && !lockfiles.length) return null
   const fetcher = options.fetcher ?? globalThis.fetch
 
-  const work = Promise.all(targets.map(async target => {
+  // The malware list is on this machine. Ask it first about every exact version, so that a long
+  // command or a slow network cannot make a known malicious version go by unchecked.
+  const known = targets.flatMap(t => {
+    const incident = t.version ? getCompromisedIncidents(t.name, t.version.replace(/^[v=]/, ''))[0] : undefined
+    return incident ? [`${t.spec}: known malicious version: ${incident.description.replace(/\.+$/, '')}`] : []
+  })
+  if (known.length) return decisionJson('deny', denyReason(known))
+
+  const locked = lockedMalware(lockfiles, new Set(targets.map(t => t.name)))
+  if (locked.found.length) {
+    const more = locked.found.length > 5 ? ` | and ${locked.found.length - 5} more` : ''
+    return decisionJson('deny', `depguard: ${locked.found.slice(0, 5).join(' | ')}${more}. Do not install from this lock file. First move the package to a clean version by name (for example: npm install <package>@<clean version>), or update the one that brings it. Then run depguard-cli exposure: it may already be on this machine.`)
+  }
+  if (!targets.length) {
+    if (!isDatabaseLoaded()) return notChecked(lockfiles, 'its list of known malware is missing. Reinstall depguard')
+    return locked.unread.length ? notChecked(locked.unread, 'the lock file could not be read') : null
+  }
+
+  const work = inBatches(targets, 10, async target => {
     const result = await guard(target.version ? `${target.name}@${target.version}` : target.name, { fetcher })
     const missing = !result.exists && (await packageExists(target.name, fetcher)) === false
     return { target, result, missing }
-  }))
+  })
   const timeout = new Promise<null>(resolve => setTimeout(() => resolve(null), options.budgetMs ?? 45_000).unref())
   const results = await Promise.race([work, timeout]).catch(() => null)
   if (!results) return notChecked(targets.map(t => t.spec))
@@ -262,9 +339,20 @@ export async function runHook(payload: unknown, options: { fetcher?: FetchFn; bu
     const why = !isDatabaseLoaded() ? 'its list of known malware is missing. Reinstall depguard' : undefined
     return unknown.length ? notChecked(unknown.map(r => r.target.spec), why) : null
   }
-  return JSON.stringify({
-    hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: v.decision, permissionDecisionReason: v.reason },
-  })
+  return decisionJson(v.decision, v.reason)
+}
+
+function decisionJson(decision: 'deny' | 'ask', reason: string): string {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: reason } })
+}
+
+const denyReason = (deny: string[]): string => `depguard: ${deny.join(' | ')}. Do not install it; pick another version or package.`
+
+/** Every item, a few at a time, so a long command does not flood npm. Results keep their order. */
+async function inBatches<T, R>(items: T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = []
+  for (let i = 0; i < items.length; i += size) out.push(...await Promise.all(items.slice(i, i + size).map(run)))
+  return out
 }
 
 // --- install / uninstall into Claude Code settings ------------------------------------
