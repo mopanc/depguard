@@ -16,9 +16,9 @@
  * Low quality scores and deprecation are not reasons to interrupt: they are not security.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync, copyFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { delimiter, dirname, join, resolve } from 'node:path'
 import { getCompromisedIncidents, isDatabaseLoaded } from './advisory-db.js'
 import { guard, guardIncomplete, REMOVED_MALWARE } from './guard.js'
 import { readLockfilePackages } from './lockfile.js'
@@ -76,7 +76,7 @@ function isRegistrySpec(spec: string): boolean {
   if (/^[a-z+]+:/i.test(spec) || spec.includes('@npm:') || /\.(tgz|tar\.gz)$/.test(spec)) return false
   // user/repo GitHub shorthand
   if (!spec.startsWith('@') && spec.includes('/')) return false
-  return /^(@[a-z0-9._~-]+\/)?[a-z0-9._~-]+(@.*)?$/i.test(spec)
+  return /^(@[a-z0-9._~-]+\/)?[a-z0-9._~-]+(@[^:/]*)?$/i.test(spec)
 }
 
 const takesValue = (tool: string, flag: string): boolean => VALUE_FLAGS.has(flag) && !SWITCHES[tool]?.has(flag)
@@ -218,15 +218,38 @@ function lockedMalware(lockfiles: string[], named: Set<string>): { found: string
 
 /** The registry packages an (agent-written) shell command would install or run. */
 export function extractInstalls(command: string): InstallTarget[] {
-  return installsOf(shellSteps(command).flatMap(step => typeof step === 'string' || !step.words.length ? [] : [step.words]))
+  return installsOf(shellSteps(command).flatMap(step => typeof step === 'string' || !step.words.length ? [] : [{ words: step.words }]))
 }
 
-function installsOf(commands: string[][]): InstallTarget[] {
+/** True when npx would find the program without downloading it: in the project, or installed globally. */
+function installedProgram(name: string, dir: string): boolean {
+  for (let here = dir; ; here = dirname(here)) {
+    if (existsSync(join(here, 'node_modules', '.bin', name))) return true
+    if (dirname(here) === here) break
+  }
+  return (process.env.PATH ?? '').split(delimiter).some(folder => {
+    if (!folder || /[\\/]node_modules[\\/]\.bin$/.test(folder)) return false
+    try { return /[\\/]node_modules[\\/]/.test(realpathSync(join(folder, name))) } catch { return false }
+  })
+}
+
+/** From git or a web address, or with a name only the shell knows: depguard cannot look it up. */
+function outsideNpm(spec: string): boolean {
+  if (/^\$(?:PWD|HOME)\//.test(spec)) return false
+  if (/[$`]/.test(spec)) return true
+  const source = spec.replace(/^(?:@[^/@]+\/)?[^/@:]+@(?=[a-z+]+:)/i, '')
+  return /^(?:git|git\+[a-z]+|https?|ssh|github|gitlab|bitbucket|gist):/i.test(source) || /^git@/.test(source) || /^[\w-][\w.-]*\/[\w.-]+(?:#.*)?$/.test(source)
+}
+
+/** `skipped` receives what would be installed and cannot be checked. */
+function installsOf(commands: Array<Pick<RunCommand, 'words'> & { dir?: string | null }>, skipped?: Set<string>): InstallTarget[] {
   const out = new Map<string, InstallTarget>()
-  for (const command of commands) {
+  for (const { words: command, dir } of commands) {
     let words = command
     const managed = managerCommand(words)
     if (managed) words = managed
+    // `npm exec x` and `npm x x` are npx
+    if (managed?.[0] === 'npm' && (managed[1] === 'exec' || managed[1] === 'x')) words = ['npx', ...managed.slice(2)]
     const tool = words[0].split('/').pop() ?? ''
     const add = (spec: string) => {
       const { name, requested } = parseSpec(spec)
@@ -236,12 +259,19 @@ function installsOf(commands: string[][]): InstallTarget[] {
     // npx / pnpm dlx / yarn dlx / bunx run a package: same check as an install.
     const launch = npmLaunch(words[0], words.slice(1))
     if (launch) {
-      // `npx tsc` usually runs a binary already installed in the project: only check runs
-      // that download (-y/--yes, --package) or name a version.
+      // `npx tsc` usually runs a binary already installed in the project. When it is not there,
+      // npm downloads the package, and without a terminal (an agent) it does not ask first.
       // Only the flags before the name are for npx: in `npx tsc -p .` the -p is for tsc.
       const own = words.slice(0, words.includes(launch.spec) ? words.indexOf(launch.spec) : undefined)
-      const downloads = own.some(w => w === '-y' || w === '--yes' || w === '-p' || w.startsWith('--package')) || launch.requested !== null || tool === 'bunx' || words[1] === 'dlx'
+      const downloads = own.some(w => w === '-y' || w === '--yes' || w === '-p' || w.startsWith('--package')) || launch.requested !== null || tool === 'bunx' || words[1] === 'dlx' || (!!dir && !installedProgram(launch.name, dir))
       if (downloads && isRegistrySpec(launch.spec)) out.set(launch.spec, { spec: launch.spec, name: launch.name, version: launch.requested })
+      else if (outsideNpm(launch.spec)) skipped?.add(launch.spec)
+      // `npx -p a -p b tool` downloads both
+      for (let i = 1; i < words.length && words[i].startsWith('-') && words[i] !== '--'; i++) {
+        const more = words[i].startsWith('--package=') ? words[i].slice('--package='.length) : words[i] === '-p' || words[i] === '--package' ? words[++i] : undefined
+        if (more && isRegistrySpec(more)) add(more)
+        else if (more && outsideNpm(more)) skipped?.add(more)
+      }
       continue
     }
     if (!managed) continue
@@ -264,7 +294,7 @@ function installsOf(commands: string[][]): InstallTarget[] {
       if (w.startsWith('-')) { if (takesValue(tool, w)) i++; continue }
       // `foo@npm:bar@1` installs bar under the name foo: bar is what has to be checked.
       const spec = /^(?:@[^/]+\/)?[^@/]+@npm:(.+)$/.exec(w)?.[1] ?? w
-      if (!isRegistrySpec(spec)) continue
+      if (!isRegistrySpec(spec)) { if (outsideNpm(spec)) skipped?.add(spec); continue }
       if (update && !toLatest && parseSpec(spec).requested === null) continue
       add(spec)
     }
@@ -335,6 +365,15 @@ function notChecked(specs: string[], why = 'npm did not answer'): string {
   return JSON.stringify({ systemMessage: `depguard could not check ${specs.join(', ')}: ${why}. The install was not stopped.` })
 }
 
+/** Add what was left out to an answer, whatever that answer is. */
+function withSkipped(json: string | null, specs: string[]): string {
+  const answer = JSON.parse(json ?? '{}') as { systemMessage?: string; hookSpecificOutput?: unknown }
+  // The reader leaves `$()` where the shell would put the output of a command or a ${variable}
+  const names = new Set(specs.map(s => s.includes('$()') ? 'a package whose name only the shell knows' : s))
+  const note = `depguard did not check ${[...names].join(', ')}: it looks up packages of the public npm registry by name.${answer.hookSpecificOutput ? '' : ' The install was not stopped.'}`
+  return JSON.stringify({ ...answer, systemMessage: answer.systemMessage ? `${answer.systemMessage} ${note}` : note })
+}
+
 /** Run the checks for a Claude Code PreToolUse payload. Returns the JSON to print, or null to stay silent. */
 export async function runHook(payload: unknown, options: HookOptions = {}): Promise<string | null> {
   const agent = options.agent ?? 'claude'
@@ -344,7 +383,9 @@ export async function runHook(payload: unknown, options: HookOptions = {}): Prom
   const base = typeof p.cwd === 'string' ? p.cwd : process.cwd()
   // Gemini CLI names the folder of the command apart from the folder of the session
   const cwd = agent === 'gemini' && typeof p.tool_input.dir_path === 'string' ? resolve(base, p.tool_input.dir_path) : base
-  const out = await checkCommand(command, cwd, { ...options, agent })
+  const skipped = new Set<string>()
+  const found = await checkCommand(command, cwd, { ...options, agent, skipped })
+  const out = skipped.size ? withSkipped(found, [...skipped]) : found
   return out === null ? null : answerFor(agent, out)
 }
 
@@ -364,7 +405,7 @@ function approvedIn(commands: RunCommand[]): Set<string> {
   for (const c of commands) {
     const last = (c.env ?? []).filter(w => w.startsWith(`${APPROVE}=`)).at(-1)
     const names = new Set(last?.slice(APPROVE.length + 1).split(','))
-    for (const { spec } of installsOf([c.words])) (names.has(spec) ? approved : refused).add(spec)
+    for (const { spec } of installsOf([c])) (names.has(spec) ? approved : refused).add(spec)
   }
   return new Set([...approved].filter(spec => !refused.has(spec)))
 }
@@ -385,16 +426,16 @@ function answerFor(agent: Agent, json: string): string {
   return agent === 'gemini' ? JSON.stringify({ decision: 'deny', reason }) : decisionJson('deny', reason)
 }
 
-async function checkCommand(command: string, cwd: string, options: HookOptions): Promise<string | null> {
+async function checkCommand(command: string, cwd: string, options: HookOptions & { skipped: Set<string> }): Promise<string | null> {
   const commands = commandsRun(command, cwd, managerCommand)
-  const targets = installsOf(commands.filter(c => !c.project).map(c => c.words))
+  const targets = installsOf(commands.filter(c => !c.project), options.skipped)
   // Claude Code asks the user itself, so there nothing is approved by text
   const approved = options.agent === 'claude' ? new Set<string>() : approvedIn(commands.filter(c => !c.project))
   // `npm run build` and `make` run all day: what they install is compared with known malware
   // only, so that the same question does not come back every time.
   const daily = new Map<string, InstallTarget[]>()
   for (const file of new Set(commands.flatMap(c => c.project && c.file ? [c.file] : []))) {
-    const found = installsOf(commands.filter(c => c.project && c.file === file).map(c => c.words)).filter(t => !targets.some(x => x.spec === t.spec))
+    const found = installsOf(commands.filter(c => c.project && c.file === file)).filter(t => !targets.some(x => x.spec === t.spec))
     if (found.length) daily.set(file, found)
   }
   const sources = installSources(commands)

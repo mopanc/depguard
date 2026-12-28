@@ -300,6 +300,38 @@ describe('runHook', () => {
     assert.equal(await runHook({ tool_name: 'read_file', tool_input: { command: 'npm i event-stream@3.3.6' } }, { agent: 'gemini' }), null)
   })
 
+  it('checks npx without -y when the program is not installed: without a terminal npm downloads it', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-npx-'))
+    const fetcher = (async () => new Response('{}', { status: 404 })) as typeof fetch
+    const answer = async (command: string) => await runHook({ tool_name: 'Bash', cwd: join(dir, 'app', 'src'), tool_input: { command } }, { fetcher, tree: async () => ({ checked: true, malware: [] }) as never })
+    try {
+      mkdirSync(join(dir, 'app', 'src'), { recursive: true })
+      mkdirSync(join(dir, 'app', 'node_modules', '.bin'), { recursive: true })
+      writeFileSync(join(dir, 'app', 'node_modules', '.bin', 'tsc'), '')
+      for (const command of ['npx tsc --noEmit', 'npm exec tsc', 'npm exec -- tsc -p .', 'cd .. && npx tsc']) assert.equal(await answer(command), null, command)
+      for (const command of ['npx zz-made-up', 'npx zz-made-up --help', 'npm exec zz-made-up', 'npm x -- zz-made-up', 'bun x zz-made-up', 'npx -p tsc -p zz-made-up tsc', 'cd ../.. && npx zz-made-up']) assert.match(await answer(command) ?? '', /"ask".*zz-made-up/, command)
+      assert.match(await answer('npx tsc@5.0.0') ?? '', /tsc@5\.0\.0/)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('says what it did not check: git, web addresses and names only the shell knows', async () => {
+    const fetcher = (async () => new Response('{}', { status: 404 })) as typeof fetch
+    const answer = async (command: string, agent: 'claude' | 'codex' = 'claude') => await runHook({ tool_name: 'Bash', cwd: tmpdir(), tool_input: { command } }, { agent, fetcher, tree: async () => ({ checked: true, malware: [] }) as never })
+    for (const spec of ['git+https://h.example/a.git', 'git@h.example:a/b.git', 'git+ssh://git@h.example/a/b.git', 'user/repo', 'user/repo#main', 'github:user/repo', 'https://h.example/a.tgz', 'a@git+https://h.example/a.git', '@s/a@github:user/repo', '$PKG', '"$(cat list)"']) {
+      const out = JSON.parse(await answer(`npm i ${spec}`) ?? '{}')
+      assert.match(out.systemMessage ?? '', /did not check .*The install was not stopped/, spec)
+      assert.equal(out.hookSpecificOutput, undefined, spec)
+    }
+    for (const spec of ['../lib', './lib', '/opt/lib', '~/lib', 'file:../lib', 'link:../lib', 'workspace:*', './a.tgz', 'a.tgz', '$PWD/a.tgz', '$HOME/lib', '.']) assert.equal(await answer(`npm i ${spec}`), null, spec)
+    assert.match(await answer('npm i "$(cat list)"') ?? '', /did not check a package whose name only the shell knows:/)
+    // The rest of the line is still checked, and its answer comes first
+    const both = JSON.parse(await answer('npm i user/repo zz-made-up') ?? '{}')
+    assert.equal(both.hookSpecificOutput.permissionDecision, 'ask')
+    assert.match(both.systemMessage, /did not check user\/repo/)
+    assert.match(await answer('npm i user/repo zz-made-up', 'codex') ?? '', /"deny".*zz-made-up/)
+    assert.match(await answer('npm i user/repo', 'codex') ?? '', /did not check user\/repo/)
+  })
+
   it('takes an approval only when it is set for the install itself', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'depguard-hook-approve-'))
     const fetcher = (async () => new Response('{}', { status: 404 })) as typeof fetch
