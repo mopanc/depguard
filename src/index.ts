@@ -115,4 +115,4 @@ export type {
   ReviewOptions,
 } from './types.js'
 export type { TokenSavings } from './tokens.js'
-export type { BulkAuditReport, BulkAuditOptions, ProjectAuditOptions, TransitiveVulnerability } from './bulk.js'
+export type { BulkAuditReport, BulkAuditOptions, ProjectAuditOptions, ProjectAuditReport, TransitiveVulnerability } from './bulk.js'

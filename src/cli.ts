@@ -52,6 +52,7 @@ const { values, positionals } = parseArgs({
     'block': { type: 'boolean', default: false },
     'min-age': { type: 'string' },
     'include-dev': { type: 'boolean', default: false },
+    'omit-dev': { type: 'boolean', default: false },
     'full': { type: 'boolean', default: false },
     'include-vex': { type: 'boolean', default: false },
     'skip-global': { type: 'boolean', default: false },
@@ -120,7 +121,7 @@ Protect
 
 Audit
   audit <package[@version]>    One package: malware scan, vulnerabilities, install scripts, license
-  audit-project <package.json> Every dependency, transitives from the lock file   --include-dev
+  audit-project <package.json> Every dependency, transitives from the lock file   --omit-dev
   audit-deep <package>         The full transitive tree of one package
   remediate <package.json>     Which direct dependencies to bump
   sbom <package.json>          CycloneDX 1.6 SBOM   --include-vex  --include-dev  -o <file>
@@ -706,7 +707,7 @@ async function main() {
         process.exit(1)
       }
       const report = await auditProject(filePath, {
-        includeDevDependencies: values['include-dev'] ?? false,
+        includeDevDependencies: values['omit-dev'] ? false : values['include-dev'] || undefined,
         targetLicense,
       })
       recordCall('depguard_audit_project', { packagesAudited: report.total })
