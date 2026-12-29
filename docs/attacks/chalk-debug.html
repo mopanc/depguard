@@ -65,16 +65,17 @@
     <section>
       <h2>What happened, in six steps</h2>
       <div class="player" data-scene="hijack">
-        <div class="stage" hidden></div>
         <ol>
-          <li data-flow="foe&gt;author:bad:fake email"><b>The author gets a trick email</b><p>It looks like it comes from npm, the public shop where developers get free building blocks for their software. It says the account will be locked.</p></li>
-          <li data-flow="author&gt;foe:bad:password" data-state="author:bad"><b>The author signs in on a fake page</b><p>The page belongs to the attacker, who now has the keys to the author's npm account.</p></li>
-          <li data-flow="foe&gt;npm:bad:debug 4.4.2" data-state="npm:bad"><b>A poisoned update goes out</b><p>The attacker publishes a new version under the author's real name. Nothing looks strange.</p></li>
-          <li data-flow="npm&gt;dev:bad:update" data-state="dev:bad"><b>Developers receive it</b><p>Projects around the world pick up the newest version, often without anyone choosing it.</p></li>
-          <li data-flow="dev&gt;users:bad:website" data-state="users:bad"><b>It ends up in websites</b><p>The bad code travels inside the finished website. In this case it waited for people to send cryptocurrency, and swapped the address.</p></li>
-          <li class="guard" data-flow="npm&gt;dev:stop:too new" data-state="dev:ok,users:ok"><b>depguard waits a day</b><p>A version published less than 24 hours ago is held back. This one was gone from npm the same day.</p></li>
+          <li data-flow="foe&gt;author" data-say="Sends a fake email" data-tech="npmjs.help"><b>The author gets a trick email</b><p>It looks like it comes from npm, the public library where developers share code. It says the account will be locked in two days.</p><p class="why"><strong>Why it works</strong> The real address is npmjs.com, and the hurry leaves no time to notice.</p><figure><figcaption>The email (illustration based on published descriptions)</figcaption><pre>From: npm Support &lt;support@<mark>npmjs.help</mark>&gt;
+Subject: Update your two-factor authentication</pre></figure></li>
+          <li data-flow="author&gt;foe" data-say="Gives away the login" data-tech="fake page" data-hit="author"><b>The author signs in on a fake page</b><p>The page belongs to the attacker, who can now publish as if they were the author.</p><p class="why"><strong>Why it works</strong> One account can publish many packages: here, 19 of them, with over 2 billion downloads a week together. Nobody had to break into npm.</p></li>
+          <li data-flow="foe&gt;npm" data-say="Publishes a poisoned update" data-tech="debug 4.4.2" data-when="13:12" data-hit="npm"><b>A poisoned update goes out</b><p>It carries the real name of the package and of its author. A poisoned chalk follows 26 seconds later.</p><p class="why"><strong>Why it works</strong> npm accepts it because the login is valid. To everyone else it is a normal update.</p><figure><figcaption>Versions of debug on npm</figcaption><pre><ins>4.4.1</ins><del>4.4.2   8 September 2025, 13:12 UTC</del></pre></figure></li>
+          <li data-flow="npm&gt;dev" data-say="Delivers the update" data-tech="npm install" data-hit="dev"><b>Developers receive it</b><p>A developer installs the project as on any other day, and npm brings the newest version the project accepts.</p><p class="why"><strong>Why it works</strong> The ^ means "this version or any newer 4.x". Without a lock file to fix the version, nobody has to choose the bad one.</p><figure><figcaption>package.json, and what gets installed (example)</figcaption><pre>"debug": "^4.4.1"
+<del>debug 4.4.2</del></pre></figure></li>
+          <li data-flow="dev&gt;users" data-say="Puts the site online" data-tech="build, deploy" data-hit="users"><b>It ends up in websites</b><p>The bad code runs in the browser of each visitor. When someone pays in cryptocurrency, it changes the address.</p><p class="why"><strong>Why it works</strong> The new address looks like the right one, and most people only check the first and last characters.</p><figure><figcaption>What you want to pay to, and where it goes (invented addresses)</figcaption><pre>0x1234…<b>a7f0</b>…56789
+<del>0x1234…<b>9c3e</b>…56789</del></pre></figure></li>
+          <li class="guard" data-at="4" data-kind="stop" data-say="Held by depguard" data-tech="too new"><b>depguard waits a day</b><p>When your AI assistant is about to install a package, depguard looks at the age of the version. Under 24 hours, it stops and asks you first.</p><p class="why"><strong>Why waiting works</strong> These versions were gone from npm within seven hours. If you say yes anyway, it is installed.</p><figure><figcaption>What depguard says (example)</figcaption><pre><mark>4.4.2 was published 2 hours ago, inside depguard's 24-hour wait for new releases</mark>. Safer: pin debug@4.4.1</pre></figure></li>
         </ol>
-        <div class="ctl"><button class="go" type="button" data-do="play">Play</button><button type="button" data-do="prev">Back</button><button type="button" data-do="next">Next</button><span class="dots" aria-hidden="true"></span></div>
       </div>
     </section>
 
