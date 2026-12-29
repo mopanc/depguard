@@ -26,6 +26,7 @@ import {
 } from '../src/advisory-db.js'
 // @ts-expect-error plain .mjs build script without types
 import { computeDelta, buildUpdate } from '../scripts/build-advisory-update.mjs'
+import { assertNotShrunk, lostEntries } from '../scripts/check-db-shrink.mjs'
 
 const BASE_URL = 'https://updates.test/'
 
@@ -349,6 +350,42 @@ describe('build-advisory-update script', () => {
     const delta = computeDelta([a, b], current)
     assert.deepEqual(Object.keys(delta.packages).sort(), ['x', 'y'], 'x changed since a, though not since b')
     assert.deepEqual(delta.removed, ['gone'])
+  })
+
+  it('stops when the malware database loses entries, however they are lost', () => {
+    const entry = (...versions: string[]) => ({ severity: 'critical', incidents: versions.map(version => ({ version })) })
+    const before = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`p${i}`, entry('1.0.0', '1.0.1')]))
+    assert.deepEqual(lostEntries(before, { ...before, extra: entry('1.0.0') }), [], 'growing is fine')
+    assert.deepEqual(lostEntries(before, { ...before, p1: entry('1.0.0'), p2: entry('1.0.0', '') }), ['p1', 'p2'])
+    const few = Object.fromEntries(Object.entries(before).slice(20))
+    assert.equal(assertNotShrunk(before, few, { allow: false }).length, 20)
+    const half = Object.fromEntries(Object.entries(before).slice(21))
+    assert.throws(() => assertNotShrunk(before, half, { allow: false }), /lost 21 entries/)
+    assert.throws(() => assertNotShrunk(before, {}, { allow: false }), /lost 30 entries/)
+    assert.equal(assertNotShrunk(before, {}, { allow: true }).length, 30)
+  })
+
+  it('does not sign an update that lost entries since the newest release', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'depguard-build-'))
+    try {
+      const g = (...args: string[]) => execFileSync('git', args, { cwd: repo, stdio: 'pipe' })
+      const db = (version: string, n: number) => {
+        mkdirSync(join(repo, 'src', 'data'), { recursive: true })
+        const packages = Object.fromEntries(Array.from({ length: n }, (_, i) => [`p${i}`, { compromised: true, severity: 'critical', incidents: [{ version: '1.0.0' }] }]))
+        writeFileSync(join(repo, 'src', 'data', 'advisory-db.json'), JSON.stringify({ version, packages }))
+        writeFileSync(join(repo, 'src', 'data', 'advisory-db-exceptions.json'), JSON.stringify({ exceptions: [] }))
+      }
+      g('init', '-q')
+      for (const [k, v] of [['user.email', 'test@example.invalid'], ['user.name', 'test'], ['tag.gpgSign', 'false'], ['commit.gpgSign', 'false']]) g('config', k, v)
+      db('2026-01-01', 40)
+      g('add', '-A'); g('commit', '-q', '-m', 'base'); g('tag', '-a', 'v1.0.0', '-m', 'v1.0.0')
+      db('2026-01-02', 5)
+      const out = join(repo, 'out')
+      assert.throws(() => buildUpdate({ root: repo, outDir: out, signingKeyPem: null }), /lost 35 entries/)
+      assert.equal(existsSync(out), false)
+    } finally {
+      rmSync(repo, { recursive: true, force: true })
+    }
   })
 
   it('refuses to build from a checkout without release tags (shallow CI checkout)', () => {

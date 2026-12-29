@@ -6,6 +6,11 @@ on:
     # starting 5-8h late). 05:17 UTC lands well before the European workday.
     - cron: '17 5 * * *'
   workflow_dispatch: # allow manual trigger
+    inputs:
+      allow_shrink:
+        description: 'Publish even if the malware database lost entries. Look at which ones first.'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -49,6 +54,13 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
 
+      # Entries lost by mistake would turn known malware into "clean" on every installed
+      # copy. Failing here keeps yesterday's database everywhere.
+      - name: Shrink gate (no lost entries)
+        run: node scripts/check-db-shrink.mjs
+        env:
+          ALLOW_DB_SHRINK: ${{ inputs.allow_shrink }}
+
       # A refreshed database must never flag known-clean versions or the most
       # popular packages at their current version. Failing here stops the job
       # before the commit step, so a database with a false positive never
@@ -82,6 +94,7 @@ jobs:
       - name: Publish signed advisory update
         env:
           ADVISORY_SIGNING_KEY: ${{ secrets.ADVISORY_SIGNING_KEY }}
+          ALLOW_DB_SHRINK: ${{ inputs.allow_shrink }}
         run: |
           out="$RUNNER_TEMP/advisory-update"
           node scripts/build-advisory-update.mjs --out "$out"

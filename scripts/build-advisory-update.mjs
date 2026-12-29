@@ -20,6 +20,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compactAdvisoryDb } from './pack-advisory-db.mjs'
+import { assertNotShrunk, MAX_LOST } from './check-db-shrink.mjs'
 
 /** Releases from the last ~6 months get a delta; older installs use the oldest one. */
 const MAX_AGE_DAYS = 183
@@ -72,11 +73,19 @@ function releaseBases(root, now) {
 export function buildUpdate({ root, outDir, signingKeyPem, now = Date.now() }) {
   const current = JSON.parse(readFileSync(join(root, DB_PATH), 'utf8'))
   const exceptions = JSON.parse(readFileSync(join(root, 'src', 'data', 'advisory-db-exceptions.json'), 'utf8'))
+  const bases = releaseBases(root, now)
+  // The daily check compares with the day before. This one catches entries lost any other
+  // way, such as a merged pull request, against the newest release people have installed.
+  const newest = [...bases].filter(([base]) => base <= current.version).sort((a, b) => a[0].localeCompare(b[0])).at(-1)
+  if (newest) {
+    const before = newest[1][0]
+    assertNotShrunk(before, current.packages, { limit: Math.max(MAX_LOST, Math.floor(Object.keys(before).length / 100)) })
+  }
   rmSync(outDir, { recursive: true, force: true })
   mkdirSync(outDir, { recursive: true })
 
   const deltas = []
-  for (const [base, packages] of releaseBases(root, now)) {
+  for (const [base, packages] of bases) {
     if (base > current.version) continue
     const delta = computeDelta(packages, current.packages)
     const file = `delta-${base}.json`

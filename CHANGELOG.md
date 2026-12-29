@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The daily malware database update stops when entries disappear.** The signed update also carries removals, so a bad import could have made known malware look clean on every installed copy. More than 20 lost entries in a day now publish nothing until a person looks. In the 45 updates before this, none was ever lost.
+
+### Removed
+- The old GitHub Action in `.github/actions/depguard`. It ran version 1.5.0 and audited an npm package called "package.json" instead of the project. Use [`mopanc/depguard-action`](https://github.com/marketplace/actions/depguard-npm-malware-and-install-safety).
+
 ## [1.27.0] - 2026-12-28
 
 ### Fixed
