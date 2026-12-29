@@ -1,11 +1,11 @@
 /* The attack diagrams. The story lives in the HTML (<ol> of steps), so it reads without JavaScript.
-   Each step may carry:  data-flow="from>to:kind:label|..."  (kind: bad, ok, stop)
-                         data-state="node:bad,node:ok"       (stays until a later step changes it) */
+   Each step:   data-flow="from>to"  data-say="what happens"  data-tech="the technical detail"  data-when="time, when known"
+                data-hit="lane,lane" (in the attacker's hands from here on)  data-calm (nothing bad yet)
+   Last <li class="guard">:  data-at="the step it changes"
+                data-kind="stop" (holds or blocks it before it runs), "warn" (shows it, if you run the check first)
+                or "after" (finds it only after the warning, so no wall is drawn) */
 (() => {
   document.documentElement.classList.add('js')
-  const calm = matchMedia('(prefers-reduced-motion: reduce)')
-  const narrow = matchMedia('(max-width: 640px)')
-  const R = 38
   const ICONS = {
     foe: 'M-15 -3H15M-9 -3L-6 -15H6L9 -3M-10 6a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 6a4 4 0 1 0 8 0a4 4 0 1 0-8 0M-2 5H2',
     person: 'M-7 -8a7 7 0 1 0 14 0a7 7 0 1 0-14 0M-15 16c0-9 6-13 15-13s15 4 15 13',
@@ -19,173 +19,142 @@
     robot: 'M-13 -7H13V13H-13ZM0 -7V-15M-6 1V4M6 1V4M-5 9H5',
     mail: 'M-16 -10H16V11H-16ZM-16 -9L0 3L16 -9',
   }
-  // Column 0 to 3, row 0 to 1. On a phone the diagram turns on its side.
+  // The lanes, from left to right: icon, name, who it is.
   const SCENES = {
-    hijack: { foe: ['foe', 'Attacker', 0, 0], author: ['person', 'Author', 0, 1], npm: ['shop', 'npm', 1, .5], dev: ['laptop', 'Developer', 2, .5], users: ['people', 'Website visitors', 3, .5] },
-    worm: { foe: ['foe', 'Attacker', 0, .5], npm: ['shop', 'npm', 1, .5], a: ['laptop', 'Developer A', 2, 0], leak: ['globe', 'Public page', 3, 0], b: ['laptop', 'Developer B', 2, 1], c: ['people', 'And so on', 3, 1] },
-    install: { foe: ['foe', 'Attacker', 0, .5], npm: ['shop', 'npm', 1, .5], dev: ['laptop', 'Your computer', 2, .5], keys: ['key', 'Your passwords', 3, .5] },
-    lookalike: { dev: ['laptop', 'You', 0, .5], real: ['shop', 'cross-env', 1.5, 0], fake: ['shop', 'crossenv', 1.5, 1], foe: ['foe', 'Attacker', 3, 1] },
-    stranger: { author: ['person', 'Author', 0, 0], foe: ['foe', 'Helpful stranger', 0, 1], pkg: ['shop', 'event-stream', 1, 0], hid: ['shop', 'flatmap-stream', 1, 1], app: ['wallet', 'Wallet app', 2, .5], users: ['people', 'Wallet owners', 3, .5] },
-    interview: { foe: ['foe', 'Fake recruiter', 0, 1], repo: ['folder', 'Test project', 1.5, 0], dev: ['laptop', 'You', 3, 1] },
-    aitool: { foe: ['foe', 'Attacker', 0, .5], npm: ['shop', 'npm', 1, .5], ai: ['robot', 'AI assistant', 2, .5], inbox: ['mail', 'Your customer', 3, 0], copy: ['foe', 'Secret copy', 3, 1] },
+    hijack: { foe: ['foe', 'Attacker', 'wants to reach millions'], author: ['person', 'Author', 'writes chalk and debug'], npm: ['shop', 'npm', 'where code is shared'], dev: ['laptop', 'Developer', 'builds a website'], users: ['globe', 'Website', 'used by visitors'] },
+    worm: { foe: ['foe', 'Attacker', 'starts it once'], npm: ['shop', 'npm', 'where code is shared'], a: ['laptop', 'Developer A', 'also publishes'], leak: ['globe', 'Public page', 'anyone can read it'], b: ['laptop', 'Developer B', 'the next one'] },
+    install: { foe: ['foe', 'Attacker', 'took over an account'], npm: ['shop', 'npm', 'where code is shared'], dev: ['laptop', 'Your computer', 'installs a package'], keys: ['key', 'Your passwords', 'saved on it'] },
+    lookalike: { foe: ['foe', 'Attacker', 'owns the copy'], fake: ['shop', 'crossenv', 'the copy'], dev: ['laptop', 'You', 'type the name'], real: ['shop', 'cross-env', 'the real one'] },
+    invented: { foe: ['foe', 'Attacker', 'waits for a free name'], npm: ['shop', 'npm', 'where code is shared'], dev: ['laptop', 'You', 'follow the advice'], ai: ['robot', 'AI assistant', 'made up the name'] },
+    stranger: { foe: ['foe', 'Stranger', 'offers to help'], author: ['person', 'Author', 'has no time left'], pkg: ['shop', 'event-stream', 'the known package'], app: ['wallet', 'Wallet app', 'uses the package'], users: ['people', 'Wallet owners', 'keep Bitcoin in it'] },
+    interview: { foe: ['foe', 'Fake recruiter', 'offers a job'], repo: ['folder', 'Test project', 'the job test'], dev: ['laptop', 'You', 'want the job'] },
+    aitool: { foe: ['foe', 'Attacker', 'uses a known name'], npm: ['shop', 'npm', 'where code is shared'], ai: ['robot', 'AI assistant', 'sends your email'] },
+    agent: { foe: ['foe', 'Attacker', 'changes a project'], repo: ['folder', 'A project', 'you open it'], ai: ['robot', 'AI assistant', 'reads its files'], dev: ['laptop', 'Your computer', 'runs programs'], keys: ['key', 'Your passwords', 'saved on it'] },
+    invisible: { foe: ['foe', 'Attacker', 'sends a change'], rev: ['person', 'Reviewer', 'checks the change'], code: ['folder', 'Program code', 'gets the change'], dev: ['laptop', 'Your computer', 'runs the code'], keys: ['key', 'Your passwords', 'saved on it'] },
   }
-  SCENES.invisible = { foe: ['foe', 'Attacker', 0, .5], code: ['folder', 'Program code', 1, .5], rev: ['person', 'Reviewer', 2, 0], dev: ['laptop', 'Your computer', 2, 1], keys: ['key', 'Your passwords', 3, 1] }
-  SCENES.invented = { ai: ['robot', 'AI assistant', 0, 0], foe: ['foe', 'Attacker', 0, 1], npm: ['shop', 'npm', 1.5, 1], dev: ['laptop', 'Your computer', 3, .5] }
-  SCENES.agent = { foe: ['foe', 'Attacker', 0, .5], repo: ['folder', 'A project', 1, .5], ai: ['robot', 'AI assistant', 2, 0], dev: ['laptop', 'Your computer', 2, 1], keys: ['key', 'Your passwords', 3, 1] }
   const PT = {
-    'A project': 'Um projeto', 'Look before you install.': 'Olha antes de instalar.',
-    Attacker: 'Atacante', Author: 'Autor', Developer: 'Programador', 'Website visitors': 'Visitantes do site', 'Developer A': 'Programador A', 'Developer B': 'Programador B',
-    'Public page': 'Página pública', 'And so on': 'E assim por diante', 'Your computer': 'O teu computador', 'Your passwords': 'As tuas passwords', You: 'Tu', 'Helpful stranger': 'Desconhecido',
-    'Wallet app': 'App de carteira', 'Wallet owners': 'Donos das carteiras', 'Fake recruiter': 'Falso recrutador', 'Test project': 'Projeto de teste', 'AI assistant': 'Assistente de IA',
-    'Your customer': 'O teu cliente', 'Secret copy': 'Cópia secreta', 'Program code': 'Código', Reviewer: 'Revisor',
-    Play: 'Ver', Pause: 'Pausa', 'Play again': 'Ver outra vez', Copied: 'Copiado', 'Copy command': 'Copiar comando', 'Select and copy': 'Seleciona e copia',
+    Attacker: 'Atacante', 'wants to reach millions': 'quer chegar a milhões', Author: 'Autor', 'writes chalk and debug': 'escreve o chalk e o debug', 'where code is shared': 'onde se partilha código',
+    Developer: 'Programador', 'builds a website': 'faz um site', Website: 'Site', 'used by visitors': 'usado por visitantes', 'starts it once': 'só o lança uma vez', 'Developer A': 'Programador A', 'also publishes': 'também publica',
+    'Public page': 'Página pública', 'anyone can read it': 'qualquer um a lê', 'Developer B': 'Programador B', 'the next one': 'o seguinte', 'took over an account': 'roubou uma conta', 'Your computer': 'O teu computador', 'installs a package': 'instala um pacote',
+    'Your passwords': 'As tuas passwords', 'saved on it': 'guardadas nele', 'owns the copy': 'é dono da cópia', 'the copy': 'a cópia', You: 'Tu', 'type the name': 'escreves o nome', 'the real one': 'o verdadeiro',
+    'waits for a free name': 'espera um nome livre', 'follow the advice': 'segues o conselho', 'AI assistant': 'Assistente de IA', 'made up the name': 'inventou o nome', Stranger: 'Desconhecido', 'offers to help': 'oferece ajuda',
+    'has no time left': 'já não tem tempo', 'the known package': 'o pacote conhecido', 'Wallet app': 'App de carteira', 'uses the package': 'usa o pacote', 'Wallet owners': 'Donos das carteiras', 'keep Bitcoin in it': 'têm lá Bitcoin',
+    'Fake recruiter': 'Falso recrutador', 'offers a job': 'oferece emprego', 'Test project': 'Projeto de teste', 'the job test': 'o teste do emprego', 'want the job': 'queres o emprego', 'uses a known name': 'usa um nome conhecido', 'sends your email': 'envia o teu email',
+    'changes a project': 'altera um projeto', 'A project': 'Um projeto', 'you open it': 'tu abres', 'reads its files': 'lê os ficheiros', 'runs programs': 'corre programas', 'sends a change': 'envia uma alteração', Reviewer: 'Revisor', 'checks the change': 'verifica a alteração',
+    'Program code': 'Código', 'gets the change': 'recebe a alteração', 'runs the code': 'corre o código',
+    'Without depguard': 'Sem depguard', 'With depguard': 'Com depguard', Compare: 'Comparar', Step: 'Passo', Back: 'Anterior', 'Next step': 'Passo seguinte', 'Now with depguard': 'Agora com depguard', 'Start again': 'Recomeçar',
+    'Does not happen': 'Não acontece', 'Only if you go on': 'Só se continuares', 'This attack stops here': 'Este ataque fica aqui', 'You see it before it runs': 'Vês antes de correr',
+    Copied: 'Copiado', 'Copy command': 'Copiar comando', 'Select and copy': 'Seleciona e copia',
   }
   const say = (node, text) => node.closest('[lang]').lang.startsWith('pt') && PT[text] || text
-  let beams = 0
-  const NS = 'http://www.w3.org/2000/svg'
-  const el = (name, attrs, parent, text) => {
-    const n = document.createElementNS(NS, name)
-    for (const k in attrs) n.setAttribute(k, attrs[k])
+  const make = (tag, cls, parent, text) => {
+    const n = document.createElement(tag)
+    if (cls) n.className = cls
     if (text) n.textContent = text
     parent?.append(n)
     return n
   }
+  const button = (parent, text, cls) => { const b = make('button', cls, parent, text); b.type = 'button'; return b }
 
   function player(root) {
-    const scene = SCENES[root.dataset.scene]
-    const steps = [...root.querySelectorAll('ol > li')]
-    const stage = root.querySelector('.stage')
-    const [prev, next, play] = ['prev', 'next', 'play'].map(k => root.querySelector(`[data-do="${k}"]`))
-    const dots = root.querySelector('.dots')
-    steps.forEach(() => dots.append(document.createElement('i')))
-    let at = 0, timer = null, running = []
+    const scene = SCENES[root.dataset.scene], ids = Object.keys(scene), list = root.querySelector('ol')
+    const steps = [...list.querySelectorAll('li:not(.guard)')], guard = list.querySelector('.guard')
+    const { kind } = guard.dataset, meet = guard.dataset.at - 1
+    let on = false, at = 0
 
-    const pos = id => {
-      const [, , c, r] = scene[id]
-      return narrow.matches ? [92 + r * 176, 84 + c * 164] : [120 + c * 240, 78 + r * 172]
+    const bar = make('div', 'sw')
+    bar.setAttribute('role', 'group')
+    bar.setAttribute('aria-label', say(root, 'Compare'))
+    const sides = ['Without depguard', 'With depguard'].map(t => button(bar, say(root, t)))
+    const mark = () => { const i = make('img'); i.src = '/mark.svg'; i.alt = ''; return i }
+    sides[1].prepend(mark())
+
+    const board = make('div', 'board'), map = make('div', `map ${kind}`, board), side = make('div', 'side', board)
+    map.style.setProperty('--n', ids.length)
+    const wall = make('div', 'wall', map)
+    make('b', '', wall, say(root, kind === 'warn' ? 'You see it before it runs' : 'This attack stops here'))
+    const rails = make('div', 'rails', map), lanes = make('div', 'lanes', map), rows = make('div', 'rows', map)
+    make('span', '', lanes)
+    const rail = {}
+    for (const id of ids) {
+      const [icon, name, who] = scene[id], lane = make('span', '', lanes)
+      lane.innerHTML = `<svg viewBox="-20 -20 40 40" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>`
+      make('b', '', lane, say(root, name)); make('small', '', lane, say(root, who))
+      rail[id] = make('i', '', rails)
     }
-    function draw() {
-      running.forEach(a => a.cancel())
-      running = []
-      stage.textContent = ''
-      const svg = el('svg', { viewBox: narrow.matches ? '0 0 360 660' : '0 0 960 350', role: 'img', 'aria-label': steps[at].querySelector('b').textContent }, stage)
-      const state = {}
-      steps.slice(0, at + 1).forEach(s => (s.dataset.state || '').split(',').filter(Boolean).forEach(x => { const [n, v] = x.split(':'); state[n] = v }))
-      const seen = new Map()
-      steps.slice(0, at).forEach(s => flows(s).forEach(f => { if (f.kind !== 'stop') seen.set(f.from + f.to, f) }))
-      const now = flows(steps[at])
-      const light = el('g', {}, svg), under = el('g', {}, svg), nodes = el('g', {}, svg), over = el('g', {}, svg), top = el('g', {}, svg)
-      // Once depguard stops it, what came after never happened: leave those lines out.
-      const stopped = now.some(f => f.kind === 'stop')
-      for (const f of seen.values()) if (!(stopped && state[f.from] === 'ok')) line(f, under, '')
-      now.forEach((f, i) => {
-        const [a, b] = line(f, under, f.kind)
-        const mid = f.kind === 'stop' ? .5 : 1
-        const end = [a[0] + (b[0] - a[0]) * mid, a[1] + (b[1] - a[1]) * mid]
-        const dot = el('circle', { class: `dot ${f.kind}`, r: 7, cx: end[0], cy: end[1] }, over)
-        if (!calm.matches) {
-          running.push(dot.animate([{ transform: `translate(${a[0] - end[0]}px, ${a[1] - end[1]}px)`, opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { transform: 'none', opacity: 0 }],
-            { duration: 1900, delay: i * 500, iterations: Infinity, easing: 'ease-in-out', fill: 'backwards' }))
+    const walled = kind !== 'after'
+    if (walled) {
+      const edge = Math.max(...steps[meet].dataset.flow.split('>').map(x => ids.indexOf(x)))
+      wall.style.setProperty('--edge', edge / ids.length)
+      ids.slice(edge).forEach(id => lanes.children[ids.indexOf(id) + 1].classList.add('kept'))
+    }
+    root.prepend(bar); list.before(board); side.append(list)
+    list.setAttribute('aria-live', 'polite')
+    const ctl = make('div', 'ctl', side), back = button(ctl, say(root, 'Back')), next = button(ctl, '', 'go')
+
+    // With depguard the story ends where depguard comes in.
+    const end = () => on ? meet : steps.length - 1
+    const item = i => on && i === meet ? guard : steps[i]
+    function drawRows() {
+      rows.textContent = ''
+      const total = on && !walled ? meet + 1 : steps.length
+      for (let i = 0; i < total; i++) {
+        const li = item(i), b = button(rows, '', 'msg'), met = li === guard, gone = on && walled && i > meet
+        const time = make('span', 'num', b, String(i + 1))
+        time.setAttribute('aria-label', `${say(root, 'Step')} ${i + 1}`)
+        if (li.dataset.when) make('small', '', time, li.dataset.when)
+        if (met && !walled) {
+          const late = make('span', 'late', b); late.append(mark()); make('b', '', late, li.dataset.say); make('em', '', late, li.dataset.tech)
+        } else {
+          const [from, to] = (met ? steps[i] : li).dataset.flow.split('>').map(x => ids.indexOf(x))
+          const a = make('span', `arr ${to > from ? 'r' : 'l'}`, b), n = Math.abs(from - to) + 1
+          a.style.cssText = `grid-column: ${Math.min(from, to) + 2} / span ${n}; --s: ${n}`
+          if (met) a.classList.add('met'); if (gone) a.classList.add('gone'); if ('calm' in li.dataset) a.classList.add('calm')
+          make('span', '', make('b', '', a), gone ? say(root, kind === 'warn' ? 'Only if you go on' : 'Does not happen') : li.dataset.say)
+          if (li.dataset.tech && !gone) make('span', '', make('em', '', a), li.dataset.tech)
+          if (met) a.append(mark())
         }
-        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-        // Two lines stopped at the same source are one look: a single eye, between them.
-        if (f.kind === 'stop') {
-          const twin = now.filter(x => x.kind === 'stop' && x.from === f.from)
-          if (twin[0] !== f) return
-          if (twin.length > 1) {
-            const ends = twin.map(x => pos(x.to)), s = pos(f.from)
-            m[0] = (s[0] + ends.reduce((t, e) => t + e[0], 0) / ends.length) / 2
-            m[1] = (s[1] + ends.reduce((t, e) => t + e[1], 0) / ends.length) / 2
-          }
-          // depguard is the eye: it appears on the line and lights up where the attack comes from.
-          const s = pos(f.from), d = Math.hypot(s[0] - m[0], s[1] - m[1]), v = [(s[0] - m[0]) / d, (s[1] - m[1]) / d], w = 40
-          const fade = el('linearGradient', { id: `beam${++beams}`, gradientUnits: 'userSpaceOnUse', x1: m[0], y1: m[1], x2: s[0] + v[0] * R, y2: s[1] + v[1] * R }, light)
-          el('stop', { 'stop-color': '#1f7a4d', 'stop-opacity': .2 }, fade)
-          el('stop', { offset: 1, 'stop-color': '#1f7a4d', 'stop-opacity': 0 }, fade)
-          const far = [s[0] + v[0] * R, s[1] + v[1] * R]
-          const beam = el('path', { fill: `url(#beam${beams})`, d: `M${m}L${far[0] - v[1] * w},${far[1] + v[0] * w}L${far[0] + v[1] * w},${far[1] - v[0] * w}Z` }, light)
-          const r = 17
-          const mark = el('image', { class: 'mark', href: '/mark.svg', x: m[0] - r, y: m[1] - r, width: r * 2, height: r * 2 }, top)
-          if (!calm.matches) {
-            running.push(mark.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 350, delay: 250, easing: 'ease-out', fill: 'backwards' }))
-            running.push(beam.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 700, easing: 'ease-out', fill: 'backwards' }))
-          }
-        }
-        if (f.label) {
-          // Beside a steep line, above a flat one, so the label never covers a name.
-          const w = f.label.length * 8.6 + 20, dx = b[0] - a[0], twins = f.kind === 'stop' && now.filter(x => x.kind === 'stop' && x.from === f.from).length > 1, steep = twins || Math.abs(b[1] - a[1]) > Math.abs(dx), halted = f.kind === 'stop'
-          const wide = narrow.matches ? 360 : 960
-          let side = twins ? 1 : Math.abs(dx) > 5 ? (Math.abs(m[0] - wide / 2) < 5 ? 1 : Math.sign(m[0] - wide / 2)) : m[0] > wide / 2 + 5 ? -1 : 1
-          const dy = steep ? 0 : halted ? -38 : w > Math.abs(dx) ? -(R + 20) : -24
-          // No room on that side: the other one, rather than over the eye.
-          const reach = w + (halted ? 29 : 18)
-          if (steep && (side > 0 ? m[0] + reach > wide + 8 : m[0] < reach - 8)) side = -side
-          const want = steep ? m[0] + side * (w / 2 + (halted ? 25 : 14)) : m[0]
-          const x = Math.min(Math.max(want, w / 2 + 4), wide - 4 - w / 2)
-          const g = el('g', { class: `tag ${f.kind}` }, halted ? top : over)
-          el('rect', { x: x - w / 2, y: m[1] + dy - 14, width: w, height: 28, rx: 6 }, g)
-          el('text', { x, y: m[1] + dy + 5 }, g, f.label)
-        }
-      })
-      for (const id in scene) {
-        const [icon, label] = scene[id], [x, y] = pos(id)
-        const g = el('g', { class: `node ${icon === 'foe' ? 'foe' : state[id] || ''}`, transform: `translate(${x} ${y})` }, nodes)
-        el('rect', { class: 'plate', x: -R, y: -R, width: R * 2, height: R * 2, rx: 16 }, g)
-        el('path', { class: 'ic', d: ICONS[icon] }, g)
-        el('text', { y: R + 21 }, g, say(root, label))
+        b.disabled = gone
+        b.addEventListener('click', () => go(i))
       }
-      steps.forEach((s, i) => s.classList.toggle('on', i === at))
-      if (stopped) {
-        const sign = document.createElement('p')
-        sign.className = 'sign'
-        const b = document.createElement('b'), t = document.createElement('span')
-        b.textContent = 'depguard'; t.textContent = say(root, 'Look before you install.')
-        sign.append(b, t)
-        stage.append(sign)
-      }
+    }
+    function go(i) {
+      at = i
+      const li = item(i)
+      ;[...steps, guard].forEach(x => x.classList.toggle('on', x === li))
       // Hidden steps do not count, so start the numbering at the current one.
-      steps[0].parentNode.style.counterReset = `s ${at}`
-      ;[...dots.children].forEach((d, i) => d.classList.toggle('done', i <= at))
-      prev.disabled = at === 0
-      next.disabled = at === steps.length - 1
-    }
-    function flows(s) {
-      return (s.dataset.flow || '').split('|').filter(Boolean).map(x => {
-        const [path, kind, label] = x.split(':'), [from, to] = path.split('>')
-        return { from, to, kind, label }
+      list.style.counterReset = `s ${i}`
+      ;[...rows.children].forEach((r, k) => {
+        if (k === i) r.setAttribute('aria-current', 'step'); else r.removeAttribute('aria-current')
+        r.classList.toggle('later', k > i && !r.disabled)
       })
+      map.style.setProperty('--head', `${lanes.offsetHeight}px`)
+      ids.forEach(id => rail[id].classList.remove('hit'))
+      steps.slice(0, on ? meet : i + 1).forEach((s, k) => (s.dataset.hit || '').split(',').filter(Boolean).forEach(id => {
+        if (rail[id].classList.contains('hit')) return
+        const r = rows.children[k]
+        rail[id].classList.add('hit')
+        rail[id].style.setProperty('--from', `${r.offsetTop + r.offsetHeight * parseFloat(getComputedStyle(r).getPropertyValue('--y')) / 100}px`)
+      }))
+      back.disabled = i === 0
+      next.textContent = say(root, i < end() ? 'Next step' : on ? 'Start again' : 'Now with depguard')
     }
-    function line(f, parent, cls) {
-      const p = pos(f.from), q = pos(f.to), d = Math.hypot(q[0] - p[0], q[1] - p[1]), gap = R + 12
-      const u = [(q[0] - p[0]) / d, (q[1] - p[1]) / d]
-      // The name sits under the icon: a line that leaves or arrives from below keeps clear of it.
-      const down = u[1] > .5 ? 20 : 0, up = u[1] < -.5 ? 20 : 0
-      const a = [p[0] + u[0] * (gap + down), p[1] + u[1] * (gap + down)], b = [q[0] - u[0] * (gap + up), q[1] - u[1] * (gap + up)]
-      const g = el('g', {}, parent)
-      const stopAt = f.kind === 'stop' && cls ? [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] : b
-      el('path', { class: `edge ${cls}`, d: `M${a}L${stopAt}` }, g)
-      if (stopAt !== b) el('path', { class: 'edge', d: `M${stopAt}L${b}`, 'stroke-dasharray': '2 9' }, g)
-      const h = [b[0] - u[0] * 11, b[1] - u[1] * 11], n = [-u[1] * 7, u[0] * 7]
-      el('path', { class: `edge ${stopAt === b ? cls : ''}`, d: `M${h[0] + n[0]},${h[1] + n[1]}L${b}L${h[0] - n[0]},${h[1] - n[1]}` }, g)
-      return [a, b]
+    function set(value, i) {
+      on = value
+      root.classList.toggle('with', on)
+      sides.forEach((b, k) => b.setAttribute('aria-pressed', String(on === Boolean(k))))
+      drawRows()
+      go(i)
     }
-    const stop = () => { clearInterval(timer); timer = null; play.textContent = say(root, at === steps.length - 1 ? 'Play again' : 'Play') }
-    const go = i => { at = Math.max(0, Math.min(steps.length - 1, i)); draw() }
-    prev.addEventListener('click', () => { go(at - 1); stop() })
-    next.addEventListener('click', () => { go(at + 1); stop() })
-    play.addEventListener('click', () => {
-      if (timer) return stop()
-      if (at === steps.length - 1) go(0)
-      play.textContent = say(root, 'Pause')
-      timer = setInterval(() => { go(at + 1); if (at === steps.length - 1) stop() }, 5500)
-    })
-    narrow.addEventListener('change', draw)
-    stage.hidden = false
-    draw()
-    return stop
+    sides.forEach((b, k) => b.addEventListener('click', () => set(Boolean(k), k ? meet : Math.min(at, steps.length - 1))))
+    back.addEventListener('click', () => { go(at - 1); if (back.disabled) next.focus({ preventScroll: true }) })
+    next.addEventListener('click', () => { if (at < end()) go(at + 1); else if (on) set(false, 0); else set(true, meet) })
+    set(false, 0)
+    // The red lines are measured, so measure again when the size changes or a hidden tab opens.
+    new ResizeObserver(() => go(at)).observe(map)
   }
 
-  const stops = new Map([...document.querySelectorAll('.player')].map(p => [p, player(p)]))
+  document.querySelectorAll('.player').forEach(player)
 
   // Tabs. Each attack keeps its own address: /attacks#worm
   const panels = [...document.querySelectorAll('.atk[id]')]
@@ -206,7 +175,6 @@
         x.hidden = x !== p
         tabs[i].setAttribute('aria-selected', String(x === p))
         tabs[i].tabIndex = x === p ? 0 : -1
-        if (x !== p) x.querySelectorAll('.player').forEach(q => stops.get(q)?.())
       })
       const t = tabs[panels.indexOf(p)]
       bar.scrollTo({ left: t.offsetLeft - bar.offsetLeft - 40 })
