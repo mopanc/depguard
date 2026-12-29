@@ -20,9 +20,10 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }))
 function npm(advisories: Record<string, unknown> | null = {}): FetchFn {
   return (async (input: string | URL | Request) => {
     const url = String(input)
-    if (url.includes('security/advisories/bulk') || url.includes('api.github.com')) {
+    const github = new URL(url).hostname === 'api.github.com'
+    if (github || url.includes('security/advisories/bulk')) {
       if (!advisories) return new Response('', { status: 403 })
-      return Response.json(url.includes('api.github.com') ? [] : advisories)
+      return Response.json(github ? [] : advisories)
     }
     if (url.includes('api.npmjs.org/downloads')) return Response.json({ downloads: 50_000 })
     const name = ['good', 'scripted'].find(n => url.endsWith(`registry.npmjs.org/${n}`))
