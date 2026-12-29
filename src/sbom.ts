@@ -147,7 +147,7 @@ export async function generateSBOM(
   let vulnerabilities: Vulnerability[] | undefined
   let unchecked: string[] = []
   if (includeVex) {
-    const audit = await auditProject(packageJsonPath, options)
+    const audit = await auditProject(packageJsonPath, { ...options, includeDevDependencies: options.includeDevDependencies ?? false })
     const vex = buildVexFromAudit(audit, refByName)
     if (vex.length > 0) vulnerabilities = vex
     unchecked = audit.unchecked ?? []

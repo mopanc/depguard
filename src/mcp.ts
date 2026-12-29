@@ -112,10 +112,10 @@ const TOOLS = [
   },
   {
     name: 'depguard_audit_project',
-    description: 'Security audit of a whole project: direct deps, transitive deps from the lock file, packageManager field. Use when asked about project security.',
+    description: 'Security audit of a whole project: direct, dev and transitive deps. Call before npm ci, or when asked about project security. Returns allow/warn/block, with vulnerabilities in the reasons; on warn or block, tell the user before installing.',
     inputSchema: {
       type: 'object' as const,
-      properties: { path: PKGJSON, includeDevDependencies: DEV, targetLicense: LIC },
+      properties: { path: PKGJSON, includeDevDependencies: { type: 'boolean', description: 'Default true with a lock file' }, targetLicense: LIC },
       required: ['path'],
     },
   },
@@ -602,7 +602,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
             }
             try {
               const result = await auditProject(filePath, {
-                includeDevDependencies: (args.includeDevDependencies as boolean) ?? false,
+                includeDevDependencies: args.includeDevDependencies as boolean | undefined,
                 targetLicense: args.targetLicense as string | undefined,
               })
               return success(req.id, toolResult('depguard_audit_bulk', compactProjectAudit(result), result.total))

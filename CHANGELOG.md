@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`audit-project` answers `allow`, `warn` or `block`**, with the reasons, like `guard`. It is the check for `npm ci` and other installs from a lock file. Only known malware blocks. A suspicious install script, or something that could not be checked, gives `warn`. Critical and high vulnerabilities are the first reason shown but do not stop the install, which would not fix them: on 44 real projects, 39 had one, and a question every time is a question nobody reads. Install scripts are read for direct dependencies, not for the packages those bring. The exit codes did not change. Asked for by Konstantin Komelin.
+
+### Changed
+- **`audit-project` checks dev dependencies in full when there is a lock file**, because an install brings them too. Before, a suspicious install script in one of them was not reported. `--omit-dev`, or `includeDevDependencies: false`, leaves out that full check; known vulnerabilities and malware are still looked up for everything in the lock file. `sbom` and `remediate` did not change.
+
 ### Fixed
 - **The daily malware database update stops when entries disappear.** The signed update also carries removals, so a bad import could have made known malware look clean on every installed copy. More than 20 lost entries in a day now publish nothing until a person looks. In the 45 updates before this, none was ever lost.
 

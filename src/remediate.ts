@@ -125,7 +125,7 @@ export async function remediate(
   packageJsonPath: string,
   options: ProjectAuditOptions = {},
 ): Promise<RemediateReport> {
-  const audit = await auditProject(packageJsonPath, options)
+  const audit = await auditProject(packageJsonPath, { ...options, includeDevDependencies: options.includeDevDependencies ?? false })
 
   const byDep = new Map<string, RemediationItem>()
   const unattributed: TransitiveVulnerability[] = []

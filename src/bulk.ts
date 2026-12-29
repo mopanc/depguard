@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { AuditReport, FetchFn, NpmAdvisory } from './types.js'
+import type { AuditReport, FetchFn, GuardDecision, NpmAdvisory } from './types.js'
 import { malwareAdvisories, audit } from './audit.js'
 import { findLockfile, getInstalledPackages, getDependencyParents, isEmptyNpmLock } from './lockfile.js'
 import type { InstalledPackage } from './lockfile.js'
+import { projectDecision } from './project-decision.js'
 import { fetchBulkAdvisories } from './registry.js'
 import { disputedAdvisoryReason, isDatabaseLoaded } from './advisory-db.js'
 
@@ -142,7 +143,14 @@ function uncheckedWarning(names: string[]): string {
 
 /** Options for project audit */
 export interface ProjectAuditOptions extends BulkAuditOptions {
+  /** Default: true when there is a lock file, because installing from it brings them too. */
   includeDevDependencies?: boolean
+}
+
+/** Project audit result: the bulk report, with the same allow/warn/block answer as `guard`. */
+export interface ProjectAuditReport extends BulkAuditReport {
+  decision: GuardDecision
+  reasons: string[]
 }
 
 /**
@@ -161,8 +169,17 @@ export interface ProjectAuditOptions extends BulkAuditOptions {
 export async function auditProject(
   packageJsonPath: string,
   options: ProjectAuditOptions = {},
-): Promise<BulkAuditReport> {
-  const { includeDevDependencies = false, ...bulkOptions } = options
+): Promise<ProjectAuditReport> {
+  const { report, installed, hasDependencies } = await collectProject(packageJsonPath, options)
+  // First, so that an agent reads the answer before the details
+  return { ...projectDecision(report, installed, hasDependencies), ...report }
+}
+
+async function collectProject(
+  packageJsonPath: string,
+  options: ProjectAuditOptions,
+): Promise<{ report: BulkAuditReport; installed: InstalledPackage[]; hasDependencies: boolean }> {
+  const { includeDevDependencies, ...bulkOptions } = options
   const warnings: string[] = []
 
   const raw = readFileSync(packageJsonPath, 'utf-8')
@@ -176,7 +193,14 @@ export async function auditProject(
   }
 
   const deps = Object.keys(pkg.dependencies ?? {})
-  const devDeps = includeDevDependencies ? Object.keys(pkg.devDependencies ?? {}) : []
+  // Read the lock file first: direct deps must be audited at the version that
+  // is actually installed, not at the registry's latest.
+  const projectDir = dirname(packageJsonPath)
+  const installed = getInstalledPackages(projectDir)
+  const hasDependencies = [pkg.dependencies, pkg.devDependencies, pkg.optionalDependencies].some(d => Object.keys(d ?? {}).length > 0)
+
+  // An install from a lock file brings the devDependencies too, and runs their install scripts
+  const devDeps = includeDevDependencies ?? installed.length > 0 ? Object.keys(pkg.devDependencies ?? {}) : []
   const directPackages = [...new Set([...deps, ...devDeps])]
 
   // Use project license as target if not explicitly set
@@ -201,16 +225,10 @@ export async function auditProject(
     }
   }
 
-  // Read the lock file first: direct deps must be audited at the version that
-  // is actually installed, not at the registry's latest.
-  const projectDir = dirname(packageJsonPath)
-  const installed = getInstalledPackages(projectDir)
-
   if (installed.length === 0) {
     const lockfile = findLockfile(projectDir)
-    const declared = [pkg.dependencies, pkg.devDependencies, pkg.optionalDependencies].some(d => Object.keys(d ?? {}).length > 0)
     // A project with no dependencies has an empty lock file, and nothing is missing from the audit.
-    const nothingToAudit = lockfile !== undefined && !declared && !pkg.workspaces && isEmptyNpmLock(join(projectDir, lockfile))
+    const nothingToAudit = lockfile !== undefined && !hasDependencies && !pkg.workspaces && isEmptyNpmLock(join(projectDir, lockfile))
     if (!nothingToAudit) {
       warnings.push(
         (lockfile
@@ -222,7 +240,8 @@ export async function auditProject(
     }
     const directOnly = await auditBulk(directPackages, bulkOptions)
     const all = [...warnings, ...(directOnly.warnings ?? [])]
-    return { ...directOnly, packageManagerAudit, ...(lockfile && !nothingToAudit ? { unreadableLockfile: lockfile } : {}), ...(all.length > 0 ? { warnings: all } : {}) }
+    const report = { ...directOnly, packageManagerAudit, ...(lockfile && !nothingToAudit ? { unreadableLockfile: lockfile } : {}), ...(all.length > 0 ? { warnings: all } : {}) }
+    return { report, installed, hasDependencies: hasDependencies || Boolean(pkg.workspaces) }
   }
 
   const directVersions = new Map<string, string>()
@@ -316,7 +335,7 @@ export async function auditProject(
     )
   }
 
-  return {
+  const report = {
     ...directReport,
     summary: mergedSummary,
     transitiveSummary: {
@@ -332,6 +351,7 @@ export async function auditProject(
     ...(unchecked.size > 0 ? { unchecked: [...unchecked] } : {}),
     warnings: warnings.length > 0 ? warnings : undefined,
   }
+  return { report, installed, hasDependencies }
 }
 
 /**
