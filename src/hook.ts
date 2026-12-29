@@ -20,7 +20,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync, copyF
 import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { getCompromisedIncidents, isDatabaseLoaded } from './advisory-db.js'
-import { guard, guardIncomplete, REMOVED_MALWARE } from './guard.js'
+import { guard, guardIncomplete, REMOVED_MALWARE, REMOVED_PACKAGE } from './guard.js'
 import { readLockfilePackages } from './lockfile.js'
 import { checkTree, describeTreeMalware, isTreeSpec } from './tree.js'
 import type { TreeCheck, TreeChecker } from './tree.js'
@@ -325,6 +325,7 @@ export function verdictFor(results: Array<{ target: InstallTarget; result: Guard
     const removed = missing && r.reasons.includes(REMOVED_MALWARE)
     if (removed) removedMalware = true
     if (removed) why.push('npm no longer has this package, and versions of it are on record as malware. Do not install it, unless it is a private package of yours with the same name')
+    else if (missing && r.reasons.includes(REMOVED_PACKAGE)) why.push('it was removed from npm, and no version is left. A private package of yours: allow it. Otherwise do not install it')
     else if (missing) why.push('not on the public npm registry. A private package of yours: allow it. Otherwise the name was probably made up: do not install it')
     if (r.possibleTyposquat && r.similarTo.length) {
       const facts = [

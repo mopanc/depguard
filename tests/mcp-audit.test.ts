@@ -138,6 +138,18 @@ describe('auditMcpServers', () => {
     assert.equal(r.servers[0].scope, 'project')
   }))
 
+  it('never says OK about a package removed from npm, or about a version range', withHome(async (home, project) => {
+    writeJson(join(project, '.mcp.json'), { mcpServers: { gone: { command: 'npx', args: ['-y', 'gone-mcp'] }, range: { command: 'npx', args: ['-y', 'good-mcp@^1.0.0'] } } })
+    // What npm answers for postmark-mcp since it was removed: dates and no versions
+    const fetcher = fakeFetch({ 'gone-mcp': { name: 'gone-mcp', time: { created: iso(400) } }, 'good-mcp': packument('good-mcp', [['1.0.0', 400], ['1.2.0', 200]]) })
+    const r = await auditMcpServers({ home, projects: [project], fetcher, os: 'darwin' })
+    const [gone] = r.servers.filter(s => s.name === 'gone'), [range] = r.servers.filter(s => s.name === 'range')
+    assert.deepEqual(gone.findings.map(f => [f.id, f.severity]), [['package-unpublished', 'high']])
+    assert.deepEqual(range.findings.map(f => f.id), ['unpinned'])
+    assert.equal(range.unchecked, true)
+    assert.match(range.findings[0].fix, /The newest is 1\.2\.0/)
+  }))
+
   it('flags a package that does not exist, without pinning advice', withHome(async (home, project) => {
     writeJson(join(home, '.cursor', 'mcp.json'), { mcpServers: { ghost: { command: 'npx', args: ['-y', 'no-such-mcp-xyz'] } } })
     const r = await auditMcpServers({ home, projects: [project], fetcher: fakeFetch({}), os: 'darwin' })

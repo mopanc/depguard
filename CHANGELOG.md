@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **The daily malware database update stops when entries disappear.** The signed update also carries removals, so a bad import could have made known malware look clean on every installed copy. More than 20 lost entries in a day now publish nothing until a person looks. In the 45 updates before this, none was ever lost.
+- **`mcp` said OK about a server whose package was removed from npm**, and about one set to a version range such as `^1.2.0`. npm still answers for a removed package, with dates and no versions. The first is now HIGH, the second says that the version was not checked.
+- **`guard` refuses a package removed from npm** and says so, instead of "could not complete audit". `audit` and `score` say it is not on npm instead of failing with an unreadable error.
 
 ### Removed
 - The old GitHub Action in `.github/actions/depguard`. It ran version 1.5.0 and audited an npm package called "package.json" instead of the project. Use [`mopanc/depguard-action`](https://github.com/marketplace/actions/depguard-npm-malware-and-install-safety).
