@@ -10,7 +10,7 @@
 import { checkTree, describeTreeMalware } from './tree.js'
 import type { TreeChecker } from './tree.js'
 import type { GuardResult, GuardOptions, VerifyResult, VerifyOptions, NpmPackageData } from './types.js'
-import { fetchPackage, packageExists } from './registry.js'
+import { fetchPackage, packageExists, wasRemoved } from './registry.js'
 import { audit, ADVISORIES_UNAVAILABLE_WARNING, DOWNLOADS_UNAVAILABLE_WARNING, PACKAGE_UNAVAILABLE_WARNING } from './audit.js'
 import { score } from './scorer.js'
 import { getCompromisedIncidents, getIncidents, isSecurityPlaceholder, DATABASE_MISSING } from './advisory-db.js'
@@ -200,6 +200,9 @@ export function fixedVersion(patched: string | null | undefined, vulnerable: str
 }
 
 /** The package is gone from npm, and versions of it are on record as malicious. */
+/** The name was real: calling it invented would be wrong. */
+export const REMOVED_PACKAGE = 'Package was removed from npm: no version is left to install'
+
 export const REMOVED_MALWARE = 'Package no longer exists on npm, and versions of it are on record as malware'
 
 /** npm answered about the package, but not about its known vulnerabilities. */
@@ -291,7 +294,7 @@ export async function guard(
     } else if (getIncidents(name).length > 0) {
       reasons.push(REMOVED_MALWARE)
     } else {
-      reasons.push('Package does not exist on npm — possible AI hallucination')
+      reasons.push(wasRemoved(name) ? REMOVED_PACKAGE : 'Package does not exist on npm — possible AI hallucination')
     }
     if (verifyResult.possibleTyposquat) {
       reasons.push(`Possible typosquat of: ${verifyResult.similarTo.join(', ')}`)

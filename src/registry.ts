@@ -99,7 +99,9 @@ export async function fetchPackage(
 ): Promise<NpmPackageData | null> {
   const key = `pkg:${name}`
   const cached = getCached<NpmPackageData>(key)
-  if (cached) return cached
+  // An older depguard may have cached a removed package: look again
+  if (cached && Object.keys(cached.versions ?? {}).length) return cached
+  if (wasRemoved(name)) return null
 
   try {
     const res = await fetchWithRetry(fetcher, `${REGISTRY_URL}/${encodeURIComponent(name)}`, {
@@ -107,6 +109,11 @@ export async function fetchPackage(
     })
     if (!res.ok) return null
     const data = (await res.json()) as NpmPackageData
+    // npm still answers for a package that was removed: dates, and no versions
+    if (!Object.keys(data.versions ?? {}).length) {
+      setCache(`removed:${name}`, true)
+      return null
+    }
     setCache(key, data)
     return data
   } catch {
@@ -114,11 +121,17 @@ export async function fetchPackage(
   }
 }
 
+/** Whether the last look at this package found it removed from npm, with no version left to install. */
+export function wasRemoved(name: string): boolean {
+  return getCached<boolean>(`removed:${name}`) === true
+}
+
 /**
- * Whether a package exists on the npm registry: true, false (404), or null when the
- * registry could not be reached. `fetchPackage` returns null for both of the last two.
+ * Whether a package can be installed from the npm registry: true, false (404, or removed), or null
+ * when the registry could not be reached. `fetchPackage` returns null for both of the last two.
  */
 export async function packageExists(name: string, fetcher: FetchFn = globalThis.fetch): Promise<boolean | null> {
+  if (wasRemoved(name)) return false
   try {
     const encoded = name.startsWith('@') ? '@' + encodeURIComponent(name.slice(1)) : encodeURIComponent(name)
     const res = await fetcher(`${REGISTRY_URL}/${encoded}`, { method: 'HEAD' })

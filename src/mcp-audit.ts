@@ -33,7 +33,7 @@ export type McpSeverity = 'high' | 'medium' | 'info'
 
 export interface McpFinding {
   id:
-    | 'known-malicious' | 'package-missing' | 'version-missing' | 'unpinned' | 'release-signals'
+    | 'known-malicious' | 'package-missing' | 'package-unpublished' | 'version-missing' | 'unpinned' | 'release-signals'
     | 'similar-name' | 'not-mcp-server' | 'plaintext-secret' | 'plain-http' | 'local-command' | 'not-npm' | 'downloads-and-runs'
   severity: McpSeverity
   title: string
@@ -455,6 +455,15 @@ async function checkServer(raw: RawServer, options: McpAuditOptions): Promise<Mc
         risk: 'Anyone can publish a package under this name, and the next time the client starts this server it would run their code.',
         fix: `Correct the package name, or remove the "${raw.name}" entry from ${raw.configPath}.`,
       })
+    } else if (r.status === 'ok' && !Object.keys(r.pkg.versions ?? {}).length) {
+      // npm still answers for a package that was removed: dates, and no versions
+      f.push({
+        id: 'package-unpublished',
+        severity: 'high',
+        title: `"${launch.name}" was removed from npm: no version is left`,
+        risk: 'Packages are removed for many reasons, and malware is one of them. A copy that already ran on this computer is not removed with it.',
+        fix: `Find out why it was removed, then remove the "${raw.name}" entry from ${raw.configPath}.`,
+      })
     } else if (r.status === 'ok') {
       const pkg = r.pkg
       if (!launch.pinned) resolved = pkg['dist-tags']?.[launch.requested ?? 'latest'] ?? null
@@ -466,6 +475,17 @@ async function checkServer(raw: RawServer, options: McpAuditOptions): Promise<Mc
           title: `Pinned version ${resolved} is no longer on npm`,
           risk: 'npm removes versions that turn out to be malicious, among other reasons. The client cannot start this server as configured.',
           fix: `Check why ${launch.name}@${resolved} was removed before pinning another version.`,
+        })
+      }
+      if (!resolved) {
+        // A range such as ^1.2.0, or a tag npm does not have: which version runs is not known here
+        report.unchecked = true
+        f.push({
+          id: 'unpinned',
+          severity: 'medium',
+          title: `Version not pinned: "${launch.spec}" can change by itself, so the version it runs was not checked`,
+          risk: 'The client can download a newer release at any start. If the package or its maintainer is hijacked, that release runs with everything this server can reach.',
+          fix: `In ${raw.configPath}, change "${launch.spec}" to one exact version in the "${raw.name}" entry. The newest is ${pkg['dist-tags']?.latest ?? 'not known'}.`,
         })
       }
       if (!launch.pinned && resolved) {
