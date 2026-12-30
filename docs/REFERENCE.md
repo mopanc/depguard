@@ -76,7 +76,7 @@ What the hook does not see is listed in [limits](https://depguard.dev/limits#hoo
 **Setup, Claude Code one-liner:**
 
 ```bash
-claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.27.0 --mcp
+claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.28.0 --mcp
 ```
 
 **Setup, generic MCP config** (Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code):
@@ -86,11 +86,13 @@ claude mcp add --transport stdio depguard -- npx -y depguard-cli@1.27.0 --mcp
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli@1.27.0", "--mcp"]
+      "args": ["-y", "depguard-cli@1.28.0", "--mcp"]
     }
   }
 }
 ```
+
+**Memory.** One server runs for each agent session. It starts a worker when it is asked something and lets it go after 20 quiet seconds: about 50 MiB while idle, up to about 300 after checking 40 packages (Linux, Node 26). `npx` keeps a process of its own open next to the server, about 90 MiB in our test. On a small machine with several agents, run `npm install -g depguard-cli@1.28.0` and set the MCP command to `depguard-cli` with the argument `--mcp`. You then update it yourself.
 
 ### The 17 tools
 
@@ -103,7 +105,7 @@ Listed by default: `depguard_guard`, `depguard_should_use`, `depguard_audit_proj
 | `depguard_guard` | About to install package Y → pre-install verify + audit + allow/warn/block |
 | `depguard_should_use` | Need functionality X → recommend install / use-native / write-from-scratch |
 | `depguard_audit_workspace` | **Just cloned a repo, before opening it in any IDE.** Lists files that auto-execute on workspace open (VS Code tasks `runOn:folderOpen`, devcontainer lifecycle, `.envrc`, JetBrains run configs, Makefile, `.gitattributes`, committed git hooks). Defends against fake-interview / take-home-test malware. |
-| `depguard_audit_project` | Audit a whole project, direct deps, transitives via lockfile, `packageManager` field |
+| `depguard_audit_project` | Before `npm ci` or another install from a lock file, or to audit a whole project: allow/warn/block with the reasons, direct deps, transitives via lockfile, `packageManager` field |
 | `depguard_remediate` | "100 vulnerabilities, which 5 direct deps do I bump?", groups transitives by parent, sorted by severity weight |
 | `depguard_audit` | Details of one published package (vulnerabilities + static code analysis + install scripts). Before an install, use `depguard_guard` |
 | `depguard_audit_bulk` | Compare A vs B vs C in one call |
@@ -138,7 +140,7 @@ depguard-cli hook install|uninstall [--project] [--agent claude|codex|gemini]
 depguard-cli check [path] [--json]
 depguard-cli reach [package[@version]] [path] [--json]
 depguard-cli audit <package[@version]> [--target-license MIT] [--json|--format sarif]
-depguard-cli audit-project <path/package.json> [--include-dev] [--json|--format sarif]
+depguard-cli audit-project <path/package.json> [--omit-dev] [--include-dev] [--json|--format sarif]
 depguard-cli audit-workspace [path] [--json|--format sarif]
 depguard-cli audit-deep <package> [--json]
 depguard-cli guard <package[@version]> [--threshold <n>] [--block] [--json]
@@ -275,7 +277,7 @@ $ depguard-cli guard ai-made-up-package
 
 Only security changes the decision: known malware, a name that does not exist or looks like another, critical or high vulnerabilities, a suspicious install script, an unusual or very new release. The quality score and "deprecated" are shown as facts. To refuse low scores too, set a minimum: `--threshold 60`.
 
-`allow` means "no known malware and no critical or high vulnerabilities found", never "safe". When npm does not answer, `guard` says what it could not check and returns `warn`. `audit-project` then lists those packages in `unchecked`, does not count them as clean (nor the ones npm does not have, listed in `notFound`), and exits with code 3 when it found nothing else (2 for critical or high, 1 for moderate or low).
+`allow` means "no known malware and no critical or high vulnerabilities found", never "safe". When npm does not answer, `guard` says what it could not check and returns `warn`. `audit-project` answers `allow`, `warn` or `block` too: known malware blocks, a suspicious install script or something not checked warns. Critical and high vulnerabilities come first in its reasons and do not stop the install, which would not fix them. With a lock file, dev dependencies are checked in full (`--omit-dev` leaves that out). When npm does not answer, it lists those packages in `unchecked`, does not count them as clean (nor the ones npm does not have, listed in `notFound`), and exits with code 3 when it found nothing else (2 for critical or high, 1 for moderate or low).
 
 ### GitHub Code Scanning (SARIF v2.1.0)
 
@@ -284,9 +286,9 @@ Only security changes the decision: known malware, a name that does not exist or
 ```yaml
 # .github/workflows/depguard.yml
 - name: Pre-open workspace audit
-  run: npx -y depguard-cli@1.27.0 audit-workspace . --format sarif -o workspace.sarif || true
+  run: npx -y depguard-cli@1.28.0 audit-workspace . --format sarif -o workspace.sarif || true
 - name: Project dependency audit
-  run: npx -y depguard-cli@1.27.0 audit-project ./package.json --format sarif -o project.sarif || true
+  run: npx -y depguard-cli@1.28.0 audit-project ./package.json --format sarif -o project.sarif || true
 - uses: github/codeql-action/upload-sarif@v3
   with:
     sarif_file: |

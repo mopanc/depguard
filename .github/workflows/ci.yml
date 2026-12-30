@@ -34,7 +34,7 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: mopanc/depguard-action@53277b0ac6423f6b577b83c39115eccb6115a190 # v1.0.2
+      - uses: mopanc/depguard-action@6c2ad6b708aded176f06ce27c5eed91fea9af485 # v1.1.0
         with:
           sarif: true
           fail-on-check: true

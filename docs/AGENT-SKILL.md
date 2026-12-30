@@ -90,10 +90,10 @@ Call this when looking for packages matching a description.
 
 ### 5. `depguard_audit_project` — Audit entire package.json.
 
-Call this to review all dependencies in a project at once. Scans direct deps (full audit), transitive deps from lock file (vulnerability check), and the `packageManager` field if present.
+Call this before `npm ci` or another install from a lock file, and to review all dependencies in a project at once. Handle `decision` as you handle the one of `depguard_guard`. Scans direct deps (full audit), transitive deps from lock file (vulnerability check), and the `packageManager` field if present.
 
-**Input:** `{ "path": "./package.json", "includeDevDependencies": true }`
-**Returns:** Aggregate report with direct dep audits, transitive vulnerability summary (from lock file), packageManager audit, and overall severity counts.
+**Input:** `{ "path": "./package.json" }`. Dev dependencies are included when there is a lock file; `"includeDevDependencies": false` leaves out their full check.
+**Returns:** `decision` (allow, warn or block) with `reasons`, and a report with direct dep audits, transitive vulnerability summary (from lock file), packageManager audit, and overall severity counts.
 
 **Use when:** "Audit my project", "Are my dependencies safe?", "Security review"
 
@@ -226,7 +226,7 @@ npx depguard-cli@latest hook install --agent codex
 npx depguard-cli@latest hook install --agent gemini
 
 # Claude Code: the MCP tools
-claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp
+claude mcp add --scope user depguard -- npx -y depguard-cli@1.28.0 --mcp
 
 # Any MCP client (Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code)
 # Add to your MCP config:
@@ -234,7 +234,7 @@ claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli@1.27.0", "--mcp"]
+      "args": ["-y", "depguard-cli@1.28.0", "--mcp"]
     }
   }
 }
