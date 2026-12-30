@@ -505,7 +505,8 @@ function takeHookTip(): string | null {
 /** Reset per-session state (tests). */
 export function resetSession(name: unknown = ''): void {
   clientName = name
-  hookTipGiven = false
+  // Set by mcp-host.ts when this is not the first worker of the session
+  hookTipGiven = process.env.DEPGUARD_MCP_TIP_GIVEN === '1'
 }
 
 async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
@@ -770,7 +771,7 @@ async function handleRequest(req: JsonRpcRequest): Promise<JsonRpcResponse> {
 async function main() {
   // Show stats banner on startup (stderr only, never interferes with MCP protocol on stdout)
   setVersion(SERVER_INFO.version)
-  printStatsBanner()
+  if (process.env.DEPGUARD_MCP_RESUMED !== '1') printStatsBanner()
 
   // Clean up expired cache files on startup
   cleanupDiskCache()
