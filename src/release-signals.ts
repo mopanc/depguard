@@ -19,7 +19,7 @@
 
 import { diffRelease } from './code-diff.js'
 import type { ExtractLimits } from './code-analysis.js'
-import type { FetchFn, NpmPackageData } from './types.js'
+import type { FetchFn, NpmPackageData, NpmVersionData } from './types.js'
 
 const DAY = 86_400_000
 /** Releases a new one is compared with. */
@@ -47,12 +47,7 @@ export interface ReleaseSignals {
   note?: string
 }
 
-interface VersionMeta {
-  repository?: string | { url?: string }
-  scripts?: Record<string, string>
-  _npmUser?: { name?: string }
-  dist?: { attestations?: { url?: string; provenance?: unknown } }
-}
+type VersionMeta = Pick<NpmVersionData, 'repository' | 'scripts' | '_npmUser' | 'dist'>
 
 const hasProvenance = (m?: VersionMeta) => Boolean(m?.dist?.attestations?.provenance || m?.dist?.attestations?.url)
 const installScripts = (m?: VersionMeta) =>
@@ -80,7 +75,7 @@ export function levelOf(signals: ReleaseSignal[]): SignalLevel {
 /** Metadata signals for one release compared with the releases published before it. */
 export function metadataSignals(version: string, pkg: Pick<NpmPackageData, 'versions' | 'time'>): ReleaseSignals | null {
   const time = pkg.time ?? {}
-  const versions = (pkg.versions ?? {}) as unknown as Record<string, VersionMeta>
+  const versions = pkg.versions ?? {}
   const meta = versions[version]
   if (!meta || !time[version]) return null
   const at = Date.parse(time[version])

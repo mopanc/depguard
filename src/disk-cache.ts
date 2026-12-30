@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
@@ -58,14 +58,14 @@ export function diskGet<T>(key: string): T | null {
   }
 }
 
-/** Write to disk cache with TTL (default 24h). */
+/** Write to disk cache with TTL (default 24h, and no longer: cleanupDiskCache removes older files). */
 export function diskSet<T>(key: string, data: T, ttl = DEFAULT_TTL): void {
   if (!diskCacheEnabled) return
   try {
     ensureCacheDir()
     const entry: DiskCacheEntry<T> = {
       data,
-      expiresAt: Date.now() + ttl,
+      expiresAt: Date.now() + Math.min(ttl, DEFAULT_TTL),
       createdAt: new Date().toISOString(),
     }
     writeFileSync(cachePath(key), JSON.stringify(entry), 'utf-8')
@@ -74,7 +74,10 @@ export function diskSet<T>(key: string, data: T, ttl = DEFAULT_TTL): void {
   }
 }
 
-/** Remove expired cache files from disk. */
+/**
+ * Remove expired cache files from disk. Goes by the date of each file and does not open it:
+ * reading them all at startup made the MCP server take hundreds of MiB it never gave back.
+ */
 export function cleanupDiskCache(): number {
   if (!diskCacheEnabled) return 0
   try {
@@ -84,14 +87,12 @@ export function cleanupDiskCache(): number {
     for (const file of files) {
       try {
         const path = join(CACHE_DIR, file)
-        const raw = readFileSync(path, 'utf-8')
-        const entry = JSON.parse(raw) as DiskCacheEntry<unknown>
-        if (Date.now() > entry.expiresAt) {
+        if (Date.now() > statSync(path).mtimeMs + DEFAULT_TTL) {
           unlinkSync(path)
           removed++
         }
       } catch {
-        // Skip corrupted files
+        // Gone already, or not ours to remove
       }
     }
     return removed

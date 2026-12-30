@@ -4,6 +4,7 @@ import type {
   GitHubAdvisory,
   NpmDownloadsResponse,
   NpmPackageData,
+  NpmVersionData,
   NpmSearchResult,
   NpmAdvisory,
 } from './types.js'
@@ -81,8 +82,30 @@ function getCached<T>(key: string): T | null {
   return diskGet<T>(key)
 }
 
-function setCache<T>(key: string, data: T, ttl = DEFAULT_TTL): void {
+/** Packages kept in memory. The others are read again from the disk cache. */
+const MAX_PACKAGES_IN_MEMORY = 30
+const isPackage = (key: string) => key.startsWith('pkg:')
+let cleaning: NodeJS.Timeout | null = null
+
+/** Without this, an expired answer stayed in memory until somebody asked for it again. */
+function dropOldEntries(): void {
+  cleaning = null
+  const now = Date.now()
+  for (const [key, entry] of cache) if (now > entry.expiresAt) cache.delete(key)
+  if (cache.size && !cleaning) cleaning = setTimeout(dropOldEntries, DEFAULT_TTL).unref()
+}
+
+function keepInMemory<T>(key: string, data: T, ttl = DEFAULT_TTL): void {
+  if (isPackage(key)) {
+    const kept = [...cache.keys()].filter(isPackage)
+    for (const old of kept.slice(0, Math.max(0, kept.length - MAX_PACKAGES_IN_MEMORY + 1))) cache.delete(old)
+  }
+  cleaning ??= setTimeout(dropOldEntries, DEFAULT_TTL + 1000).unref()
   cache.set(key, { data, expiresAt: Date.now() + ttl })
+}
+
+function setCache<T>(key: string, data: T, ttl = DEFAULT_TTL): void {
+  keepInMemory(key, data, ttl)
   // Also persist to disk for cross-session cache
   diskSet(key, data)
 }
@@ -90,6 +113,40 @@ function setCache<T>(key: string, data: T, ttl = DEFAULT_TTL): void {
 /** Clear the in-memory cache */
 export function clearCache(): void {
   cache.clear()
+}
+
+/**
+ * What depguard reads of npm's answer about a package. The whole answer has every version ever
+ * published with its readme, exports, authors and more: 44 MB for prisma, which stayed in memory.
+ * A field that a check starts to read must be added here, and to the types: tests/memory.test.ts
+ * compares the checks on both.
+ */
+export function slimPackage(data: NpmPackageData): NpmPackageData {
+  // Most versions repeat the scripts and dependencies of the one before: keep one copy
+  const seen = new Map<string, unknown>()
+  const once = <T>(value: T): T => {
+    if (value === undefined || value === null) return value
+    const text = JSON.stringify(value)
+    if (!seen.has(text)) seen.set(text, value)
+    return seen.get(text) as T
+  }
+  const versions: Record<string, NpmVersionData> = {}
+  for (const [version, v] of Object.entries(data.versions ?? {})) {
+    const { attestations } = v.dist ?? {}
+    versions[version] = {
+      name: data.name,
+      version,
+      license: once(v.license),
+      dependencies: once(v.dependencies),
+      scripts: once(v.scripts),
+      deprecated: once(v.deprecated),
+      repository: once(typeof v.repository === 'object' && v.repository ? { url: v.repository.url } : v.repository),
+      _npmUser: v._npmUser && once({ name: v._npmUser.name }),
+      dist: attestations && once({ attestations: { provenance: Boolean(attestations.provenance || attestations.url) } }),
+    }
+  }
+  const { name, description, time, license, keywords, maintainers } = data
+  return { name, description, 'dist-tags': data['dist-tags'], time, license, keywords, maintainers, versions }
 }
 
 /** Fetch package metadata from npm registry */
@@ -100,7 +157,12 @@ export async function fetchPackage(
   const key = `pkg:${name}`
   const cached = getCached<NpmPackageData>(key)
   // An older depguard may have cached a removed package: look again
-  if (cached && Object.keys(cached.versions ?? {}).length) return cached
+  if (cached && Object.keys(cached.versions ?? {}).length) {
+    if (cache.has(key)) return cached
+    const slim = slimPackage(cached)
+    keepInMemory(key, slim)
+    return slim
+  }
   if (wasRemoved(name)) return null
 
   try {
@@ -108,7 +170,7 @@ export async function fetchPackage(
       headers: { 'Accept': 'application/json' },
     })
     if (!res.ok) return null
-    const data = (await res.json()) as NpmPackageData
+    const data = slimPackage((await res.json()) as NpmPackageData)
     // npm still answers for a package that was removed: dates, and no versions
     if (!Object.keys(data.versions ?? {}).length) {
       setCache(`removed:${name}`, true)
