@@ -12,7 +12,7 @@ const site = read('docs/index.html')
 /** The site without its changelog, whose old entries keep the numbers of their day. */
 const changelog = site.indexOf('data-page="changelog"')
 const current = site.slice(0, changelog) + site.slice(site.indexOf('data-page="', changelog + 20))
-const pages = { 'docs/index.html': current, ...Object.fromEntries(['README.md', 'docs/REFERENCE.md', 'docs/llms.txt', 'docs/AGENT-SKILL.md', 'src/cli.ts', 'package.json', 'server.json', 'docs/attacks.html'].map(f => [f, read(f)])) }
+const pages = { 'docs/index.html': current, ...Object.fromEntries(['README.md', 'docs/REFERENCE.md', 'docs/llms.txt', 'docs/AGENT-SKILL.md', 'src/commands.ts', 'package.json', 'server.json', 'docs/attacks.html'].map(f => [f, read(f)])) }
 
 const mcp = read('src/mcp.ts')
 const tools = [...mcp.slice(mcp.indexOf('const TOOLS = [')).matchAll(/^ {4}name: '(depguard_\w+)'/gm)].map(m => m[1])

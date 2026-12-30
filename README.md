@@ -57,7 +57,7 @@ From a terminal: `claude plugin install depguard --marketplace 'mopanc/depguard#
 
 ```bash
 npx depguard-cli@latest hook install                                   # check every install, no context cost
-claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp      # security tools for the agent
+claude mcp add --scope user depguard -- npx -y depguard-cli@1.28.0 --mcp      # security tools for the agent
 ```
 
 **Codex and Gemini CLI** have the same hook:
@@ -75,12 +75,14 @@ Codex skips the hook until you trust it, and asks again after every depguard upd
 ```json
 {
   "mcpServers": {
-    "depguard": { "command": "npx", "args": ["-y", "depguard-cli@1.27.0", "--mcp"] }
+    "depguard": { "command": "npx", "args": ["-y", "depguard-cli@1.28.0", "--mcp"] }
   }
 }
 ```
 
 </details>
+
+The server uses about 50 MiB while nobody asks it anything (Linux, Node 26). `npx` keeps a process of its own open next to the server, about 90 MiB in our test. On a small machine with several agents, run `npm install -g depguard-cli@1.28.0` and set the MCP command to `depguard-cli` with the argument `--mcp`. You then update it yourself.
 
 ## Can I trust the results?
 

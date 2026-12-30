@@ -53,7 +53,7 @@
     "description": "Answers whether a machine was hit by an npm supply-chain attack: scans every lock file, global install and the npm cache for known-malicious package versions. Also a pre-install guard, a pre-open repository audit against fake-interview malware, vulnerability audit and CycloneDX 1.6 SBOM generation. Also audits the MCP servers your AI tools start and checks every install in Claude Code (plugin or hook), with signed daily database updates. CLI and MCP server with 17 tools. Zero dependencies, no telemetry.",
     "url": "https://depguard.dev",
     "downloadUrl": "https://www.npmjs.com/package/depguard-cli",
-    "softwareVersion": "1.27.0",
+    "softwareVersion": "1.28.0",
     "license": "https://www.apache.org/licenses/LICENSE-2.0",
     "programmingLanguage": "TypeScript",
     "runtimePlatform": "Node.js",
@@ -377,7 +377,7 @@ Subject: Update your two-factor authentication</pre></figure></li>
             <tr><td>Is this project set up to resist an attack?</td><td><code>check</code></td><td>Lock file committed, a wait for new releases in npm, pnpm, yarn or bun, install scripts, <code>npm ci</code> in CI and the Claude Code hook, each gap with its one-line fix. Reads files only</td><td>1 with something to fix</td></tr>
             <tr><td>If a package were hijacked, what could it reach here?</td><td><code>reach &lt;package&gt;</code></td><td>Where it would run in this project (at install, in tools, in the app, in your users' browsers), the import path that leads there and the secrets in reach, by name only. Without a package: the whole project. Reads files only</td><td>1 if not installed</td></tr>
             <tr><td>Before opening a repo someone sent you</td><td><code>audit-workspace &lt;folder&gt;</code></td><td>What runs on its own in editors (tasks, dev containers, git hooks) and in AI agents (hooks, MCP servers), and text hidden in the agent instructions</td><td>1 warning, 2 high</td></tr>
-            <tr><td>Checking a project's dependencies</td><td><code>audit-project package.json</code></td><td>Vulnerabilities, malware and licenses of every dependency, transitives included. <code>--include-dev</code></td><td>1 moderate or low, 2 critical or high</td></tr>
+            <tr><td>Checking a project's dependencies</td><td><code>audit-project package.json</code></td><td>Vulnerabilities, malware and licenses of every dependency, transitives included, and allow, warn or block for an install from the lock file. <code>--omit-dev</code></td><td>1 moderate or low, 2 critical or high</td></tr>
             <tr><td>A customer asks for an SBOM</td><td><code>sbom package.json</code></td><td>CycloneDX 1.6. <code>--include-vex</code> adds vulnerabilities, <code>-o sbom.json</code> writes a file</td><td>0</td></tr>
             <tr><td>Claude Code, without the plugin</td><td><code>hook install</code></td><td>Every install Claude Code runs is checked first. <code>hook uninstall</code> removes it; <code>--project</code> for one folder only</td><td>0</td></tr>
             <tr><td>Codex or Gemini CLI</td><td><code>hook install --agent codex</code></td><td>The same check, or <code>--agent gemini</code>. A risky package stops the command and the agent is told to ask you. Codex skips the hook until you trust it</td><td>0</td></tr>
@@ -415,7 +415,7 @@ Subject: Update your two-factor authentication</pre></figure></li>
 <span class="t-prompt">$</span> <span class="t-cmd">npx depguard-cli@latest hook install --agent gemini</span>
 
 <span class="t-comment">// Claude Code: security tools for the agent</span>
-<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli@1.27.0 --mcp</span>
+<span class="t-prompt">$</span> <span class="t-cmd">claude mcp add --scope user depguard -- npx -y depguard-cli@1.28.0 --mcp</span>
 
 <span class="t-comment">// Claude Desktop, Cursor, Windsurf, Continue.dev, Cline, Roo Code</span>
 <span class="t-comment">// Add to your MCP config file:</span>
@@ -423,7 +423,7 @@ Subject: Update your two-factor authentication</pre></figure></li>
   <span class="t-val">"mcpServers"</span>: {
     <span class="t-val">"depguard"</span>: {
       <span class="t-key">"command"</span>: <span class="t-str">"npx"</span>,
-      <span class="t-key">"args"</span>: [<span class="t-str">"-y"</span>, <span class="t-str">"depguard-cli@1.27.0"</span>, <span class="t-str">"--mcp"</span>]
+      <span class="t-key">"args"</span>: [<span class="t-str">"-y"</span>, <span class="t-str">"depguard-cli@1.28.0"</span>, <span class="t-str">"--mcp"</span>]
     }
   }
 }
@@ -458,7 +458,7 @@ Subject: Update your two-factor authentication</pre></figure></li>
           <span class="t-key">fail-on-check</span>: true  <span class="t-comment"># also fail on install settings to fix</span></pre>
         </div>
       </div>
-      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.27.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.27.0 check</code> exits with 1 when an install setting needs fixing.</p>
+      <p class="intro">Without the Action: <code>npx -y depguard-cli@1.28.0 exposure . --skip-global --skip-cache</code> exits with 2 when a lock file holds a known-malicious version, and <code>npx -y depguard-cli@1.28.0 check</code> exits with 1 when an install setting needs fixing.</p>
     </section>
 
     <section id="hit" style="padding-top:72px">
@@ -574,7 +574,7 @@ Subject: Update your two-factor authentication</pre></figure></li>
         </article>
         <article class="tool">
           <h3>depguard_audit_project</h3>
-          <p>Audits all dependencies from a package.json in one call, at the versions in the lock file, including every installed transitive copy. Auto-detects the project license.</p>
+          <p>Audits all dependencies from a package.json in one call, at the versions in the lock file, including every installed transitive copy. Says allow, warn or block, with the reasons, before an <code>npm ci</code>.</p>
           <span class="tag warn">Project health</span>
         </article>
         <article class="tool">
@@ -788,6 +788,21 @@ Subject: Update your two-factor authentication</pre></figure></li>
     </div>
 
     <div class="releases">
+      <article class="release" id="v1-28-0">
+        <div class="ver"><b>v1.28.0</b><span>30 December 2026</span></div>
+        <div>
+          <h2>A yes or no before npm ci, and far less memory</h2>
+          <p>Both were asked for by people who use depguard.</p>
+          <ul>
+            <li><b><code>audit-project</code> says allow, warn or block</b>, with the reasons, for installs from a lock file. Known malware blocks. A suspicious install script, or something that could not be checked, warns. Vulnerabilities come first in the reasons and do not stop the install, which would not fix them.</li>
+            <li><b>Dev dependencies are checked in full</b> when there is a lock file, because an install brings them too. <code>--omit-dev</code> leaves that out.</li>
+            <li><b>Memory:</b> the MCP server went from 505 to 51 MiB while idle, measured on Linux after checking 40 packages. It keeps no data between questions.</li>
+            <li><b>Packages removed from npm:</b> <code>guard</code> refuses them, and <code>mcp</code> no longer says OK about a server that uses one.</li>
+            <li><b>Daily malware list:</b> an update that loses entries is not published until a person looks.</li>
+          </ul>
+        </div>
+      </article>
+
       <article class="release" id="v1-27-0">
         <div class="ver"><b>v1.27.0</b><span>28 December 2026</span></div>
         <div>

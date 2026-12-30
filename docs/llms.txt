@@ -25,7 +25,7 @@ npx depguard-cli@latest audit-workspace ./cloned-repo
 npx depguard-cli@latest reach chalk ./my-project
 
 # As an MCP server
-npx -y depguard-cli@1.27.0 --mcp
+npx -y depguard-cli@1.28.0 --mcp
 ```
 
 In Claude Code, the plugin installs the install hook and the MCP tools in one step:
@@ -39,7 +39,7 @@ Or add to MCP config:
   "mcpServers": {
     "depguard": {
       "command": "npx",
-      "args": ["-y", "depguard-cli@1.27.0", "--mcp"]
+      "args": ["-y", "depguard-cli@1.28.0", "--mcp"]
     }
   }
 }
@@ -115,7 +115,7 @@ Details of several packages in parallel. Before an install, use depguard_guard f
 - Input: `{ packages: string[] | Record<string,string>, targetLicense?: string }`
 
 ### depguard_audit_project
-Audit all dependencies from a package.json file path.
+Audit all dependencies from a package.json file path. Call it before `npm ci` or another install from a lock file: it returns `decision` (allow, warn or block) and `reasons`. With a lock file, dev dependencies are included.
 - Input: `{ path: string, includeDevDependencies?: boolean }`
 
 ### depguard_remediate

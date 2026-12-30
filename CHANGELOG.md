@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-30
+
 ### Added
 - **`audit-project` answers `allow`, `warn` or `block`**, with the reasons, like `guard`. It is the check for `npm ci` and other installs from a lock file. Only known malware blocks. A suspicious install script, or something that could not be checked, gives `warn`. Critical and high vulnerabilities are the first reason shown but do not stop the install, which would not fix them: on 44 real projects, 39 had one, and a question every time is a question nobody reads. Install scripts are read for direct dependencies, not for the packages those bring. The exit codes did not change. Asked for by Konstantin Komelin.
 
