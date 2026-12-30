@@ -17,6 +17,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
+import { AdvisoryTable } from './advisory-table.js'
 import { matchesCompromisedRange } from './semver.js'
 import { readVerifiedUpdate, refreshAdvisoryUpdate, CHECK_INTERVAL_MS, type RefreshResult, type UpdateOptions } from './advisory-update.js'
 
@@ -77,8 +78,24 @@ export function expandCompromisedPackage(name: string, raw: Partial<CompromisedP
   }
 }
 
-/** In-memory index — loaded once, O(1) lookups */
-let db: Map<string, CompromisedPackage> | null = null
+/** The list in the package, with the verified daily update on top. */
+interface Database {
+  base: AdvisoryTable
+  update: AdvisoryTable
+  removed: ReadonlySet<string>
+  size: number
+}
+const EMPTY = AdvisoryTable.from({})
+const only = (base: AdvisoryTable): Database => ({ base, update: EMPTY, removed: new Set(), size: base.size })
+
+let db: Database | null = null
+
+/** Entries are read from the table on each lookup, and not kept: see advisory-table.ts. */
+function find(name: string): CompromisedPackage | undefined {
+  if (!db) return undefined
+  const raw = db.update.get(name) ?? (db.removed.has(name) ? undefined : db.base.get(name))
+  return raw === undefined ? undefined : expandCompromisedPackage(name, raw as Partial<CompromisedPackage>)
+}
 let dbVersion = ''
 /** Version of the database that shipped in the package, before any update. */
 let bundledVersion = ''
@@ -96,7 +113,7 @@ let disputed: Map<string, Map<string, string>> = new Map()
 function ensureLoaded(): void {
   if (db) return
 
-  db = new Map()
+  db = only(EMPTY)
   exceptions = new Map()
   disputed = new Map()
   try {
@@ -110,10 +127,9 @@ function ensureLoaded(): void {
 
     for (const dataDir of possibleDirs) {
       try {
-        const raw = readFileSync(join(dataDir, 'advisory-db.json'), 'utf-8')
-        const data: AdvisoryDBData = JSON.parse(raw)
-        dbVersion = bundledVersion = data.version ?? 'unknown'
-        for (const [name, pkg] of Object.entries(data.packages)) db.set(name, expandCompromisedPackage(name, pkg))
+        const { table, version } = readTable(dataDir)
+        dbVersion = bundledVersion = version
+        db = only(table)
 
         try {
           const excRaw = readFileSync(join(dataDir, 'advisory-db-exceptions.json'), 'utf-8')
@@ -129,7 +145,7 @@ function ensureLoaded(): void {
       const esmRequire = createRequire(import.meta.url)
       const data: AdvisoryDBData = esmRequire('../src/data/advisory-db.json')
       dbVersion = bundledVersion = data.version ?? 'unknown'
-      for (const [name, pkg] of Object.entries(data.packages)) db.set(name, expandCompromisedPackage(name, pkg))
+      db = only(AdvisoryTable.from(data.packages))
       try {
         const exc = esmRequire('../src/data/advisory-db-exceptions.json')
         loadExceptions(exc)
@@ -139,6 +155,18 @@ function ensureLoaded(): void {
   } catch { /* no database: isDatabaseLoaded says so */ }
 }
 
+/** The packed list of the npm package, or the readable one of the repository. */
+function readTable(dir: string): { table: AdvisoryTable; version: string } {
+  let packed: Buffer
+  try {
+    packed = readFileSync(join(dir, 'advisory-db.packed'))
+  } catch {
+    const data: AdvisoryDBData = JSON.parse(readFileSync(join(dir, 'advisory-db.json'), 'utf-8'))
+    return { table: AdvisoryTable.from(data.packages), version: data.version ?? 'unknown' }
+  }
+  return AdvisoryTable.unpack(packed)
+}
+
 /** Layer the cached, verified update over the bundled data. Any problem leaves the bundled data as it is. */
 function applyUpdate(): void {
   if (!updatesEnabled || !db) return
@@ -146,10 +174,11 @@ function applyUpdate(): void {
   if (!update) return
   try {
     if (update.delta) {
-      for (const name of update.delta.removed) db.delete(name)
-      for (const [name, pkg] of Object.entries(update.delta.packages)) {
-        db.set(name, expandCompromisedPackage(name, pkg as Partial<CompromisedPackage>))
-      }
+      const { base } = db, table = AdvisoryTable.from(update.delta.packages), removed = new Set(update.delta.removed)
+      let size = base.size
+      for (const name of removed) if (base.has(name)) size--
+      for (const name of table.names()) if (removed.has(name) || !base.has(name)) size++
+      db = { base, update: table, removed, size }
     }
     const exc = update.index.exceptions as { exceptions?: unknown } | undefined
     if (Array.isArray(exc?.exceptions)) {
@@ -208,7 +237,7 @@ export function isDatabaseLoaded(): boolean {
 
 /** Behave as if no database file could be read, until resetAdvisoryUpdates (tests). */
 export function dropDatabaseForTests(): void {
-  db = new Map()
+  db = only(EMPTY)
 }
 
 /** Back to the bundled database only (tests). */
@@ -278,7 +307,7 @@ function isExcepted(name: string, incident: Incident): boolean {
  */
 export function lookupCompromised(name: string): CompromisedPackage | null {
   ensureLoaded()
-  const pkg = db?.get(name)
+  const pkg = find(name)
   if (!pkg) return null
   const remaining = pkg.incidents.filter(i => !isExcepted(name, i))
   if (remaining.length === 0) return null
@@ -307,7 +336,7 @@ export function isSecurityPlaceholder(version: string): boolean {
 
 export function getCompromisedIncidents(name: string, version: string): Incident[] {
   ensureLoaded()
-  const pkg = db?.get(name)
+  const pkg = find(name)
   if (!pkg || !version) return []
   if (SECURITY_PLACEHOLDER.test(version)) return []
   return pkg.incidents.filter(i => {
@@ -330,7 +359,7 @@ export function isVersionCompromised(name: string, version: string): boolean {
  */
 export function getIncidents(name: string): Incident[] {
   ensureLoaded()
-  const pkg = db?.get(name)
+  const pkg = find(name)
   if (!pkg) return []
   return pkg.incidents.filter(i => !isExcepted(name, i))
 }

@@ -10,8 +10,6 @@ export interface NpmPackageData {
   license?: string
   versions: Record<string, NpmVersionData>
   keywords?: string[]
-  homepage?: string
-  repository?: { type: string; url: string }
   maintainers?: Array<{ name: string; email?: string }>
 }
 
@@ -20,9 +18,11 @@ export interface NpmVersionData {
   version: string
   license?: string
   dependencies?: Record<string, string>
-  devDependencies?: Record<string, string>
   scripts?: Record<string, string>
   deprecated?: string
+  repository?: string | { url?: string }
+  _npmUser?: { name?: string }
+  dist?: { attestations?: { url?: string; provenance?: unknown } }
 }
 
 /** npm registry search result */

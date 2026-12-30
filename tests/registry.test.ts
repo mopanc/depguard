@@ -41,7 +41,8 @@ describe('fetchPackage', () => {
     const pkg = { name: 'test-pkg', description: 'A test', 'dist-tags': { latest: '1.0.0' }, time: {}, versions: { '1.0.0': { name: 'test-pkg', version: '1.0.0' } } }
     const fetcher = mockFetch({ 'registry.npmjs.org/test-pkg': pkg })
     const result = await fetchPackage('test-pkg', fetcher)
-    assert.deepStrictEqual(result, pkg)
+    // Compared as JSON: fields npm did not send are undefined
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(result)), pkg)
   })
 
   it('returns null on 404', async () => {
