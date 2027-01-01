@@ -48,7 +48,8 @@ function startWorker(): void {
     {
       stdio: ['pipe', 'pipe', 'inherit'],
       windowsHide: true,
-      env: { ...process.env, DEPGUARD_MCP_RESUMED: started ? '1' : '', DEPGUARD_MCP_TIP_GIVEN: toolCalled ? '1' : '' },
+      // glibc keeps freed memory in up to 8 arenas per core; two are enough here. Other systems ignore it
+      env: { MALLOC_ARENA_MAX: '2', ...process.env, DEPGUARD_MCP_RESUMED: started ? '1' : '', DEPGUARD_MCP_TIP_GIVEN: toolCalled ? '1' : '' },
     },
   )
   worker = child

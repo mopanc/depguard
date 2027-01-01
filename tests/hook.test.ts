@@ -6,7 +6,11 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { extractInstalls, lockfilesUsed, verdictFor, runHook, settingsPath, installHook, uninstallHook, hookCommand } from '../src/hook.js'
 import { REMOVED_MALWARE } from '../src/guard.js'
+import { disableDiskCache } from '../src/registry.js'
 import type { GuardResult } from '../src/types.js'
+
+// The answers saved on this computer must not decide a test
+disableDiskCache()
 
 const specs = (cmd: string) => extractInstalls(cmd).map(t => t.spec)
 

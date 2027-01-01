@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **A check needs less memory while it works.** npm's answer about a package is read while it arrives, one version at a time, instead of whole (42 MB for `prisma`). On Linux with Node 26, checking 27 packages with nothing in the cache, the highest point of the process that does the checks went from 360 to 193 MiB. With the answers already in the cache it is the same as before, about 200. An answer cut halfway is refused. On Linux the worker also limits how much freed memory the system library keeps.
+
 ## [1.28.0] - 2026-12-30
 
 ### Added

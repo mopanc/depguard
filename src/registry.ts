@@ -8,6 +8,7 @@ import type {
   NpmSearchResult,
   NpmAdvisory,
 } from './types.js'
+import { readInParts } from './package-stream.js'
 import { diskGet, diskSet, disableDiskCache } from './disk-cache.js'
 
 export { disableDiskCache }
@@ -122,6 +123,18 @@ export function clearCache(): void {
  * compares the checks on both.
  */
 export function slimPackage(data: NpmPackageData): NpmPackageData {
+  const slim = slimVersions()
+  for (const [version, v] of Object.entries(data.versions ?? {})) slim.add(version, v)
+  return slimFields(data, slim.versions)
+}
+
+function slimFields(data: NpmPackageData, versions: Record<string, NpmVersionData>): NpmPackageData {
+  const { name, description, time, license, keywords, maintainers } = data
+  for (const v of Object.values(versions)) v.name = name
+  return { name, description, 'dist-tags': data['dist-tags'], time, license, keywords, maintainers, versions }
+}
+
+function slimVersions() {
   // Most versions repeat the scripts and dependencies of the one before: keep one copy
   const seen = new Map<string, unknown>()
   const once = <T>(value: T): T => {
@@ -131,10 +144,10 @@ export function slimPackage(data: NpmPackageData): NpmPackageData {
     return seen.get(text) as T
   }
   const versions: Record<string, NpmVersionData> = {}
-  for (const [version, v] of Object.entries(data.versions ?? {})) {
+  const add = (version: string, v: NpmVersionData): void => {
     const { attestations } = v.dist ?? {}
     versions[version] = {
-      name: data.name,
+      name: v.name,
       version,
       license: once(v.license),
       dependencies: once(v.dependencies),
@@ -145,8 +158,21 @@ export function slimPackage(data: NpmPackageData): NpmPackageData {
       dist: attestations && once({ attestations: { provenance: Boolean(attestations.provenance || attestations.url) } }),
     }
   }
-  const { name, description, time, license, keywords, maintainers } = data
-  return { name, description, 'dist-tags': data['dist-tags'], time, license, keywords, maintainers, versions }
+  return { versions, add }
+}
+
+/** npm's answer, slimmed while it arrives, so that it is never whole in memory. */
+async function readPackage(res: Response): Promise<NpmPackageData> {
+  if (!res.body) return slimPackage((await res.json()) as NpmPackageData)
+  const fields: Record<string, unknown> = {}
+  const slim = slimVersions()
+  await readInParts(
+    res.body as unknown as AsyncIterable<Uint8Array>,
+    'versions',
+    (key, value) => { fields[key] = value },
+    (version, v) => slim.add(version, v as NpmVersionData),
+  )
+  return slimFields(fields as unknown as NpmPackageData, slim.versions)
 }
 
 /** Fetch package metadata from npm registry */
@@ -170,7 +196,7 @@ export async function fetchPackage(
       headers: { 'Accept': 'application/json' },
     })
     if (!res.ok) return null
-    const data = slimPackage((await res.json()) as NpmPackageData)
+    const data = await readPackage(res)
     // npm still answers for a package that was removed: dates, and no versions
     if (!Object.keys(data.versions ?? {}).length) {
       setCache(`removed:${name}`, true)
