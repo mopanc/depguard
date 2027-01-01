@@ -15,6 +15,7 @@
  * Zero dependencies. Never throws.
  */
 
+import { onceForAll } from './code-store.js'
 import { downloadAndExtract, scanEntries, type ExtractLimits, type TarEntry } from './code-analysis.js'
 import type { FetchFn, SecurityFinding } from './types.js'
 
@@ -122,8 +123,10 @@ export async function diffRelease(
   fetcher: FetchFn = globalThis.fetch,
   limits: ExtractLimits = {},
 ): Promise<ReleaseDiff> {
-  const [a, b] = await Promise.all([downloadAndExtract(name, from, fetcher, limits), downloadAndExtract(name, to, fetcher, limits)])
-  const skip = a.skipped ? a : b.skipped ? b : null
-  if (skip) return { name, from, to, skipped: true, skipReason: skip.skipReason, newFindings: [], injectedLines: [], filesCompared: 0 }
-  return { name, from, to, skipped: false, ...diffEntries(a.entries, b.entries, description, keywords) }
+  return onceForAll(['diff', name, from, to, description, keywords, limits], fetcher, async () => {
+    const [a, b] = await Promise.all([downloadAndExtract(name, from, fetcher, limits), downloadAndExtract(name, to, fetcher, limits)])
+    const skip = a.skipped ? a : b.skipped ? b : null
+    if (skip) return { name, from, to, skipped: true, skipReason: skip.skipReason, newFindings: [], injectedLines: [], filesCompared: 0 }
+    return { name, from, to, skipped: false, ...diffEntries(a.entries, b.entries, description, keywords) }
+  })
 }

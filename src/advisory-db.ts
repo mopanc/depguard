@@ -13,7 +13,7 @@
  * Zero dependencies — only Node.js built-ins.
  */
 
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
@@ -155,16 +155,21 @@ function ensureLoaded(): void {
   } catch { /* no database: isDatabaseLoaded says so */ }
 }
 
-/** The packed list of the npm package, or the readable one of the repository. */
+/** Lists already open: a reload, after an update, must not open the same file again. */
+const opened = new Map<string, { table: AdvisoryTable; version: string }>()
+
+/** The packed list of the npm package, which stays in its file, or the readable one of the repository. */
 function readTable(dir: string): { table: AdvisoryTable; version: string } {
-  let packed: Buffer
-  try {
-    packed = readFileSync(join(dir, 'advisory-db.packed'))
-  } catch {
+  const packed = join(dir, 'advisory-db.packed')
+  const known = opened.get(packed)
+  if (known) return known
+  if (!existsSync(packed)) {
     const data: AdvisoryDBData = JSON.parse(readFileSync(join(dir, 'advisory-db.json'), 'utf-8'))
     return { table: AdvisoryTable.from(data.packages), version: data.version ?? 'unknown' }
   }
-  return AdvisoryTable.unpack(packed)
+  const list = AdvisoryTable.open(packed)
+  opened.set(packed, list)
+  return list
 }
 
 /** Layer the cached, verified update over the bundled data. Any problem leaves the bundled data as it is. */
