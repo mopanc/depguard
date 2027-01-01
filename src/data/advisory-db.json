@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-31",
+  "version": "2027-01-01",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -37578,7 +37578,7 @@
           "origin": "ghsa"
         },
         {
-          "version": "= 1.0.20",
+          "version": "= 1.0.20 || = 1.0.11",
           "type": "supply-chain",
           "date": "2026-12-22",
           "cve": "MAL-2026-22214",
@@ -69669,6 +69669,20 @@
           "date": "2023-08-02",
           "cve": "GHSA-83rg-h928-wxfv",
           "description": "Malware in @kennylindahl/malicious-npm-package",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@kestiro/cli-linux-arm64": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.1",
+          "type": "supply-chain",
+          "date": "2027-01-01",
+          "cve": "GHSA-h7f5-hmcx-h4rr",
+          "description": "Malware in @kestiro/cli-linux-arm64",
           "origin": "ghsa"
         }
       ]
@@ -493657,6 +493671,20 @@
           "date": "2026-09-04",
           "cve": "GHSA-pqjv-j64w-vh89",
           "description": "Malicious code in chatham (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "chatly-sdk": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 3.1.0",
+          "type": "supply-chain",
+          "date": "2027-01-01",
+          "cve": "GHSA-2jcw-6jv3-39qf",
+          "description": "Malware in chatly-sdk",
           "origin": "ghsa"
         }
       ]
@@ -1555631,6 +1555659,20 @@
         }
       ]
     },
+    "ssrce-pkgpub-probe-cec9d9": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.1.15",
+          "type": "supply-chain",
+          "date": "2027-01-01",
+          "cve": "GHSA-9r7x-wxr2-3pch",
+          "description": "Malicious code in ssrce-pkgpub-probe-cec9d9 (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "sss2h": {
       "compromised": true,
       "severity": "critical",
@@ -1620893,6 +1620935,20 @@
         }
       ]
     },
+    "vite-plugin-asset-stamp": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.0.1 || = 1.0.0",
+          "type": "supply-chain",
+          "date": "2027-01-01",
+          "cve": "GHSA-752f-g3mq-7vrg",
+          "description": "Malicious code in vite-plugin-asset-stamp (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "vite-plugin-bar-plus": {
       "compromised": true,
       "severity": "critical",
@@ -1662174,11 +1662230,11 @@
       ]
     }
   },
-  "lastRefresh": "2026-12-31T13:06:40.802Z",
+  "lastRefresh": "2027-01-01T13:39:48.343Z",
   "lastRefreshBySource": {
-    "malware": "2026-12-31T13:06:40.802Z",
-    "reviewed-cwe506": "2026-12-31T13:06:40.802Z",
-    "osv": "2026-12-31T13:06:42.540Z"
+    "malware": "2027-01-01T13:39:48.343Z",
+    "reviewed-cwe506": "2027-01-01T13:39:48.343Z",
+    "osv": "2027-01-01T13:39:50.311Z"
   },
   "importerVersion": 3
 }
