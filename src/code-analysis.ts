@@ -12,6 +12,7 @@
  * Zero dependencies — only Node.js built-ins.
  */
 
+import { onceForAll } from './code-store.js'
 import { hiddenText } from './agent-config.js'
 import { hostIn, inOrder, urlHost, type Matcher } from './text-match.js'
 import { gunzipSync } from 'node:zlib'
@@ -497,6 +498,10 @@ export async function analyzeCode(
   keywords: string[],
   fetcher: FetchFn = globalThis.fetch,
 ): Promise<CodeAnalysis> {
+  return onceForAll(['analysis', name, version, description, keywords], fetcher, () => readCode(name, version, description, keywords, fetcher))
+}
+
+async function readCode(name: string, version: string, description: string, keywords: string[], fetcher: FetchFn): Promise<CodeAnalysis> {
   const { entries, skipped, skipReason } = await downloadAndExtract(name, version, fetcher)
 
   if (skipped) {
