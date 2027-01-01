@@ -195,7 +195,7 @@ describe('auditMcpServers', () => {
     assert.ok(secret)
     assert.equal(secret.severity, 'high')
     assert.match(secret.fix, /\$\{input:my-token\}/)
-    assert.match(secret.fix, /chmod 600/)
+    if (process.platform !== 'win32') assert.match(secret.fix, /chmod 600/)
     assert.ok(!JSON.stringify(r).includes(token), 'the secret value must never appear in the report')
     assert.equal(r.servers.find(s => s.name === 'remote')?.findings[0]?.id, 'plain-http')
     assert.equal(r.servers.find(s => s.name === 'local')?.findings.length, 0)

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **A check needs less memory while it works.** npm's answer about a package is read while it arrives, one version at a time, instead of whole (42 MB for `prisma`). On Linux with Node 26, checking 27 packages with nothing in the cache, the highest point of the process that does the checks went from 360 to 193 MiB. An answer cut halfway is refused. On Linux the worker also limits how much freed memory the system library keeps.
 - **Agents on the same computer share one copy.** Reading the code of a package is done once per version and kept for 24 hours for every agent; before, each one downloaded and read it again. A failed read is never kept. The malware list is searched in its file instead of loaded by each agent. On Linux with Node 26, five agents checking the same 13 packages, already checked once, went from 734 to 409 MiB together, and from 155 code downloads to none.
+- **When several agents need the same new package at once, one gets it and the others wait for its copy.** An agent waits 10 seconds at most, and never for a process that ended; then it does the work itself. What is kept about a package writes each repeated value once (`prisma`: under 2 MB instead of 7). On Linux with Node 26, five agents checking the same 13 packages with nothing in the cache went from 1598 to 420 MiB together.
 
 ## [1.28.0] - 2026-12-30
 

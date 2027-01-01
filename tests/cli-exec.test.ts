@@ -19,7 +19,7 @@ const repoRoot = join(__dirname, '..')
  * regress on the executable bit again.
  */
 describe('cli executable bit (#64)', () => {
-  it('dist/cli.js has the owner executable bit set after build', () => {
+  it('dist/cli.js has the owner executable bit set after build', { skip: process.platform === 'win32' && 'Windows has no executable bit' }, () => {
     const cliPath = join(repoRoot, 'dist', 'cli.js')
     if (!existsSync(cliPath)) {
       // Build hasn't run yet in this test process. The full `npm run check`
@@ -83,7 +83,7 @@ describe('cli executable bit (#64)', () => {
 })
 
 describe('cli output through a pipe', () => {
-  it('delivers all the JSON when it also exits with an error code', () => {
+  it('delivers all the JSON when it also exits with an error code', { skip: process.platform === 'win32' && 'needs /bin/sh' }, () => {
     const dir = mkdtempSync(join(tmpdir(), 'depguard-pipe-'))
     try {
       const version = ['3', '3', '6'].join('.')

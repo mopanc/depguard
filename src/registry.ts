@@ -9,7 +9,8 @@ import type {
   NpmAdvisory,
 } from './types.js'
 import { readInParts } from './package-stream.js'
-import { diskGet, diskSet, disableDiskCache } from './disk-cache.js'
+import { takeTurns } from './take-turns.js'
+import { diskGet, diskSet, disableDiskCache, turnPath } from './disk-cache.js'
 
 export { disableDiskCache }
 
@@ -175,38 +176,86 @@ async function readPackage(res: Response): Promise<NpmPackageData> {
   return slimFields(fields as unknown as NpmPackageData, slim.versions)
 }
 
+const VERSION_FIELDS = ['license', 'dependencies', 'scripts', 'deprecated', 'repository', '_npmUser', 'dist'] as const
+
+/** How a package is kept on disk: each different value once, and each version as positions in that list. */
+interface StoredPackage {
+  fields: Omit<NpmPackageData, 'versions'>
+  values: unknown[]
+  versions: Array<[version: string, ...positions: number[]]>
+}
+
+/** Versions mostly repeat each other: for prisma this is under 2 MB instead of 7, for every agent to read. */
+export function toStored({ versions, ...fields }: NpmPackageData): StoredPackage {
+  const values: unknown[] = []
+  const positions = new Map<string, number>()
+  const place = (value: unknown): number => {
+    if (value === undefined) return -1
+    const text = JSON.stringify(value)
+    let at = positions.get(text)
+    if (at === undefined) {
+      at = values.push(value) - 1
+      positions.set(text, at)
+    }
+    return at
+  }
+  return { fields, values, versions: Object.entries(versions).map(([version, v]) => [version, ...VERSION_FIELDS.map(f => place(v[f]))]) }
+}
+
+export function fromStored({ fields, values, versions }: StoredPackage): NpmPackageData {
+  const all: Record<string, NpmVersionData> = {}
+  for (const [version, ...positions] of versions) {
+    const v: Record<string, unknown> = { name: fields.name, version }
+    VERSION_FIELDS.forEach((f, i) => { if (positions[i] >= 0) v[f] = values[positions[i]] })
+    all[version] = v as unknown as NpmVersionData
+  }
+  return { ...fields, versions: all }
+}
+
 /** Fetch package metadata from npm registry */
 export async function fetchPackage(
   name: string,
   fetcher: FetchFn = globalThis.fetch,
 ): Promise<NpmPackageData | null> {
   const key = `pkg:${name}`
-  const cached = getCached<NpmPackageData>(key)
-  // An older depguard may have cached a removed package: look again
-  if (cached && Object.keys(cached.versions ?? {}).length) {
-    if (cache.has(key)) return cached
-    const slim = slimPackage(cached)
-    keepInMemory(key, slim)
-    return slim
+  // Not `pkg:`, which an older depguard on this computer writes in its own way
+  const diskKey = `package:${name}`
+  /** undefined when nothing is known, null when it was removed from npm. */
+  const look = (): NpmPackageData | null | undefined => {
+    const kept = cache.get(key) as CacheEntry<NpmPackageData> | undefined
+    if (kept && Date.now() <= kept.expiresAt) return kept.data
+    const stored = diskGet<StoredPackage>(diskKey)
+    if (stored) {
+      const data = fromStored(stored)
+      keepInMemory(key, data)
+      return data
+    }
+    return wasRemoved(name) ? null : undefined
   }
-  if (wasRemoved(name)) return null
+  const known = look()
+  if (known !== undefined) return known
 
-  try {
-    const res = await fetchWithRetry(fetcher, `${REGISTRY_URL}/${encodeURIComponent(name)}`, {
-      headers: { 'Accept': 'application/json' },
-    })
-    if (!res.ok) return null
-    const data = await readPackage(res)
-    // npm still answers for a package that was removed: dates, and no versions
-    if (!Object.keys(data.versions ?? {}).length) {
-      setCache(`removed:${name}`, true)
+  const get = async (): Promise<NpmPackageData | null> => {
+    try {
+      const res = await fetchWithRetry(fetcher, `${REGISTRY_URL}/${encodeURIComponent(name)}`, {
+        headers: { 'Accept': 'application/json' },
+      })
+      if (!res.ok) return null
+      const data = await readPackage(res)
+      // npm still answers for a package that was removed: dates, and no versions
+      if (!Object.keys(data.versions ?? {}).length) {
+        setCache(`removed:${name}`, true)
+        return null
+      }
+      keepInMemory(key, data)
+      diskSet(diskKey, toStored(data))
+      return data
+    } catch {
       return null
     }
-    setCache(key, data)
-    return data
-  } catch {
-    return null
   }
+  const turn = fetcher === globalThis.fetch ? turnPath(diskKey) : null
+  return turn ? takeTurns(turn, look, get) : get()
 }
 
 /** Whether the last look at this package found it removed from npm, with no version left to install. */

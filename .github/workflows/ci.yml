@@ -26,6 +26,22 @@ jobs:
       - run: npm test
       - run: npm audit --audit-level=high --omit=dev
 
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - run: npm config set script-shell bash
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
   depguard:
     # depguard checks itself with its own GitHub Action, pinned by commit like any third-party action.
     runs-on: ubuntu-latest

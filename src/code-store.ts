@@ -4,7 +4,8 @@
  * npm never changes the code of a published version, so the same version always gives the same
  * result. Without this, each agent session downloaded and read the same code again.
  */
-import { diskGet, diskSet } from './disk-cache.js'
+import { diskGet, diskSet, turnPath } from './disk-cache.js'
+import { takeTurns } from './take-turns.js'
 import type { FetchFn } from './types.js'
 import { DEPGUARD_VERSION } from './version.js'
 
@@ -20,7 +21,11 @@ export async function onceForAll<T extends CodeResult>(parts: unknown[], fetcher
   const key = `code:${JSON.stringify([DEPGUARD_VERSION, ...parts])}`
   const known = diskGet<T>(key)
   if (known) return known
-  const result = await work()
-  if (isLasting(result)) diskSet(key, result)
-  return result
+  const get = async () => {
+    const result = await work()
+    if (isLasting(result)) diskSet(key, result)
+    return result
+  }
+  const turn = turnPath(key)
+  return turn ? takeTurns(turn, () => diskGet<T>(key) ?? undefined, get) : get()
 }

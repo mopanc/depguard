@@ -14,7 +14,7 @@ const OFFLINE_FETCH = 'data:text/javascript,globalThis.fetch=()=>Promise.reject(
 async function session(clientName: string, home: string, guardCalls: number): Promise<Msg[]> {
   const proc = spawn(process.execPath, ['--import', 'tsx', '--import', OFFLINE_FETCH, 'src/cli.ts', '--mcp'], {
     stdio: ['pipe', 'pipe', 'ignore'],
-    env: { ...process.env, HOME: home, DEPGUARD_OFFLINE: '1', DEPGUARD_ALL_TOOLS: '' },
+    env: { ...process.env, HOME: home, USERPROFILE: home, DEPGUARD_OFFLINE: '1', DEPGUARD_ALL_TOOLS: '' },
   })
   const out: Msg[] = []
   let buf = ''
