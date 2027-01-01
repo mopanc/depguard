@@ -189,7 +189,7 @@ describe('runHook', () => {
       mkdirSync(join(dir, 'app', '.git'))
       const file = join(dir, 'app', 'package-lock.json')
       writeFileSync(file, lock('3.3.6'))
-      for (const command of ['cd app && npm ci', 'npm --prefix app install', 'npm --prefix=app ci', 'cd app/src; npm i', '(cd app && npm install --omit=dev)', `cd ${join(dir, 'app')} && CI=1 npm ci`]) {
+      for (const command of ['cd app && npm ci', 'npm --prefix app install', 'npm --prefix=app ci', 'cd app/src; npm i', '(cd app && npm install --omit=dev)', `cd ${join(dir, 'app').replaceAll('\\', '/')} && CI=1 npm ci`]) {
         const out = await run(command)
         assert.equal(out?.hookSpecificOutput.permissionDecision, 'deny', command)
         assert.match(out.hookSpecificOutput.permissionDecisionReason, /package-lock\.json lists event-stream@3\.3\.6/)
