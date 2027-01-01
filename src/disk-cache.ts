@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, unlinkSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, renameSync, statSync, unlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { createHash } from 'node:crypto'
@@ -38,6 +38,11 @@ function cachePath(key: string): string {
   return join(CACHE_DIR, `${cacheKey(key)}.json`)
 }
 
+/** The file that says somebody is getting this, or null without a disk cache. See take-turns.ts. */
+export function turnPath(key: string): string | null {
+  return diskCacheEnabled ? join(CACHE_DIR, `${cacheKey(key)}.turn`) : null
+}
+
 /** Read from disk cache. Returns null if missing or expired. */
 export function diskGet<T>(key: string): T | null {
   if (!diskCacheEnabled) return null
@@ -68,7 +73,16 @@ export function diskSet<T>(key: string, data: T, ttl = DEFAULT_TTL): void {
       expiresAt: Date.now() + Math.min(ttl, DEFAULT_TTL),
       createdAt: new Date().toISOString(),
     }
-    writeFileSync(cachePath(key), JSON.stringify(entry), 'utf-8')
+    // Whole or not at all: another agent may be reading it
+    const path = cachePath(key)
+    const whole = `${path}.${process.pid}.tmp`
+    try {
+      writeFileSync(whole, JSON.stringify(entry), 'utf-8')
+      renameSync(whole, path)
+    } catch (err) {
+      try { unlinkSync(whole) } catch { /* never written */ }
+      throw err
+    }
   } catch {
     // Silently fail — cache is best-effort
   }
@@ -82,7 +96,7 @@ export function cleanupDiskCache(): number {
   if (!diskCacheEnabled) return 0
   try {
     if (!existsSync(CACHE_DIR)) return 0
-    const files = readdirSync(CACHE_DIR).filter(f => f.endsWith('.json'))
+    const files = readdirSync(CACHE_DIR).filter(f => /\.(json|tmp|turn)$/.test(f))
     let removed = 0
     for (const file of files) {
       try {
