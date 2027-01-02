@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "version": "2027-01-02",
+  "generatedAt": "2027-01-02T12:14:49.723Z",
+  "exceptions": {
+    "version": "2026-10-15",
+    "description": "Manual quarantine list — package+id pairs whose advisory we explicitly trust, despite being flagged by GHSA/OSV. Each exception suppresses the matching incident from compromise checks. Use sparingly; document the reason.",
+    "exceptions": [
+      {
+        "package": "@metamask/sdk",
+        "id": "GHSA-qj3p-xc97-xw74",
+        "reason": "Indirect exposure advisory: the SDK only depended on a range that could resolve to the malicious debug@4.4.2, which has its own advisory (GHSA-4x49-vf9v-38px). The SDK versions themselves are not malicious."
+      },
+      {
+        "package": "@metamask/sdk-react",
+        "id": "GHSA-qj3p-xc97-xw74",
+        "reason": "Indirect exposure advisory: the SDK only depended on a range that could resolve to the malicious debug@4.4.2, which has its own advisory (GHSA-4x49-vf9v-38px). The SDK versions themselves are not malicious."
+      },
+      {
+        "package": "@metamask/sdk-communication-layer",
+        "id": "GHSA-qj3p-xc97-xw74",
+        "reason": "Indirect exposure advisory: the SDK only depended on a range that could resolve to the malicious debug@4.4.2, which has its own advisory (GHSA-4x49-vf9v-38px). The SDK versions themselves are not malicious."
+      },
+      {
+        "package": "@usebruno/cli",
+        "id": "CVE-2026-34841",
+        "reason": "Advisory GHSA-658g-p7jg-wx5g covers every @usebruno/cli version below 3.2.0 because of the axios supply-chain incident; bruno itself was not malicious. Flagging every old version would be a false positive."
+      },
+      {
+        "package": "fsevents",
+        "id": "GHSA-xv2f-5jw4-v95m",
+        "reason": "fsevents 1.0.0 to 1.2.10 fetched a prebuilt binary from cloud storage that a third party reclaimed and abused only in April 2023 (suspended on 2023-04-27). The risk depends on when the package was installed, not on the version: flagging every 1.x install (present in countless old lock files via chokidar 2) would be a false positive for almost everyone. The underlying weakness remains reported as a vulnerability (CVE-2023-45311)."
+      },
+      {
+        "package": "bignum",
+        "id": "GHSA-7cgc-fjv4-52x6",
+        "reason": "bignum 0.12.2 to 0.13.0 optionally downloaded prebuilt binaries from an S3 bucket that later expired and was claimed by a malicious third party. Same class as fsevents: the risk depends on when, and whether, a prebuilt binary was downloaded, not on the version itself."
+      },
+      {
+        "package": "opencv.js",
+        "id": "CVE-2017-16066",
+        "reason": "The advisory covers <= 1.2.1, but after npm removed the 2017 typosquat (1.0.1, published 2017-07-19) the name passed to a legitimate OpenCV port that published 1.0.0 to 1.2.1 between August and November 2017. The malicious 1.0.1 is kept as a curated incident instead.",
+        "disputedAdvisories": [
+          "GHSA-5hxw-r847-qfwp"
+        ]
+      },
+      {
+        "package": "@ebay/ui-core-react",
+        "id": "GHSA-536f-jp4m-fgrw",
+        "reason": "Legitimate eBay UI library published by eBay maintainers since 2022. The advisory marks every version (>= 0), while the matching OSV report (MAL-2024-1006) lists seven versions and its attached analysis of 9.8.1 found no exfiltration, install-time execution, dropper or backdoor behaviour. Ambiguous, so not flagged.",
+        "disputedAdvisories": [
+          "GHSA-536f-jp4m-fgrw"
+        ]
+      }
+    ]
+  },
+  "deltas": [
+    {
+      "base": "2026-12-24",
+      "file": "delta-2026-12-24.json",
+      "sha256": "8a26291f506382179da9d1d9537d0070e4966a8559178f96e45de8ae4663e06a",
+      "bytes": 902258,
+      "packages": 5695
+    },
+    {
+      "base": "2026-12-25",
+      "file": "delta-2026-12-25.json",
+      "sha256": "17553a80d6066c541a36329cab9d978ead4ddc4096e09dc521661b91718da43f",
+      "bytes": 899972,
+      "packages": 5683
+    },
+    {
+      "base": "2026-12-26",
+      "file": "delta-2026-12-26.json",
+      "sha256": "a0e88befea84c0cde83f704d52a402640c5a12559739dd2b36b368348c11c92d",
+      "bytes": 899972,
+      "packages": 5683
+    },
+    {
+      "base": "2026-12-27",
+      "file": "delta-2026-12-27.json",
+      "sha256": "f274501bf9587ec5f35f2b57f9ead409629a498fcab2cc27965a6d52d07144c5",
+      "bytes": 37022,
+      "packages": 185
+    },
+    {
+      "base": "2026-12-28",
+      "file": "delta-2026-12-28.json",
+      "sha256": "32d489ab2e97f6df67a5fb08623ed7c45ca9ef21de8bf7b19e95aaa5f4393ca4",
+      "bytes": 34987,
+      "packages": 178
+    },
+    {
+      "base": "2026-12-30",
+      "file": "delta-2026-12-30.json",
+      "sha256": "409212a7e0f00abb01ed1c703833aedf2351a9d62f641fca498ff2e38345d6f1",
+      "bytes": 7739,
+      "packages": 41
+    }
+  ]
+}
