@@ -1,5 +1,5 @@
 {
-  "version": "2027-01-01",
+  "version": "2027-01-02",
   "packages": {
     "430155697": {
       "compromised": true,
@@ -39133,6 +39133,20 @@
         }
       ]
     },
+    "@devtools-hub/fmt-lite": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.4.0",
+          "type": "supply-chain",
+          "date": "2027-01-02",
+          "cve": "GHSA-xrjw-c58g-ffw8",
+          "description": "Malicious code in @devtools-hub/fmt-lite (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@devx-commerce/plugin-discounts": {
       "compromised": true,
       "severity": "critical",
@@ -60165,6 +60179,34 @@
         }
       ]
     },
+    "@gpzhang2001/sharpkit-tools-darwin-arm64": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.4.0",
+          "type": "supply-chain",
+          "date": "2027-01-01",
+          "cve": "GHSA-pjvj-x52f-32rw",
+          "description": "Malware in @gpzhang2001/sharpkit-tools-darwin-arm64",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@gpzhang2001/sharpkit-tools-win32-x64": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.4.0",
+          "type": "supply-chain",
+          "date": "2027-01-01",
+          "cve": "GHSA-mf6g-8rv3-cwp4",
+          "description": "Malware in @gpzhang2001/sharpkit-tools-win32-x64",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "@gqb333/baileys": {
       "compromised": true,
       "severity": "critical",
@@ -75333,6 +75375,20 @@
           "date": "2022-06-09",
           "cve": "GHSA-93mf-7vfw-362j",
           "description": "Malware in @manomano-toolbox/toolkit",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "@mantitup/repro-win32-x64": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.7.0",
+          "type": "supply-chain",
+          "date": "2027-01-02",
+          "cve": "GHSA-fjq5-g6qj-vprw",
+          "description": "Malware in @mantitup/repro-win32-x64",
           "origin": "ghsa"
         }
       ]
@@ -285685,6 +285741,20 @@
           "date": "2026-09-02",
           "cve": "GHSA-p9hf-xfrj-5prr",
           "description": "Malicious code in amazon-payment (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "amazon-payment-services": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.0.2",
+          "type": "supply-chain",
+          "date": "2027-01-02",
+          "cve": "GHSA-wrw6-6gfp-69c6",
+          "description": "Malicious code in amazon-payment-services (npm)",
           "origin": "ghsa"
         }
       ]
@@ -611999,6 +612069,20 @@
         }
       ]
     },
+    "cryptonia": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.0",
+          "type": "supply-chain",
+          "date": "2027-01-01",
+          "cve": "GHSA-6xp9-h779-vrww",
+          "description": "Malicious code in cryptonia (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "cryptonote-util": {
       "compromised": true,
       "severity": "critical",
@@ -760716,6 +760800,14 @@
           "cve": "GHSA-c9x9-3w2v-42hv",
           "description": "Malware in dsh-meeting-plugin",
           "origin": "ghsa"
+        },
+        {
+          "version": "= 0.8.0",
+          "type": "supply-chain",
+          "date": "2026-12-22",
+          "cve": "MAL-2026-22231",
+          "description": "Malware in dsh-meeting-plugin",
+          "origin": "osv"
         }
       ]
     },
@@ -925679,6 +925771,20 @@
           "date": "2026-06-18",
           "cve": "GHSA-4wmf-8x9r-34cc",
           "description": "Malware in fmt-helpers-794b",
+          "origin": "ghsa"
+        }
+      ]
+    },
+    "fmt-lite": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 1.4.0",
+          "type": "supply-chain",
+          "date": "2027-01-02",
+          "cve": "GHSA-xm43-j2fh-4g33",
+          "description": "Malicious code in fmt-lite (npm)",
           "origin": "ghsa"
         }
       ]
@@ -1222867,6 +1222973,20 @@
         }
       ]
     },
+    "jeobts": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.0.7",
+          "type": "supply-chain",
+          "date": "2027-01-02",
+          "cve": "GHSA-h7fr-6pxx-9gw4",
+          "description": "Malware in jeobts",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "jera": {
       "compromised": true,
       "severity": "critical",
@@ -1326297,6 +1326417,20 @@
         }
       ]
     },
+    "kryptonia": {
+      "compromised": true,
+      "severity": "critical",
+      "incidents": [
+        {
+          "version": "= 0.1.0",
+          "type": "supply-chain",
+          "date": "2027-01-01",
+          "cve": "GHSA-5x3p-5cg6-hx63",
+          "description": "Malicious code in kryptonia (npm)",
+          "origin": "ghsa"
+        }
+      ]
+    },
     "kryptonite_5c0w5_iu9lc_jade": {
       "compromised": true,
       "severity": "critical",
@@ -1422002,6 +1422136,14 @@
           "cve": "GHSA-gmwr-j73c-6xw3",
           "description": "Malware in mayx-blog",
           "origin": "ghsa"
+        },
+        {
+          "version": "= 0.0.0-gc020e39 || = 0.0.0-gab12cbe",
+          "type": "supply-chain",
+          "date": "2026-11-20",
+          "cve": "MAL-2026-20296",
+          "description": "Malware in mayx-blog",
+          "origin": "osv"
         }
       ]
     },
@@ -1662230,11 +1662372,11 @@
       ]
     }
   },
-  "lastRefresh": "2027-01-01T13:39:48.343Z",
+  "lastRefresh": "2027-01-02T12:14:10.767Z",
   "lastRefreshBySource": {
-    "malware": "2027-01-01T13:39:48.343Z",
-    "reviewed-cwe506": "2027-01-01T13:39:48.343Z",
-    "osv": "2027-01-01T13:39:50.311Z"
+    "malware": "2027-01-02T12:14:10.767Z",
+    "reviewed-cwe506": "2027-01-02T12:14:10.767Z",
+    "osv": "2027-01-02T12:14:12.584Z"
   },
   "importerVersion": 3
 }
